@@ -28,7 +28,7 @@ class UserController extends Controller
         return back()->withErrors(['password' => 'Email and Password does not match']);
     }
 
-    
+
 
     public function regist()
     {
@@ -57,8 +57,14 @@ class UserController extends Controller
             'division' => $request->division,
         ]);
 
-        session()->flash('success','New User Has Been Registered');
+        session()->flash('success', 'New User Has Been Registered');
 
+        return redirect()->route('login');
+    }
+
+    public function logout()
+    {
+        Auth::logout();
         return redirect()->route('login');
     }
 }

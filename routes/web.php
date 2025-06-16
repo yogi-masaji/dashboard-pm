@@ -75,4 +75,5 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/location/update-task', [TaskController::class, 'updateTask'])
         ->name('update.task');
 
+    Route::get('/logout', [UserController::class, 'logout'])->name('logout');
 });

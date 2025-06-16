@@ -10,16 +10,15 @@ main {
 }
 
 .bolder {
-    font-weight: bold;
+    /* font-weight: bold;
+    color: #000000; */
 }
 
 .homeheader {
-    background-color: white;
-    padding-left: 20px;
-    height: 80px;
-    border-bottom: 1px solid rgb(235, 235, 235);
-    display: flex;
-    place-items: center;
+    padding: 15px;
+    border-radius: 20px;
+    background-color: #ffffff;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 .numberbox {
@@ -52,8 +51,13 @@ main {
 }
 
 .submitbutton {
-    background-color: rgb(5, 76, 128);
-    color: #ffffff;
+    background-color: #054C80 !important;
+    color: #ffffff !important;
+}
+
+.submitbutton:hover {
+    background-color: #022e4e !important;
+    color: #ffffff !important;
 }
 
 /*sidebar*/
@@ -117,7 +121,6 @@ main {
 .projectlabel {
     width: auto;
     height: 90px;
-    color: white;
     border: 1px solid rgb(235, 235, 235);
     border-radius: 8px;
     display: grid;
@@ -188,6 +191,7 @@ main {
 
 .mainformm {
     background: #ffffff;
+    color: #000000;
     width: auto;
     padding: 20px;
     border: 1px solid rgb(211, 211, 211);
@@ -221,6 +225,7 @@ main {
 
 .accformm {
     background: #ffffff;
+    color: #000;
     width: 700px;
     padding: 20px;
     border: 1px solid rgb(211, 211, 211);
@@ -256,13 +261,13 @@ main {
     width: 310px;
 }
 
-.iteminput {
+/* .iteminput {
     width: 45px;
 }
 
 .numlabel {
     width: 15px;
-}
+} */
 
 .itemkantongform {
     border: 1px solid rgb(78, 78, 78);
@@ -274,13 +279,13 @@ main {
     border: 1px solid #757575;
     border-radius: 0;
     background-color: #ffffff;
-    width: max-content;
+    /* width: max-content; */
     font-size: 10px;
 }
 
 .kategori-form {
     height: 500px;
-    overflow-y: scroll;
+    overflow-y: auto;
     margin-bottom: 10px;
 }
 
@@ -296,7 +301,7 @@ main {
 }
 
 .displayaccess {
-    margin: 5px 5px 5px 5px;
+    padding: 5px;
     border: 1px solid #757575;
 }
 
@@ -310,6 +315,7 @@ main {
 .judulkantongitem {
     font-size: 20px;
     overflow-y: auto;
+    color: #000000;
 }
 
 .itembutton {
@@ -327,6 +333,7 @@ main {
     border: 1px solid #757575;
     width: max-content;
     margin-left: 10px;
+    color: #000000;
 }
 
 .rambu {
@@ -429,7 +436,112 @@ main {
 }
 
 .card {
-    padding: 10px;
+    padding: 0;
+    border: 1px solid #e9ecef; /* Border yang lebih halus */
+    border-radius: 0.75rem; /* Sudut yang lebih bulat */
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.project-card {
+    cursor: pointer;
+    transition: transform 0.2s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+
+.project-card:hover {
+    transform: translateY(-5px); /* Efek mengangkat saat di-hover */
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.project-card .card-title {
+    color: #343a40;
+    /* Memastikan judul yang panjang akan wrap */
+    white-space: normal;
+    word-wrap: break-word;
+}
+
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4em 0.8em;
+    font-size: 0.75rem; /* Ukuran font yang konsisten */
+    font-weight: 600;
+    border-radius: 50rem; /* Membuatnya berbentuk pil */
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+
+.success-label, .ongoing-label, .newproject-label {
+    background-color: transparent; /* Hapus latar belakang lama */
+    width: auto; /* Hapus lebar tetap */
+    display: inline; /* Kembalikan ke default */
+}
+
+
+.finished-status {
+    background-color: #d1f4e0;
+    color: #0d6b3a;
+}
+
+.ongoing-status {
+    background-color: #f5d56e;
+    color: #5b4400;
+}
+
+.new-project-status {
+    background-color: #ff5a5a;
+    color: #460000;
+}
+
+/* =============================================== */
+/* == Perbaikan Progress Circle == */
+/* =============================================== */
+
+.progress-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.progress-container {
+    text-align: center;
+    /* Ukuran dibuat sedikit lebih kecil agar pas */
+    width: 90px;
+    height: 90px;
+    position: relative;
+}
+
+.progress-circle {
+    width: 100%;
+    height: 100%;
+    /* Gunakan warna yang lebih cerah */
+    background: conic-gradient(#0d6efd calc(var(--percent) * 1%), #e9ecef 0%);
+    border-radius: 50%;
+    position: relative;
+    transition: background 0.5s ease;
+}
+
+.progress-circle::before {
+    content: "";
+    width: 80%;
+    height: 80%;
+    background-color: #fff; /* Cocokkan dengan latar belakang kartu */
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.progress-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.1em;
+    font-weight: 600;
+    color: #495057;
 }
 
 hr {
@@ -443,4 +555,149 @@ hr {
 .alert {
     width: 100px;
     text-align: center;
+}
+
+.new-project-card {
+  background: linear-gradient(45deg, #3b82f6, #93c5fd); 
+}
+
+.ongoing-card {
+  background: linear-gradient(45deg, #f59e0b, #fcd34d); 
+}
+
+.finished-card {
+  background: linear-gradient(45deg, #10b981, #6ee7b7);
+}
+
+.total-card {
+  background: linear-gradient(45deg, #84cc16, #d9f99d); 
+}
+
+
+
+.stat-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 55px;
+    height: 55px;
+    border-radius: 50%; /* Membuat ikon bulat */
+    font-size: 1.5rem; /* Ukuran ikon */
+    background-color: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Memberi bayangan pada angka untuk keterbacaan yang lebih baik */
+.stat-card .stat-number {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+}
+
+/* Mengatur label agar sedikit transparan */
+.stat-card .stat-label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.85;
+}
+
+
+/* Menghapus gaya lama agar tidak konflik */
+.projectlabel, .project-label, .projecttlabel, .projecttlabel1 {
+    all: unset; /* Cara cepat untuk mereset semua gaya lama */
+    display: block; /* Pastikan elemen block tetap block */
+}
+
+
+/* =============================================== */
+/* == Perbaikan Label Status == */
+/* =============================================== */
+
+/* Basis untuk semua badge status */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4em 0.8em;
+    font-size: 0.75rem; /* Ukuran font yang konsisten */
+    font-weight: 600;
+    border-radius: 50rem; /* Membuatnya berbentuk pil */
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Menghapus gaya lama agar tidak konflik */
+.success-label, .ongoing-label, .newproject-label {
+    background-color: transparent; /* Hapus latar belakang lama */
+    width: auto; /* Hapus lebar tetap */
+    display: inline; /* Kembalikan ke default */
+}
+
+/* Gaya baru yang lebih baik */
+.finished-status {
+    background-color: #d1f4e0;
+    color: #0d6b3a;
+}
+
+.ongoing-status {
+    background-color: #f5d56e;
+    color: #5b4400;
+}
+
+.new-project-status {
+    background-color: #ff8888;
+    color: #110101;
+}
+
+
+/* =============================================== */
+/* == Perbaikan Progress Circle == */
+/* =============================================== */
+
+.progress-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.progress-container {
+    text-align: center;
+    /* Ukuran dibuat sedikit lebih kecil agar pas */
+    width: 90px;
+    height: 90px;
+    position: relative;
+}
+
+.progress-circle {
+    width: 100%;
+    height: 100%;
+    /* Gunakan warna yang lebih cerah */
+    background: conic-gradient(#0d6efd calc(var(--percent) * 1%), #e9ecef 0%);
+    border-radius: 50%;
+    position: relative;
+    transition: background 0.5s ease;
+}
+
+.progress-circle::before {
+    content: "";
+    width: 80%;
+    height: 80%;
+    background-color: #fff; /* Cocokkan dengan latar belakang kartu */
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.progress-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.1em;
+    font-weight: 600;
+    color: #495057;
 }
