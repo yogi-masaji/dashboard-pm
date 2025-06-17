@@ -18,11 +18,11 @@
 
 <body class="invoice">
     <div class="invoicetitle d-flex align-items-center">
-        <img src="logocpp.jpg" style="width: 150px; height: 70px;" alt="">
+        <img src="{{ asset('logocpp.jpg') }}" style="width: 150px; height: 70px;" alt="">
         <div style="margin-left: 160px; font-size: 20px;">Internal Request</div>
         <div class="d-block">
             <div style="margin-left: 100px; background-color: #f0ec00; border: 2px solid black; padding: 5px;">Tier
-                {{$project->project_category}}
+                {{ $project->project_category }}
             </div>
             <div style="margin-left: 100px; margin-top: 7px;">IT.<?php echo date('Y.m.d'); ?>-</div>
         </div>
@@ -68,103 +68,110 @@
         </thead>
         <tbody>
             @foreach ($kantongs as $kantong)
-                        @php
-                            $Access = $accessData->where('nama_kantong', $kantong->nama_kantong)->where('project_code', $project_code);
-                            $itemEntry = $itemEntries->where('nama_kantong', $kantong->nama_kantong)->where('project_code', $project_code);
-                            $itemExit = $itemExits->where('nama_kantong', $kantong->nama_kantong)->where('project_code', $project_code);
-                            $itemAdmin = $itemAdmins->where('nama_kantong', $kantong->nama_kantong)->where('project_code', $project_code);
-                            $noEntry = 1;
-                            $noExit = 1;
-                            $noAdmin = 1;
-                        @endphp
-                        <tr>
-                            <td></td>
-                            <td>Entry </td>
-                            <td>{{ $kantong->nama_kantong }}</td>
-                            <td></td>
-                            <td></td>
-                            <td>
-                                @foreach ($Access as $access)
-                                    Access {{ $access->jenis_kendaraan }}
-                                    {{ $access->kategori }}
-                                    [{{ $access->quantity }} Unit] <br>
-                                @endforeach
-                            </td>
-                        </tr>
-
-                        @foreach ($itemEntry as $entry)
-                            <tr>
-                                <td>{{ $noEntry++ }}</td>
-                                <td>{{$entry->nama_item}}</td>
-                                <td></td>
-                                <td>{{$entry->quantity}}</td>
-                                <td></td>
-                                <td></td>
-                            </tr>
+                @php
+                    $Access = $accessData
+                        ->where('nama_kantong', $kantong->nama_kantong)
+                        ->where('project_code', $project_code);
+                    $itemEntry = $itemEntries
+                        ->where('nama_kantong', $kantong->nama_kantong)
+                        ->where('project_code', $project_code);
+                    $itemExit = $itemExits
+                        ->where('nama_kantong', $kantong->nama_kantong)
+                        ->where('project_code', $project_code);
+                    $itemAdmin = $itemAdmins
+                        ->where('nama_kantong', $kantong->nama_kantong)
+                        ->where('project_code', $project_code);
+                    $noEntry = 1;
+                    $noExit = 1;
+                    $noAdmin = 1;
+                @endphp
+                <tr>
+                    <td></td>
+                    <td>Entry </td>
+                    <td>{{ $kantong->nama_kantong }}</td>
+                    <td></td>
+                    <td></td>
+                    <td>
+                        @foreach ($Access as $access)
+                            Access {{ $access->jenis_kendaraan }}
+                            {{ $access->kategori }}
+                            [{{ $access->quantity }} Unit] <br>
                         @endforeach
+                    </td>
+                </tr>
 
+                @foreach ($itemEntry as $entry)
+                    <tr>
+                        <td>{{ $noEntry++ }}</td>/
+                        <td>{{ $entry->nama_item }}</td>
+                        <td></td>
+                        <td>{{ $entry->quantity }}</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                @endforeach
+
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+
+
+                <tr>
+                    <td></td>
+                    <td>Exit</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td>{{ $kantong->nama_kantong }}</td>
+                </tr>
+
+                @foreach ($itemExit as $exit)
+                    <tr>
+                        <td>{{ $noExit++ }}</td>
+                        <td>{{ $exit->nama_item }}</td>
+                        <td></td>
+                        <td>{{ $exit->quantity }}</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                @endforeach
+
+                @if ($itemAdmin->where('nama_kantong', $kantong->nama_kantong)->where('project_code', $project_code) == null)
+                @else
+                    <tr>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+
+                    <tr>
+                        <td></td>
+                        <td>Admin</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td>{{ $kantong->nama_kantong }}</td>
+                    </tr>
+
+                    @foreach ($itemAdmin as $admin)
                         <tr>
+                            <td>{{ $noAdmin++ }}</td>
+                            <td>{{ $admin->nama_item }}</td>
                             <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
+                            <td>{{ $admin->quantity }}</td>
                             <td></td>
                             <td></td>
                         </tr>
-
-
-                        <tr>
-                            <td></td>
-                            <td>Exit</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td>{{ $kantong->nama_kantong }}</td>
-                        </tr>
-
-                        @foreach ($itemExit as $exit)
-                            <tr>
-                                <td>{{ $noExit++ }}</td>
-                                <td>{{$exit->nama_item}}</td>
-                                <td></td>
-                                <td>{{$exit->quantity}}</td>
-                                <td></td>
-                                <td></td>
-                            </tr>
-                        @endforeach
-
-                        @if ($itemAdmin->where('nama_kantong', $kantong->nama_kantong)->where('project_code', $project_code) == null)
-                        @else
-                            <tr>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                            </tr>
-
-                            <tr>
-                                <td></td>
-                                <td>Admin</td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td>{{ $kantong->nama_kantong }}</td>
-                            </tr>
-
-                            @foreach ($itemAdmin as $admin)
-                                <tr>
-                                    <td>{{ $noAdmin++ }}</td>
-                                    <td>{{$admin->nama_item}}</td>
-                                    <td></td>
-                                    <td>{{$admin->quantity}}</td>
-                                    <td></td>
-                                    <td></td>
-                                </tr>
-                            @endforeach
-                        @endif
-
+                    @endforeach
+                @endif
             @endforeach
             <tr>
                 <td></td>
@@ -192,9 +199,9 @@
             @foreach ($itemRambu as $rambu)
                 <tr>
                     <td>{{ $noRambu++ }}</td>
-                    <td>{{$rambu->nama_item}}</td>
+                    <td>{{ $rambu->nama_item }}</td>
                     <td></td>
-                    <td>{{$rambu->quantity}}</td>
+                    <td>{{ $rambu->quantity }}</td>
                     <td></td>
                     <td></td>
                 </tr>

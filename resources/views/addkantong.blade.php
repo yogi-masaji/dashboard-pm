@@ -159,7 +159,8 @@
             </div>
 
             <main>
-                <form class="form-card" action="{{ route('addkantong') }}" method="post">
+                <form class="form-card" action="{{ route('addkantong', ['project_code' => $project_code]) }}"
+                    method="post">
                     @csrf
 
                     <div class="project-code-display">

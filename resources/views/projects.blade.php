@@ -30,7 +30,7 @@
                     </div>
 
                     {{-- Form Pencarian --}}
-                    <form method="GET" action="{{ route('projects.search') }}" class="mb-4">
+                    <form method="GET" action="{{ route('projects') }}" class="mb-4">
                         <div class="input-group">
                             <span class="input-group-text"><i class="bi bi-search"></i></span>
                             <input type="text" class="form-control" name="search"

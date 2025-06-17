@@ -17,11 +17,12 @@ use Illuminate\Support\Facades\Http;
 
 class ProjectController extends Controller
 {
+
     public function newProject(Request $request)
     {
         $request->validate([
             'project_name' => 'required|string|max:255',
-            'project_code' => 'required|string|max:255',
+            'project_code' => 'required|string|max:255|unique:p_project,project_code', // Pastikan project_code unik
             'perusahaan' => 'nullable|string|max:255',
             'pic' => 'nullable|string|max:255',
             'bidang_usaha' => 'nullable|string|max:255',
@@ -50,36 +51,29 @@ class ProjectController extends Controller
             'status' => 'New Project',
         ]);
 
-        session(['project_code' => $project->project_code]);
 
-        return redirect()->route('addkantong')->with('project_code', $project->project_code);
+        return redirect()->route('addkantong', ['project_code' => $project->project_code]);
     }
 
-    public function displayProjects()
-    {
-        $projects = Project::paginate(15);
-
-
-        return view('projects', compact('projects'));
-    }
-
-    public function search(Request $request)
+    public function displayProjects(Request $request) // Gabungkan display dan search
     {
         $query = Project::query();
 
-        if ($request->has('search')) {
+        if ($request->has('search') && !empty($request->search)) {
             $search = $request->search;
-            $query->where('project_name', 'LIKE', "%$search%")
-                ->orWhere('project_code', 'LIKE', "%$search%")
-                ->orWhere('project_category', 'LIKE', "%$search%")
-                ->orWhere('bidang_usaha', 'LIKE', "%$search%")
-                ->orWhere('perusahaan', 'LIKE', "%$search%")
-                ->orWhere('pic', 'LIKE', "%$search%")
-                ->orWhere('target_live_project', 'LIKE', "%$search%")
-                ->orWhere('status', 'LIKE', "%$search%");
+            $query->where(function ($q) use ($search) {
+                $q->where('project_name', 'LIKE', "%$search%")
+                    ->orWhere('project_code', 'LIKE', "%$search%")
+                    ->orWhere('project_category', 'LIKE', "%$search%")
+                    ->orWhere('bidang_usaha', 'LIKE', "%$search%")
+                    ->orWhere('perusahaan', 'LIKE', "%$search%")
+                    ->orWhere('pic', 'LIKE', "%$search%")
+                    ->orWhere('target_live_project', 'LIKE', "%$search%")
+                    ->orWhere('status', 'LIKE', "%$search%");
+            });
         }
 
-        $projects = $query->paginate(10);
+        $projects = $query->paginate(15);
         return view('projects', compact('projects'));
     }
 
@@ -140,8 +134,6 @@ class ProjectController extends Controller
             $p->totalprogresItem = $p->totalItemCount > 0 ? ($p->totalItemCountSesuai / $p->totalItemCount) * 100 : 0;
         }
 
-//dd($ongoingProjects->toArray());
-
         return view('home', compact(
             'projects',
             'kantongs',
@@ -160,9 +152,9 @@ class ProjectController extends Controller
             'countOthers',
             'totalProject',
             'ongoingProjects',
-            'itemEntries', 
-            'itemExits', 
-            'itemAdmins', 
+            'itemEntries',
+            'itemExits',
+            'itemAdmins',
             'itemRambus',
         ));
     }
@@ -207,11 +199,8 @@ class ProjectController extends Controller
             ];
         }
 
-        dd($data);
 
-        return response()->json(['message' => 'Statuses updated successfully.']);
+
+        return response()->json(['message' => 'Statuses updated successfully.', 'data' => $data]);
     }
-
-
 }
-

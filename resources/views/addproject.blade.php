@@ -126,7 +126,7 @@
 
 
             <main>
-                <form class="form-card" method="post" action="{{ route('addproject') }}">
+                <form class="form-card" method="post" action="{{ route('addproject.store') }}">
                     @csrf
 
                     <!-- Section 1: Project Information -->

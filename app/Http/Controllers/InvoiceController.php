@@ -10,7 +10,7 @@ use App\Models\ItemExit;
 use App\Models\ItemAdmin;
 use App\Models\ItemRambu;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Log;
 
 class InvoiceController extends Controller
 {
@@ -31,51 +31,37 @@ class InvoiceController extends Controller
         ];
     }
 
-    public function show($project_code = null)
+
+    public function show($project_code)
     {
         try {
-            if ($project_code) {
-                Session::put('project_code', $project_code);
-            }
-            else {
-                $project_code = Session::get('project_code');
-            }
-
-            if (!$project_code) {
-                return redirect()->route('projects')->with('error', 'Kode proyek tidak ditemukan.');
-            }
-
             $data = $this->getInvoiceData($project_code);
             return view('invoice', $data);
-
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            Log::error('Invoice not found for project_code: ' . $project_code);
+            return redirect()->route('projects')->with('error', 'Invoice untuk proyek yang diminta tidak ditemukan.');
         } catch (\Exception $e) {
-            \Log::error('Error in InvoiceController: ' . $e->getMessage());
+            Log::error('Error in InvoiceController@show: ' . $e->getMessage());
             return redirect()->route('projects')
-                ->with('error', 'Terjadi kesalahan saat memuat data invoice. ' . $e->getMessage());
+                ->with('error', 'Terjadi kesalahan saat memuat data invoice.');
         }
     }
 
-    public function generatePDF($project_code = null)
+
+    public function generatePDF($project_code)
     {
         try {
-            if (!$project_code) {
-                $project_code = Session::get('project_code');
-            }
-
-            if (!$project_code) {
-                return redirect()->route('projects')
-                    ->with('error', 'Kode proyek tidak ditemukan untuk generate PDF.');
-            }
-
             $data = $this->getInvoiceData($project_code);
-            $pdf = PDF::loadView('invoice', $data);
+            $pdf = Pdf::loadView('invoice', $data);
 
             return $pdf->download('invoice-' . $project_code . '.pdf');
-
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            Log::error('PDF generation failed. Invoice not found for project_code: ' . $project_code);
+            return redirect()->back()->with('error', 'Gagal membuat PDF. Invoice tidak ditemukan.');
         } catch (\Exception $e) {
-            \Log::error('Error generating PDF: ' . $e->getMessage());
+            Log::error('Error generating PDF: ' . $e->getMessage());
             return redirect()->back()
-                ->with('error', 'Gagal membuat PDF. ' . $e->getMessage());
+                ->with('error', 'Gagal membuat PDF. Terjadi kesalahan internal.');
         }
     }
 }

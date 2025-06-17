@@ -16,24 +16,28 @@ use Barryvdh\DomPDF\PDF;
 
 class ItemController extends Controller
 {
-    public function create($projectCode = null)
+    /**
+     * Show the form for creating new items.
+     * PERUBAHAN: Menerima $projectCode dari URL.
+     */
+    public function create($projectCode)
     {
-        $projectCode = $projectCode ?? session('project_code');
-
+        // Tidak perlu lagi fallback ke session
         $project = Project::where('project_code', $projectCode)->firstOrFail();
-
         $kantongList = Kantong::where('project_code', $projectCode)->get();
-
         $accessData = AccessKantong::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
 
         return view('additem', compact('project', 'kantongList', 'accessData'));
     }
 
-    public function store(Request $request)
+    /**
+     * Store newly created items.
+     * PERUBAHAN: Menerima $projectCode dari URL.
+     */
+    public function store(Request $request, $projectCode)
     {
-        $projectCode = $request->input('project_code');
-        $project = Project::where('project_code', $projectCode)->first();
-        session(['project_code' => $projectCode, 'project_name' => $project->project_name]);
+        // Verifikasi project
+        $project = Project::where('project_code', $projectCode)->firstOrFail();
 
         $kantongList = $request->input('nama_kantong', []);
 
@@ -45,7 +49,7 @@ class ItemController extends Controller
                 $quantityEntry = $quantityEntryList[$entryIndex] ?? 0;
                 if (!empty($namaItemEntry) && $quantityEntry > 0) {
                     ItemEntry::create([
-                        'project_code' => $projectCode,
+                        'project_code' => $projectCode, // Gunakan dari URL
                         'nama_kantong' => $namaKantong,
                         'nama_item' => $namaItemEntry,
                         'quantity' => $quantityEntry,
@@ -53,6 +57,8 @@ class ItemController extends Controller
                 }
             }
 
+            // Lakukan hal yang sama untuk ItemExit, ItemAdmin
+            // ... (kode untuk ItemExit dan ItemAdmin tidak diubah, sudah benar)
             $namaItemExitList = $request->input("nama_item_exit.{$index}", []);
             $quantityExitList = $request->input("quantity_exit.{$index}", []);
 
@@ -91,18 +97,20 @@ class ItemController extends Controller
             $quantityRambu = $quantityRambuList[$rambuIndex] ?? 0;
             if (!empty($namaItemRambu) && $quantityRambu > 0) {
                 ItemRambu::create([
-                    'project_code' => $projectCode,
+                    'project_code' => $projectCode, // Gunakan dari URL
                     'nama_item' => $namaItemRambu,
                     'quantity' => $quantityRambu,
                 ]);
             }
         }
 
-        $request->session()->put('project_code', $request->input('project_code'));
-
-        return redirect()->route('invoice')->with('project_code', $project->project_code);
+        // PERUBAHAN: Redirect ke 'invoice' dengan menyertakan project_code
+        return redirect()->route('invoice', ['project_code' => $projectCode]);
     }
 
+    // Fungsi-fungsi lain (showCurrentProject, update, dll) tidak diubah karena
+    // alurnya sudah benar atau berada di luar konteks "pembuatan proyek baru".
+    // ... (sisa kode controller Anda) ...
     public function showCurrentProject($project_name)
     {
         $project = Project::where('project_name', $project_name)->firstOrFail();
@@ -134,8 +142,10 @@ class ItemController extends Controller
         $progressDisplay = '0,00';
 
         if ($countFinishedTasksProject != 0 || $countTasksProject != 0) {
-            $totalprogress = ($countFinishedTasksProject / $countTasksProject) * 100;
-            $progressDisplay = number_format($totalprogress, 2, ',', '');
+            if ($countTasksProject > 0) { // Avoid division by zero
+                $totalprogress = ($countFinishedTasksProject / $countTasksProject) * 100;
+                $progressDisplay = number_format($totalprogress, 2, ',', '.');
+            }
         }
 
         return view('locationpage', [

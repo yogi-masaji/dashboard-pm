@@ -9,11 +9,6 @@ use App\Http\Controllers\ItemController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\TaskController;
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-*/
 
 Route::get('/', function () {
     return view('login');
@@ -22,43 +17,39 @@ Route::get('/', function () {
 Route::get('/login', [UserController::class, 'index'])->name('login');
 Route::post('/login', [UserController::class, 'login']);
 
-Route::get('/tes', function () {
-    return view('rahasia');
-});
-
 Route::get('/register', [UserController::class, 'regist'])->name('register');
 Route::post('/register', [UserController::class, 'register']);
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('/home', function () {
-        return view('home');
-    })->name('home');
-    Route::get('/home', [ProjectController::class, 'Index']);
-    Route::get('/check-status', [ProjectController::class, 'checkAndUpdateStatus'])->name('check.status');
+
+    Route::get('/home', [ProjectController::class, 'Index'])->name('home');
+    Route::get('/logout', [UserController::class, 'logout'])->name('logout');
+
 
     Route::get('/projects', [ProjectController::class, 'displayProjects'])->name('projects');
-    Route::get('/projects', [ProjectController::class, 'search'])->name('projects.search');
+    Route::get('/check-status', [ProjectController::class, 'checkAndUpdateStatus'])->name('check.status');
 
 
-    Route::get('/addproject', function () {
+    Route::get('/add-project', function () {
         return view('addproject');
-    });
-    Route::post('/addproject', [ProjectController::class, 'newProject'])->name('addproject');
+    })->name('addproject.form');
+    Route::post('/add-project', [ProjectController::class, 'newProject'])->name('addproject.store');
 
-    Route::get('/addkantong', [KantongController::class, 'showCurrentProject'])->name('addkantong');
-    Route::post('/addkantong', [KantongController::class, 'newKantong'])->name('addkantong.store');
+    Route::get('/project/{project_code}/add-kantong', [KantongController::class, 'showCurrentProject'])->name('addkantong');
+    Route::post('/project/{project_code}/add-kantong', [KantongController::class, 'newKantong'])->name('addkantong.store');
 
-    Route::get('/addaccess', function () {
-        return view('addacc');
-    });
-    Route::get('/addaccess', [AccessController::class, 'showAccessForm'])->name('addaccess');
-    Route::post('/addaccess', [AccessController::class, 'newAcc'])->name('addaccess.store');
 
-    Route::get('/additem/{projectCode?}', [ItemController::class, 'create'])->name('additem');
-    Route::post('/additem', [ItemController::class, 'store']);
+    Route::get('/project/{project_code}/add-access', [AccessController::class, 'showAccessForm'])->name('addaccess');
+    Route::post('/project/{project_code}/add-access', [AccessController::class, 'newAcc'])->name('addaccess.store');
 
-    Route::get('/invoice/{project_code?}', [InvoiceController::class, 'show'])->name('invoice');
-    Route::get('/invoice/{project_code?}/pdf', [InvoiceController::class, 'generatePDF'])->name('invoice.pdf');
+
+    Route::get('/project/{project_code}/add-item', [ItemController::class, 'create'])->name('additem');
+    Route::post('/project/{project_code}/add-item', [ItemController::class, 'store'])->name('additem.store');
+
+    Route::get('/invoice/{project_code}', [InvoiceController::class, 'show'])->name('invoice');
+    Route::get('/invoice/{project_code}/pdf', [InvoiceController::class, 'generatePDF'])->name('invoice.pdf');
+
+
 
     Route::get('/location/{project_name}', [ItemController::class, 'showCurrentProject'])
         ->name('location.page');
@@ -70,10 +61,9 @@ Route::middleware(['auth'])->group(function () {
         ->name('update.item.admin');
     Route::put('/location/update-rambu', [ItemController::class, 'updateItemRambu'])
         ->name('update.item.rambu');
+
     Route::post('/location/create-task', [TaskController::class, 'createTask'])
         ->name('create.task');
     Route::post('/location/update-task', [TaskController::class, 'updateTask'])
         ->name('update.task');
-
-    Route::get('/logout', [UserController::class, 'logout'])->name('logout');
 });

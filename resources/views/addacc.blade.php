@@ -186,7 +186,7 @@
             </div>
 
             <main>
-                <form method="post" action="{{ route('addaccess.store') }}">
+                <form method="post" action="{{ route('addaccess.store', ['project_code' => $project_code]) }}">
                     @csrf
 
                     <div class="project-code-header">
