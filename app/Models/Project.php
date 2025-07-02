@@ -18,7 +18,10 @@ class Project extends Model
         'project_name',
         'project_code',
         'perusahaan',
+        'legal',
         'pic',
+        'pic_ops',
+        'pic_it',
         'bidang_usaha',
         'alamat',
         'target_live_project',
@@ -38,5 +41,3 @@ class Project extends Model
         return $this->hasMany(Task::class, 'project_code', 'project_code');
     }
 }
-
-

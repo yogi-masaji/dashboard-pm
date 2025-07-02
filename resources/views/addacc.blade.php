@@ -217,8 +217,8 @@
                                                 name="kantong[{{ $index }}][access][0][jenis]" required>
                                                 <option value="Car">Car</option>
                                                 <option value="Motorbike">Motorbike</option>
-                                                <option value="Box Truck">Box Truck</option>
-                                                <option value="Combo">Combo</option>
+                                                <option value="Loading">Loading</option>
+                                                <option value="Fastlane">Fastlane</option>
                                             </select>
                                         </div>
                                         <div class="input-wrapper">

@@ -37,6 +37,11 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/project/{project_code}/add-kantong', [KantongController::class, 'showCurrentProject'])->name('addkantong');
     Route::post('/project/{project_code}/add-kantong', [KantongController::class, 'newKantong'])->name('addkantong.store');
+    Route::delete('/projects/{project_code}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+
+    Route::get('/project/{project_code}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
+    Route::put('/project/{project_code}/edit', [ProjectController::class, 'update'])->name('projects.update');
+
 
 
     Route::get('/project/{project_code}/add-access', [AccessController::class, 'showAccessForm'])->name('addaccess');
@@ -45,10 +50,14 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/project/{project_code}/add-item', [ItemController::class, 'create'])->name('additem');
     Route::post('/project/{project_code}/add-item', [ItemController::class, 'store'])->name('additem.store');
+    Route::get('/project/{project_code}/edit-item', [ItemController::class, 'edit'])->name('edititem');
+    Route::put('/project/{project_code}/edit-item', [ItemController::class, 'update'])->name('edititem.update');
 
+    // Route untuk MELIHAT halaman invoice
     Route::get('/invoice/{project_code}', [InvoiceController::class, 'show'])->name('invoice');
-    Route::get('/invoice/{project_code}/pdf', [InvoiceController::class, 'generatePDF'])->name('invoice.pdf');
 
+    // Route untuk MENGUNDUH PDF
+    Route::get('/invoice/{project_code}/pdf/{type}', [InvoiceController::class, 'generatePDF'])->name('invoice.pdf');
 
 
     Route::get('/location/{project_name}', [ItemController::class, 'showCurrentProject'])

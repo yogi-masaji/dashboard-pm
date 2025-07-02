@@ -31,11 +31,20 @@
                             <dt class="col-sm-4">Kode Proyek</dt>
                             <dd class="col-sm-8">: {{ $project_code }}</dd>
 
-                            <dt class="col-sm-4">Perusahaan</dt>
+                            <dt class="col-sm-4">Brand</dt>
                             <dd class="col-sm-8">: {{ $perusahaan }}</dd>
 
-                            <dt class="col-sm-4">PIC</dt>
+                            <dt class="col-sm-4">Legal</dt>
+                            <dd class="col-sm-8">: {{ $legal }}</dd>
+
+                            <dt class="col-sm-4">PIC BD</dt>
                             <dd class="col-sm-8">: {{ $pic }}</dd>
+
+                            <dt class="col-sm-4">PIC OPS</dt>
+                            <dd class="col-sm-8">: {{ $pic_ops }}</dd>
+
+                            <dt class="col-sm-4">PIC IT</dt>
+                            <dd class="col-sm-8">: {{ $pic_it }}</dd>
 
                             <dt class="col-sm-4">Alamat</dt>
                             <dd class="col-sm-8">: {{ $alamat }}</dd>
@@ -124,14 +133,15 @@
                     @foreach ($tasks as $nama_access => $taskGroup)
                         @php
                             $totalTasks = count($taskGroup);
+                            // Perbaiki logika di baris ini
                             $finishedTasks = $taskGroup
-                                ->whereIn('status', ['Finished', 'Tidak ada pekerjaan'])
+                                ->whereIn('status', ['Aktif', 'Terpasang', 'Tidak Pakai'])
                                 ->count();
                             $progress = $totalTasks > 0 ? ($finishedTasks / $totalTasks) * 100 : 0;
                             $progressDisplay = number_format($progress, 2, ',', '');
                         @endphp
                         <div class="card rounded-5 shadow-sm mb-4 px-4 py-2" style="width: auto;">
-                            <div class="py-2">
+                            <div class="py-3">
                                 <strong>{{ $nama_access }}</strong>
                                 <div class="progress">
                                     <div class=" fw-bold progress-bar bg-success progress-bar-striped progress-bar-animated"
@@ -148,7 +158,10 @@
                                         <th style="min-width: 250px;">Task</th>
                                         <th style="min-width: 200px;">Nama Gate</th>
                                         <th style="min-width: 180px;">Bukti Pekerjaan</th>
-                                        <th style="width: 140px;">Action</th>
+                                        <th style="width: 140px;">Status</th>
+                                        @if (auth()->check() && in_array(auth()->user()->role, ['Admin', 'Manajer', 'Operation']))
+                                            <th style="width: 140px;">Action</th>
+                                        @endif
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -159,21 +172,37 @@
                                             <td class="text-wrap">{{ $t->task }}</td>
                                             <td>{{ $t->nama_gate }}</td>
                                             <td>
-                                                @if ($t->status != 'Tidak ada pekerjaan')
+                                                @if (!is_null($t->status))
                                                     <a href="{{ asset('storage/bukti_pekerjaan/' . $t->bukti_pekerjaan) }}"
                                                         class="btn btn-primary btn-sm" target="_blank">
-                                                        <i class="bi bi-images me-1"></i> Lihat
+                                                        <i class="bi bi-images me-1"></i> View Image
                                                     </a>
-
-                                                    @if ($t->status == 'In Progress')
-                                                        <i class="bi bi-x-square ms-2 text-danger" title="In Progress"></i>
-                                                    @endif
                                                 @else
-                                                    <span class="badge bg-secondary">Tidak ada pekerjaan</span>
+                                                    <span class="badge bg-secondary">-</span>
                                                 @endif
                                             </td>
                                             <td>
-                                                @if ($t->status != 'Finished' && $t->status != 'Tidak ada pekerjaan')
+
+                                                @if (is_null($t->status))
+                                                    <span class="badge bg-light text-dark">-</span>
+                                                @elseif ($t->status == 'Terpasang')
+                                                    <span class="badge bg-primary">Terpasang</span>
+                                                @elseif ($t->status == 'Aktif')
+                                                    <span class="badge bg-success">Aktif</span>
+                                                @elseif ($t->status == 'Belum Aktif')
+                                                    <span class="badge bg-danger">Belum Aktif</span>
+                                                @elseif ($t->status == 'Tidak Pakai')
+                                                    <span class="badge bg-secondary">Tidak Pakai</span>
+                                                @else
+                                                    <span class="badge bg-dark">Unknown</span>
+                                                @endif
+
+
+                                            </td>
+
+                                            @if (auth()->check() && (auth()->user()->role == 'Admin' || auth()->user()->role == 'Manajer'))
+                                                <td>
+
                                                     <button type="button" class="btn btn-primary btn-sm edit-item-btn"
                                                         data-bs-toggle="modal" data-bs-target="#UpdateTaskModal"
                                                         data-name-access="{{ $nama_access }}"
@@ -181,10 +210,9 @@
                                                         data-id-task="{{ $t->id_task }}">
                                                         <i class="bi bi-pencil me-1"></i>Update
                                                     </button>
-                                                @else
-                                                    <i class="bi bi-check2-square text-success fs-5"></i>
-                                                @endif
-                                            </td>
+
+                                                </td>
+                                            @endif
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -217,52 +245,68 @@
                                     $index += 0;
                                 @endphp
                                 @foreach ($Access as $access)
+                                    @php
+                                        // An array of all possible tasks. This makes it easier to manage.
+                                        $tasks = [
+                                            'DESPENSER',
+                                            'CPU',
+                                            'INTERCOM',
+                                            'PA2KIT',
+                                            'PRINTER',
+                                            'READER RFID',
+                                            'BARCODE',
+                                            'SPEAKER & AMPLY',
+                                            'UPS',
+                                            'MONITOR',
+                                            'TIANG CAMERA NOPOL',
+                                            'HOUSING',
+                                            'CAM NOPOL',
+                                            'CAM WAJAH',
+                                            'STATUS LPR',
+                                            'STATUS WUZZ',
+                                            'STATUS VO',
+                                            'STATUS INET',
+                                            'DISPLAY TARIF',
+                                            'BOOMGATE',
+                                            'STATUS GATE',
+                                        ];
+                                    @endphp
+
+
                                     @for ($i = 1; $i <= $access->entry_access; $i++)
                                         Access Entry {{ $access->jenis_kendaraan }} No [{{ $i }}]<br>
-                                        @for ($j = 1; $j <= 4; $j++)
+
+
+                                        @foreach ($tasks as $task)
                                             <div class="d-none">
+
                                                 <input type="text" name="project_code[]" value="{{ $project_code }}">
                                                 <input type="text" name="nama_kantong[]"
                                                     value="{{ $kantong->nama_kantong }}">
                                                 <input type="text" name="nama_access[]"
                                                     value="Access Entry {{ $access->jenis_kendaraan }} No [{{ $i }}]">
-                                                @if ($j == 1)
-                                                    <input type="text" name="task[]"
-                                                        value="Instalasi Client Gate"><br>
-                                                @elseif ($j == 2)
-                                                    <input type="text" name="task[]" value="Instalasi Intercom"><br>
-                                                @elseif ($j == 3)
-                                                    <input type="text" name="task[]"
-                                                        value="Instalasi ipcam nopol/wajah"><br>
-                                                @elseif ($j == 4)
-                                                    <input type="text" name="task[]" value="Trial System"><br>
-                                                @endif
+                                                <input type="text" name="task[]" value="{{ $task }}"><br>
                                             </div>
-                                        @endfor
+                                        @endforeach
                                     @endfor
 
                                     @for ($i = 1; $i <= $access->exit_access; $i++)
                                         Access Exit {{ $access->jenis_kendaraan }} No [{{ $i }}]<br>
-                                        @for ($j = 1; $j <= 4; $j++)
+
+                                        {{-- This loop iterates through the predefined list of tasks for each exit. --}}
+                                        @foreach ($tasks as $task)
                                             <div class="d-none">
+                                                {{-- These hidden inputs store metadata for each task record. --}}
                                                 <input type="text" name="project_code[]" value="{{ $project_code }}">
                                                 <input type="text" name="nama_kantong[]"
                                                     value="{{ $kantong->nama_kantong }}">
                                                 <input type="text" name="nama_access[]"
                                                     value="Access Exit {{ $access->jenis_kendaraan }} No [{{ $i }}]">
-                                                @if ($j == 1)
-                                                    <input type="text" name="task[]"
-                                                        value="Instalasi Client Gate"><br>
-                                                @elseif ($j == 2)
-                                                    <input type="text" name="task[]" value="Instalasi Intercom"><br>
-                                                @elseif ($j == 3)
-                                                    <input type="text" name="task[]"
-                                                        value="Instalasi ipcam nopol/wajah"><br>
-                                                @elseif ($j == 4)
-                                                    <input type="text" name="task[]" value="Trial System"><br>
-                                                @endif
+
+                                                {{-- This hidden input stores the specific task name from the array. --}}
+                                                <input type="text" name="task[]" value="{{ $task }}"><br>
                                             </div>
-                                        @endfor
+                                        @endforeach
                                     @endfor
                                 @endforeach
                                 <div id="add-admin-task-{{ $index }}"
@@ -287,9 +331,25 @@
                     <form method="post">
                         @csrf
                         @method('PUT')
-                        <div class="modal-header float-right">
-                            <h2 class="fw-bold">Item Checklist [{{ $totalItemSesuaiCount }}] of
-                                [{{ $totalItemCount }}]</h2>
+                        @php
+                            $percentage = $totalItemCount > 0 ? ($totalItemSesuaiCount / $totalItemCount) * 100 : 0;
+                        @endphp
+
+                        <div class="modal-header float-left" style="width: 100%;">
+                            <div style="width: 100%;">
+                                <h2 class="fw-bold">Item Checklist {{ $totalItemSesuaiCount }} of
+                                    {{ $totalItemCount }}</h2>
+
+                                <div class="progress mt-2" style="height: 25px;">
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-success"
+                                        role="progressbar" style="width: {{ $percentage }}%;"
+                                        aria-valuenow="{{ $percentage }}" aria-valuemin="0" aria-valuemax="100">
+                                        <!-- Menampilkan teks persentase yang sudah dibulatkan -->
+                                        {{ round($percentage) }}%
+                                    </div>
+                                </div>
+
+                            </div>
                         </div>
                         <div class="modal-body">
                             @php
@@ -631,9 +691,10 @@
                             <div>
                                 <label for="status" class="form-label">Status:</label>
                                 <select class="form-select" name="status">
-                                    <option value="In Progress">In Progress</option>
-                                    <option value="Finished">Finished</option>
-                                    <option value="Tidak ada pekerjaan">Tidak ada pekerjaan</option>
+                                    <option value="Terpasang">Terpasang</option>
+                                    <option value="Aktif">Aktif</option>
+                                    <option value="Belum Aktif">Belum Aktif</option>
+                                    <option value="Tidak Pakai">Tidak Pakai</option>
                                 </select>
                             </div>
                         </div>

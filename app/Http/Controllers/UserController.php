@@ -7,11 +7,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\RedirectResponse;
-use Illuminate\Support\Facades\Redirect;
+// Hapus Redirect karena tidak akan digunakan di metode register
+// use Illuminate\Support\Facades\RedirectResponse;
+// use Illuminate\Support\Facades\Redirect;
 
 class UserController extends Controller
 {
+    // ... (metode index, login, logout tetap sama) ...
     public function index()
     {
         return view('login');
@@ -28,38 +30,49 @@ class UserController extends Controller
         return back()->withErrors(['password' => 'Email and Password does not match']);
     }
 
-
-
     public function regist()
     {
-        return view('register');
+        // Pastikan nama view ini sesuai dengan file blade Anda, misal 'user_management'
+        $users = User::all();
+        return view('register', compact('users')); // 'register' adalah nama file blade.
     }
 
+    /**
+     * Handle user registration via AJAX.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function register(Request $request)
     {
+        // Validasi bisa dibuat lebih spesifik
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8',
-            'role' => 'required|exists:roles,role',
-            'division' => 'required|exists:divisions,division',
+            'role'     => 'required|string', // Sesuaikan validasi jika perlu
+            'division' => 'required|string', // Misal: exists:divisions,name
         ]);
 
+        // Jika validasi gagal, kembalikan response JSON dengan status 422
         if ($validator->fails()) {
-            return back()->withErrors(['password' => 'Password must be min 8 character']);
+            return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        User::create([
-            'name' => $request->name,
-            'email' => $request->email,
+        // Buat user baru
+        $user = User::create([
+            'name'     => $request->name,
+            'email'    => $request->email,
             'password' => Hash::make($request->password),
-            'role' => $request->role,
+            'role'     => $request->role,
             'division' => $request->division,
         ]);
 
-        session()->flash('success', 'New User Has Been Registered');
-
-        return redirect()->route('login');
+        // Jika berhasil, kembalikan response JSON dengan data user baru
+        return response()->json([
+            'success' => 'New User Has Been Registered!',
+            'user'    => $user
+        ]);
     }
 
     public function logout()

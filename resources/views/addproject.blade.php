@@ -150,15 +150,23 @@
                         </div>
                     </div>
                     <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label for="perusahaan" class="form-label">Perusahaan</label>
+                        <div class="col-md-4 form-group">
+                            <label for="perusahaan" class="form-label">Brand</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-building-fill input-icon"></i>
                                 <input id="perusahaan" class="form-control" type="text" name="perusahaan"
-                                    placeholder="Perusahaan" required>
+                                    placeholder="Brand" required>
                             </div>
                         </div>
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
+                            <label for="legal" class="form-label">Legal</label>
+                            <div class="input-group-icon">
+                                <i class="bi bi-building-fill input-icon"></i>
+                                <input id="legal" class="form-control" type="text" name="legal" placeholder="Legal"
+                                    required>
+                            </div>
+                        </div>
+                        <div class="col-md-4 form-group">
                             <label for="bidangUsaha" class="form-label">Bidang Usaha</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-pie-chart-fill input-icon"></i>
@@ -196,8 +204,8 @@
                             <label for="sistemOperasional" class="form-label">Sistem Operasional</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-gear-fill input-icon"></i>
-                                <input id="sistemOperasional" class="form-control" type="text" name="sistem_operasional"
-                                    placeholder="Sistem Operasional" required>
+                                <input id="sistemOperasional" class="form-control" type="text"
+                                    name="sistem_operasional" placeholder="Sistem Operasional" required>
                             </div>
                         </div>
                     </div>
@@ -236,31 +244,46 @@
                             <div class="input-group-icon">
                                 <i class="bi bi-tags-fill input-icon"></i>
                                 <select class="form-select" id="projectCategory" name="project_category" required>
-                                    <option value="Bronze">Bronze</option>
                                     <option value="Silver" selected>Silver</option>
                                     <option value="Gold">Gold</option>
-                                    <option value="Platinum">Platinum</option>
+                                    <option value="Diamond">Diamond</option>
+                                    <option value="Diamond B">Diamond B</option>
                                 </select>
                             </div>
                         </div>
                     </div>
                     <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label for="pic" class="form-label">Person In Charge (PIC)</label>
+                        <div class="col-md-4 form-group">
+                            <label for="pic" class="form-label">PIC BD</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-person-fill input-icon"></i>
                                 <input id="pic" class="form-control" type="text" name="pic"
                                     placeholder="PIC" required>
                             </div>
                         </div>
-                    </div>
+                        <div class="col-md-4 form-group">
+                            <label for="picOps" class="form-label">PIC Ops</label>
+                            <div class="input-group-icon">
+                                <i class="bi bi-person-fill input-icon"></i>
+                                <input id="picOps" class="form-control" type="text" name="pic_ops"
+                                    placeholder="PIC Ops" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label for="picIT" class="form-label">PIC IT</label>
+                            <div class="input-group-icon">
+                                <i class="bi bi-person-fill input-icon"></i>
+                                <input id="picIT" class="form-control" type="text" name="pic_it"
+                                    placeholder="PIC IT" required>
+                            </div>
+                        </div>
 
-                    <!-- Submit Button -->
-                    <div class="d-flex justify-content-end mt-4">
-                        <button class="btn btn-primary submit-button" type="submit">
-                            <i class="bi bi-plus-circle-fill me-2"></i>Create Project
-                        </button>
-                    </div>
+                        <!-- Submit Button -->
+                        <div class="d-flex justify-content-end mt-4">
+                            <button class="btn btn-primary submit-button" type="submit">
+                                <i class="bi bi-plus-circle-fill me-2"></i>Create Project
+                            </button>
+                        </div>
                 </form>
             </main>
         </div>

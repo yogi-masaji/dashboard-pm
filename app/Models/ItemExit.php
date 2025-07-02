@@ -21,10 +21,10 @@ class ItemExit extends Model
         'quantity',
         'bukti_foto',
         'status',
+        'jenis_permintaan'
     ];
     public function projectExit()
     {
         return $this->belongsTo(Project::class, 'project_code', 'project_code');
     }
-    
 }

@@ -11,10 +11,19 @@ use App\Models\ItemAdmin;
 use App\Models\ItemRambu;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Http\Request;
+
 
 class InvoiceController extends Controller
 {
-    private function getInvoiceData($project_code)
+    /**
+     * Mengambil data yang diperlukan untuk invoice berdasarkan project_code dan tipe (IR/POR).
+     *
+     * @param string $project_code
+     * @param string $type
+     * @return array
+     */
+    private function getInvoiceData($project_code, $type)
     {
         $project = Project::where('project_code', $project_code)->firstOrFail();
 
@@ -24,44 +33,61 @@ class InvoiceController extends Controller
             'project_code' => $project->project_code,
             'kantongs' => Kantong::where('project_code', $project->project_code)->get(),
             'accessData' => AccessKantong::where('project_code', $project->project_code)->get(),
-            'itemEntries' => ItemEntry::where('project_code', $project->project_code)->get(),
-            'itemExits' => ItemExit::where('project_code', $project->project_code)->get(),
-            'itemAdmins' => ItemAdmin::where('project_code', $project->project_code)->get(),
-            'itemRambus' => ItemRambu::where('project_code', $project->project_code)->get(),
+            // Filter item berdasarkan jenis permintaan (type)
+            'itemEntries' => ItemEntry::where('project_code', $project_code)->where('jenis_permintaan', $type)->get(),
+            'itemExits' => ItemExit::where('project_code', $project_code)->where('jenis_permintaan', $type)->get(),
+            'itemAdmins' => ItemAdmin::where('project_code', $project_code)->where('jenis_permintaan', $type)->get(),
+            'itemRambus' => ItemRambu::where('project_code', $project_code)->where('jenis_permintaan', 'like', $type)->get(),
         ];
     }
 
-
-    public function show($project_code)
+    /**
+     * [FIXED] Method ini HANYA untuk MENAMPILKAN halaman invoice di browser.
+     * Seharusnya tidak mengunduh file apa pun.
+     *
+     * @param Request $request
+     * @param string $project_code
+     * @return \Illuminate\View\View
+     */
+    public function show(Request $request, $project_code)
     {
         try {
-            $data = $this->getInvoiceData($project_code);
+            // Ambil 'type' dari parameter query URL, default ke 'IR' jika tidak ada.
+            $type = $request->query('type', 'IR');
+
+            $data = $this->getInvoiceData($project_code, $type);
+            $data['type'] = $type; // Kirim variabel $type ke view
+
+            // Mengembalikan view 'invoice' dengan data yang relevan.
+            // Ini akan merender halaman HTML di browser.
             return view('invoice', $data);
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            Log::error('Invoice not found for project_code: ' . $project_code);
-            return redirect()->route('projects')->with('error', 'Invoice untuk proyek yang diminta tidak ditemukan.');
         } catch (\Exception $e) {
             Log::error('Error in InvoiceController@show: ' . $e->getMessage());
-            return redirect()->route('projects')
-                ->with('error', 'Terjadi kesalahan saat memuat data invoice.');
+            return redirect()->route('home')->with('error', 'Terjadi kesalahan saat memuat data invoice.');
         }
     }
 
-
-    public function generatePDF($project_code)
+    /**
+     * Method ini HANYA untuk MENGUNDUH invoice dalam format PDF.
+     *
+     * @param string $project_code
+     * @param string $type
+     * @return \Illuminate\Http\Response
+     */
+    public function generatePDF($project_code, $type)
     {
         try {
-            $data = $this->getInvoiceData($project_code);
-            $pdf = Pdf::loadView('invoice', $data);
+            $data = $this->getInvoiceData($project_code, $type);
+            $data['type'] = $type; // Kirim variabel $type ke view
 
-            return $pdf->download('invoice-' . $project_code . '.pdf');
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            Log::error('PDF generation failed. Invoice not found for project_code: ' . $project_code);
-            return redirect()->back()->with('error', 'Gagal membuat PDF. Invoice tidak ditemukan.');
+            $pdf = Pdf::loadView('invoice', $data);
+            $filename = 'invoice-' . strtolower($type) . '-' . $project_code . '.pdf';
+
+            // Menggunakan ->download() untuk memaksa browser mengunduh file PDF.
+            return $pdf->download($filename);
         } catch (\Exception $e) {
             Log::error('Error generating PDF: ' . $e->getMessage());
-            return redirect()->back()
-                ->with('error', 'Gagal membuat PDF. Terjadi kesalahan internal.');
+            return redirect()->back()->with('error', 'Gagal membuat PDF.');
         }
     }
 }

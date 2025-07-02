@@ -16,13 +16,10 @@ use Barryvdh\DomPDF\PDF;
 
 class ItemController extends Controller
 {
-    /**
-     * Show the form for creating new items.
-     * PERUBAHAN: Menerima $projectCode dari URL.
-     */
+
     public function create($projectCode)
     {
-        // Tidak perlu lagi fallback ke session
+        // No longer need to fallback to session
         $project = Project::where('project_code', $projectCode)->firstOrFail();
         $kantongList = Kantong::where('project_code', $projectCode)->get();
         $accessData = AccessKantong::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
@@ -30,87 +27,99 @@ class ItemController extends Controller
         return view('additem', compact('project', 'kantongList', 'accessData'));
     }
 
-    /**
-     * Store newly created items.
-     * PERUBAHAN: Menerima $projectCode dari URL.
-     */
     public function store(Request $request, $projectCode)
     {
-        // Verifikasi project
+        // Verify project
         $project = Project::where('project_code', $projectCode)->firstOrFail();
 
         $kantongList = $request->input('nama_kantong', []);
 
         foreach ($kantongList as $index => $namaKantong) {
+            // ---- Process Item Entry ----
             $namaItemEntryList = $request->input("nama_item_entry.{$index}", []);
             $quantityEntryList = $request->input("quantity_entry.{$index}", []);
+            $jenisPermintaanEntryList = $request->input("jenis_permintaan_entry.{$index}", []);
 
             foreach ($namaItemEntryList as $entryIndex => $namaItemEntry) {
                 $quantityEntry = $quantityEntryList[$entryIndex] ?? 0;
+                $jenisPermintaan = $jenisPermintaanEntryList[$entryIndex] ?? 'IR';
+
                 if (!empty($namaItemEntry) && $quantityEntry > 0) {
                     ItemEntry::create([
-                        'project_code' => $projectCode, // Gunakan dari URL
+                        'project_code' => $projectCode,
                         'nama_kantong' => $namaKantong,
                         'nama_item' => $namaItemEntry,
                         'quantity' => $quantityEntry,
+                        'jenis_permintaan' => $jenisPermintaan,
                     ]);
                 }
             }
 
-            // Lakukan hal yang sama untuk ItemExit, ItemAdmin
-            // ... (kode untuk ItemExit dan ItemAdmin tidak diubah, sudah benar)
+            // ---- Process Item Exit ----
             $namaItemExitList = $request->input("nama_item_exit.{$index}", []);
             $quantityExitList = $request->input("quantity_exit.{$index}", []);
+            $jenisPermintaanExitList = $request->input("jenis_permintaan_exit.{$index}", []);
 
             foreach ($namaItemExitList as $exitIndex => $namaItemExit) {
                 $quantityExit = $quantityExitList[$exitIndex] ?? 0;
+                $jenisPermintaan = $jenisPermintaanExitList[$exitIndex] ?? 'IR';
+
                 if (!empty($namaItemExit) && $quantityExit > 0) {
                     ItemExit::create([
                         'project_code' => $projectCode,
                         'nama_kantong' => $namaKantong,
                         'nama_item' => $namaItemExit,
                         'quantity' => $quantityExit,
+                        'jenis_permintaan' => $jenisPermintaan,
                     ]);
                 }
             }
 
+            // ---- Process Item Admin ----
             $namaItemAdminList = $request->input("nama_item_admin.{$index}", []);
             $quantityAdminList = $request->input("quantity_admin.{$index}", []);
+            $jenisPermintaanAdminList = $request->input("jenis_permintaan_admin.{$index}", []);
 
             foreach ($namaItemAdminList as $adminIndex => $namaItemAdmin) {
                 $quantityAdmin = $quantityAdminList[$adminIndex] ?? 0;
+                $jenisPermintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
+
                 if (!empty($namaItemAdmin) && $quantityAdmin > 0) {
                     ItemAdmin::create([
                         'project_code' => $projectCode,
                         'nama_kantong' => $namaKantong,
                         'nama_item' => $namaItemAdmin,
                         'quantity' => $quantityAdmin,
+                        'jenis_permintaan' => $jenisPermintaan,
                     ]);
                 }
             }
         }
 
+        // ---- Process Item Rambu ----
         $namaItemRambuList = $request->input("nama_item_rambu", []);
         $quantityRambuList = $request->input("quantity_rambu", []);
+        $jenisPermintaanRambuList = $request->input("jenis_permintaan_rambu", []);
 
         foreach ($namaItemRambuList as $rambuIndex => $namaItemRambu) {
             $quantityRambu = $quantityRambuList[$rambuIndex] ?? 0;
+            $jenisPermintaan = $jenisPermintaanRambuList[$rambuIndex] ?? 'IR';
+
             if (!empty($namaItemRambu) && $quantityRambu > 0) {
                 ItemRambu::create([
-                    'project_code' => $projectCode, // Gunakan dari URL
+                    'project_code' => $projectCode,
                     'nama_item' => $namaItemRambu,
                     'quantity' => $quantityRambu,
+                    'jenis_permintaan' => $jenisPermintaan,
                 ]);
             }
         }
 
-        // PERUBAHAN: Redirect ke 'invoice' dengan menyertakan project_code
+        // Redirect to 'invoice' including the project_code
         return redirect()->route('invoice', ['project_code' => $projectCode]);
     }
 
-    // Fungsi-fungsi lain (showCurrentProject, update, dll) tidak diubah karena
-    // alurnya sudah benar atau berada di luar konteks "pembuatan proyek baru".
-    // ... (sisa kode controller Anda) ...
+
     public function showCurrentProject($project_name)
     {
         $project = Project::where('project_name', $project_name)->firstOrFail();
@@ -137,7 +146,9 @@ class ItemController extends Controller
         $totalItemSesuaiCount = $countitemEntriesSesuai + $countitemExitsSesuai + $countitemAdminsSesuai + $countitemRambusSesuai;
 
         $countTasksProject = $task->count();
-        $countFinishedTasksProject = $task->whereIn('status', ['Tidak ada pekerjaan', 'Finished'])->count();
+        // NEW CODE (CORRECT)
+        $finishedStatuses = ['Aktif', 'Terpasang', 'Tidak Pakai'];
+        $countFinishedTasksProject = $task->whereIn('status', $finishedStatuses)->count();
         $totalprogress = 0;
         $progressDisplay = '0,00';
 
@@ -152,7 +163,10 @@ class ItemController extends Controller
             'project_name' => $project->project_name,
             'project_code' => $project->project_code,
             'perusahaan' => $project->perusahaan,
+            'legal' => $project->legal,
             'pic' => $project->pic,
+            'pic_ops' => $project->pic_ops,
+            'pic_it' => $project->pic_it,
             'bidang_usaha' => $project->bidang_usaha,
             'alamat' => $project->alamat,
             'target_live_project' => $project->target_live_project,
@@ -194,7 +208,7 @@ class ItemController extends Controller
         $itemEntry = ItemEntry::where('id_entry', $request->id_entry)->first();
 
         if (!$itemEntry) {
-            return redirect()->back()->withErrors('Item Entry tidak ditemukan.');
+            return redirect()->back()->withErrors('Item Entry not found.');
         }
 
         $filePath = $request->file('bukti_foto')->store('bukti_foto', 'public');
@@ -207,7 +221,7 @@ class ItemController extends Controller
             'status' => $request->status,
         ]);
 
-        return redirect()->back()->with('success', 'Item Entry berhasil diperbarui.');
+        return redirect()->back()->with('success', 'Item Entry updated successfully.');
     }
 
     public function updateItemExit(Request $request)
@@ -223,7 +237,7 @@ class ItemController extends Controller
         $itemExit = ItemExit::where('id_exit', $request->id_exit)->first();
 
         if (!$itemExit) {
-            return redirect()->back()->withErrors('Item Exit tidak ditemukan.');
+            return redirect()->back()->withErrors('Item Exit not found.');
         }
 
         $filePath = $request->file('bukti_foto')->store('bukti_foto', 'public');
@@ -236,7 +250,7 @@ class ItemController extends Controller
             'status' => $request->status,
         ]);
 
-        return redirect()->back()->with('success', 'Item Exit berhasil diperbarui.');
+        return redirect()->back()->with('success', 'Item Exit updated successfully.');
     }
 
     public function updateItemAdmin(Request $request)
@@ -252,7 +266,7 @@ class ItemController extends Controller
         $itemAdmin = ItemAdmin::where('id_admin', $request->id_admin)->first();
 
         if (!$itemAdmin) {
-            return redirect()->back()->withErrors('Item Admin tidak ditemukan.');
+            return redirect()->back()->withErrors('Item Admin not found.');
         }
 
         $filePath = $request->file('bukti_foto')->store('bukti_foto', 'public');
@@ -265,7 +279,7 @@ class ItemController extends Controller
             'status' => $request->status,
         ]);
 
-        return redirect()->back()->with('success', 'Item Admin berhasil diperbarui.');
+        return redirect()->back()->with('success', 'Item Admin updated successfully.');
     }
 
     public function updateItemRambu(Request $request)
@@ -281,7 +295,7 @@ class ItemController extends Controller
         $itemRambu = ItemRambu::where('id_rambu', $request->id_rambu)->first();
 
         if (!$itemRambu) {
-            return redirect()->back()->withErrors('Item Rambu tidak ditemukan.');
+            return redirect()->back()->withErrors('Item Rambu not found.');
         }
 
         $filePath = $request->file('bukti_foto')->store('bukti_foto', 'public');
@@ -294,6 +308,123 @@ class ItemController extends Controller
             'status' => $request->status,
         ]);
 
-        return redirect()->back()->with('success', 'Item Rambu berhasil diperbarui.');
+        return redirect()->back()->with('success', 'Item Rambu updated successfully.');
+    }
+
+
+    public function edit($projectCode)
+    {
+        $project = Project::where('project_code', $projectCode)->firstOrFail();
+        $kantongList = Kantong::where('project_code', $projectCode)->get();
+        $accessData = AccessKantong::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
+
+        // Fetch existing items from the database
+        $itemEntries = ItemEntry::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
+        $itemExits = ItemExit::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
+        $itemAdmins = ItemAdmin::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
+        $itemRambus = ItemRambu::where('project_code', $projectCode)->get();
+
+        return view('edititem', compact('project', 'kantongList', 'accessData', 'itemEntries', 'itemExits', 'itemAdmins', 'itemRambus'));
+    }
+
+    public function update(Request $request, $projectCode)
+    {
+        $project = Project::where('project_code', $projectCode)->firstOrFail();
+
+        // Delete all existing items for this project
+        ItemEntry::where('project_code', $projectCode)->delete();
+        ItemExit::where('project_code', $projectCode)->delete();
+        ItemAdmin::where('project_code', $projectCode)->delete();
+        ItemRambu::where('project_code', $projectCode)->delete();
+
+        // Recreate items based on form data (logic similar to store method)
+        $kantongList = $request->input('nama_kantong', []);
+
+        foreach ($kantongList as $index => $namaKantong) {
+            // Process Item Entry
+            $namaItemEntryList = $request->input("nama_item_entry.{$index}", []);
+            $quantityEntryList = $request->input("quantity_entry.{$index}", []);
+            $jenisPermintaanEntryList = $request->input("jenis_permintaan_entry.{$index}", []);
+            if (is_array($namaItemEntryList)) {
+                foreach ($namaItemEntryList as $entryIndex => $namaItemEntry) {
+                    $quantityEntry = $quantityEntryList[$entryIndex] ?? 0;
+                    $jenisPermintaan = $jenisPermintaanEntryList[$entryIndex] ?? 'IR';
+                    if (!empty($namaItemEntry) && $quantityEntry > 0) {
+                        ItemEntry::create([
+                            'project_code' => $projectCode,
+                            'nama_kantong' => $namaKantong,
+                            'nama_item' => $namaItemEntry,
+                            'quantity' => $quantityEntry,
+                            'jenis_permintaan' => $jenisPermintaan,
+                        ]);
+                    }
+                }
+            }
+
+            // Process Item Exit
+            $namaItemExitList = $request->input("nama_item_exit.{$index}", []);
+            $quantityExitList = $request->input("quantity_exit.{$index}", []);
+            $jenisPermintaanExitList = $request->input("jenis_permintaan_exit.{$index}", []);
+            if (is_array($namaItemExitList)) {
+                foreach ($namaItemExitList as $exitIndex => $namaItemExit) {
+                    $quantityExit = $quantityExitList[$exitIndex] ?? 0;
+                    $jenisPermintaan = $jenisPermintaanExitList[$exitIndex] ?? 'IR';
+                    if (!empty($namaItemExit) && $quantityExit > 0) {
+                        ItemExit::create([
+                            'project_code' => $projectCode,
+                            'nama_kantong' => $namaKantong,
+                            'nama_item' => $namaItemExit,
+                            'quantity' => $quantityExit,
+                            'jenis_permintaan' => $jenisPermintaan,
+                        ]);
+                    }
+                }
+            }
+
+            // Process Item Admin
+            $namaItemAdminList = $request->input("nama_item_admin.{$index}", []);
+            $quantityAdminList = $request->input("quantity_admin.{$index}", []);
+            $jenisPermintaanAdminList = $request->input("jenis_permintaan_admin.{$index}", []);
+            if (is_array($namaItemAdminList)) {
+                foreach ($namaItemAdminList as $adminIndex => $namaItemAdmin) {
+                    $quantityAdmin = $quantityAdminList[$adminIndex] ?? 0;
+                    $jenisPermintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
+                    if (!empty($namaItemAdmin) && $quantityAdmin > 0) {
+                        ItemAdmin::create([
+                            'project_code' => $projectCode,
+                            'nama_kantong' => $namaKantong,
+                            'nama_item' => $namaItemAdmin,
+                            'quantity' => $quantityAdmin,
+                            'jenis_permintaan' => $jenisPermintaan,
+                        ]);
+                    }
+                }
+            }
+        }
+
+        // Process Item Rambu
+        $namaItemRambuList = $request->input("nama_item_rambu", []);
+        $quantityRambuList = $request->input("quantity_rambu", []);
+        $jenisPermintaanRambuList = $request->input("jenis_permintaan_rambu", []);
+        if (is_array($namaItemRambuList)) {
+            foreach ($namaItemRambuList as $rambuIndex => $namaItemRambu) {
+                $quantityRambu = $quantityRambuList[$rambuIndex] ?? 0;
+                $jenisPermintaan = $jenisPermintaanRambuList[$rambuIndex] ?? 'IR';
+                if (!empty($namaItemRambu) && $quantityRambu > 0) {
+                    ItemRambu::create([
+                        'project_code' => $projectCode,
+                        'nama_item' => $namaItemRambu,
+                        'quantity' => $quantityRambu,
+                        'jenis_permintaan' => $jenisPermintaan,
+                    ]);
+                }
+            }
+        }
+
+        // Redirect back to the project detail page with a success message
+        // Ensure you have a route named 'location.page'
+        $project = Project::where('project_code', $projectCode)->first();
+        return redirect()->route('location.page', ['project_name' => $project->project_name])
+            ->with('success', 'Project items updated successfully.');
     }
 }
