@@ -198,46 +198,22 @@
             </tr>
         </thead>
         <tbody>
+            @php $no = 1; @endphp
+
             @foreach ($kantongs as $kantong)
                 @php
-                    // Data sudah difilter di controller, jadi kita bisa langsung pakai
                     $Access = $accessData
                         ->where('nama_kantong', $kantong->nama_kantong)
                         ->where('project_code', $project_code);
                     $itemEntry = $itemEntries->where('nama_kantong', $kantong->nama_kantong);
                     $itemExit = $itemExits->where('nama_kantong', $kantong->nama_kantong);
                     $itemAdmin = $itemAdmins->where('nama_kantong', $kantong->nama_kantong);
-                    $noEntry = 1;
-                    $noExit = 1;
-                    $noAdmin = 1;
                 @endphp
 
                 @if ($itemEntry->isNotEmpty())
-                    <tr>
-                        <td></td>
-                        <td>Entry </td>
-                        <td>{{ $kantong->nama_kantong }}</td>
-                        <td></td>
-                        <td></td>
-                        <td>
-                            @forelse ($Access as $access)
-                                <div>
-                                    Access: {{ $access->jenis_kendaraan }} <br>
-                                    Entry: {{ $access->entry_access }} <br>
-                                </div>
-                                @if (!$loop->last)
-                                    <hr
-                                        style="margin-top: 0.5rem; margin-bottom: 0.5rem; border-top: 1px solid #dee2e6;">
-                                @endif
-                            @empty
-                                <p class="text-muted">Tidak ada data akses yang tersedia.</p>
-                            @endforelse
-                        </td>
-                    </tr>
-
                     @foreach ($itemEntry as $entry)
                         <tr>
-                            <td>{{ $noEntry++ }}</td>
+                            <td>{{ $no++ }}</td>
                             <td>{{ $entry->nama_item }}</td>
                             <td></td>
                             <td>{{ $entry->quantity }}</td>
@@ -248,34 +224,9 @@
                 @endif
 
                 @if ($itemExit->isNotEmpty())
-                    <tr>
-                        <td colspan="6" style="border: none; height: 20px;"></td>
-                    </tr>
-                    <tr>
-                        <td></td>
-                        <td>Exit</td>
-                        <td>{{ $kantong->nama_kantong }}</td>
-                        <td></td>
-                        <td></td>
-                        <td>
-                            @forelse ($Access as $access)
-                                <div>
-                                    Access: {{ $access->jenis_kendaraan }} <br>
-                                    Exit: {{ $access->exit_access }}
-                                </div>
-                                @if (!$loop->last)
-                                    <hr
-                                        style="margin-top: 0.5rem; margin-bottom: 0.5rem; border-top: 1px solid #dee2e6;">
-                                @endif
-                            @empty
-                                <p class="text-muted">Tidak ada data akses yang tersedia.</p>
-                            @endforelse
-                        </td>
-                    </tr>
-
                     @foreach ($itemExit as $exit)
                         <tr>
-                            <td>{{ $noExit++ }}</td>
+                            <td>{{ $no++ }}</td>
                             <td>{{ $exit->nama_item }}</td>
                             <td></td>
                             <td>{{ $exit->quantity }}</td>
@@ -286,21 +237,9 @@
                 @endif
 
                 @if ($itemAdmin->isNotEmpty())
-                    <tr>
-                        <td colspan="6" style="border: none; height: 20px;"></td>
-                    </tr>
-                    <tr>
-                        <td></td>
-                        <td>Admin</td>
-                        <td>{{ $kantong->nama_kantong }}</td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                    </tr>
-
                     @foreach ($itemAdmin as $admin)
                         <tr>
-                            <td>{{ $noAdmin++ }}</td>
+                            <td>{{ $no++ }}</td>
                             <td>{{ $admin->nama_item }}</td>
                             <td></td>
                             <td>{{ $admin->quantity }}</td>
@@ -310,10 +249,8 @@
                     @endforeach
                 @endif
             @endforeach
-
-            <!-- Bagian Rambu Dihapus -->
-
         </tbody>
+
     </table>
 
     <!-- Controls for selecting the number of signatories -->
@@ -325,6 +262,8 @@
             <option value="3" selected>3</option>
             <option value="4">4</option>
             <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
         </select>
     </div>
 

@@ -133,7 +133,7 @@
                         ->groupBy('nama_access');
                 @endphp
                 <div class="card rounded-4 p-4">
-                    <h3 class="ms-3 text-primary"><strong>Task Kantong {{ $k->nama_kantong }}</strong></h3><br>
+                    <h3 class="ms-3 text-primary"><strong>PERAKITAN ASSET PM{{ $k->nama_kantong }}</strong></h3><br>
                     @foreach ($tasks as $nama_access => $taskGroup)
                         @php
                             $totalTasks = count($taskGroup);
@@ -367,7 +367,7 @@
                                         <th>Item</th>
                                         <th>Qty</th>
                                         <th>Kategori</th>
-                                        <th>Kantong</th>
+                                        {{-- <th>Kantong</th> --}}
                                         <th>Bukti</th>
                                         <th>Action</th>
                                     </tr>
@@ -391,7 +391,7 @@
                                                 <td>{{ $entry->nama_item }}</td>
                                                 <td>{{ $entry->quantity }}</td>
                                                 <td>Entry</td>
-                                                <td>{{ $kantong->nama_kantong }}</td>
+                                                {{-- <td>{{ $kantong->nama_kantong }}</td> --}}
                                                 <td>
                                                     @if ($entry->bukti_foto != null)
                                                         <a href="{{ asset('storage/bukti_foto/' . $entry->bukti_foto) }}"
@@ -418,7 +418,7 @@
                                                 <td>{{ $exit->nama_item }}</td>
                                                 <td>{{ $exit->quantity }}</td>
                                                 <td>Exit</td>
-                                                <td>{{ $kantong->nama_kantong }}</td>
+                                                {{-- <td>{{ $kantong->nama_kantong }}</td> --}}
                                                 <td>
                                                     @if ($exit->bukti_foto != null)
                                                         <a href="{{ asset('storage/bukti_foto/' . $exit->bukti_foto) }}"
@@ -446,7 +446,7 @@
                                                 <td>{{ $admin->nama_item }}</td>
                                                 <td>{{ $admin->quantity }}</td>
                                                 <td>Admin</td>
-                                                <td>{{ $kantong->nama_kantong }}</td>
+                                                {{-- <td>{{ $kantong->nama_kantong }}</td> --}}
                                                 <td>
                                                     @if ($admin->bukti_foto != null)
                                                         <a href="{{ asset('storage/bukti_foto/' . $admin->bukti_foto) }}"

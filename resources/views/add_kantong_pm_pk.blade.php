@@ -1,0 +1,83 @@
+@extends('Layouts.app')
+
+@section('content')
+    <div class="container mt-4 mb-5">
+        <h1 class="fw-bold mb-3">Langkah 1: Data Kantong Parkir</h1>
+        <p class="text-muted">Definisikan nama-nama zona untuk Pintu Masuk (PM) dan Pintu Keluar (PK). Anda bisa menambahkan
+            lebih dari satu.</p>
+
+        <form method="POST" action="{{ route('addkantong.store', ['project_code' => $project_code]) }}">
+            @csrf
+            <div class="row">
+                {{-- Kolom Pintu Masuk --}}
+                <div class="col-md-6">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">Access PM (Pintu Masuk)</h5>
+                        </div>
+                        <div class="card-body" id="kantong-pm-container">
+                            <div class="input-group mb-2">
+                                <input type="text" name="kantong_pm[]" class="form-control"
+                                    placeholder="Nama Kantong Masuk">
+                                <button class="btn btn-outline-danger remove-row-btn" type="button"><i
+                                        class="bi bi-trash"></i></button>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light">
+                            <button type="button" class="btn btn-primary btn-sm w-100" onclick="addRow('pm')">
+                                <i class="bi bi-plus-circle"></i> Tambah Kantong PM
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Kolom Pintu Keluar --}}
+                <div class="col-md-6">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0">Access PK (Pintu Keluar)</h5>
+                        </div>
+                        <div class="card-body" id="kantong-pk-container">
+                            <div class="input-group mb-2">
+                                <input type="text" name="kantong_pk[]" class="form-control"
+                                    placeholder="Nama Kantong Keluar">
+                                <button class="btn btn-outline-danger remove-row-btn" type="button"><i
+                                        class="bi bi-trash"></i></button>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light">
+                            <button type="button" class="btn btn-success btn-sm w-100" onclick="addRow('pk')">
+                                <i class="bi bi-plus-circle"></i> Tambah Kantong PK
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-end mt-4">
+                <button type="submit" class="btn btn-lg btn-primary">
+                    Lanjut ke Data Access <i class="bi bi-arrow-right-circle-fill"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function addRow(type) {
+            const container = document.getElementById(`kantong-${type}-container`);
+            const newRow = document.createElement('div');
+            newRow.className = 'input-group mb-2';
+            newRow.innerHTML = `
+            <input type="text" name="kantong_${type}[]" class="form-control" placeholder="Nama Kantong ${type.toUpperCase()}">
+            <button class="btn btn-outline-danger remove-row-btn" type="button"><i class="bi bi-trash"></i></button>
+        `;
+            container.appendChild(newRow);
+        }
+
+        document.body.addEventListener('click', function(e) {
+            if (e.target && e.target.closest('.remove-row-btn')) {
+                e.target.closest('.input-group').remove();
+            }
+        });
+    </script>
+@endsection
