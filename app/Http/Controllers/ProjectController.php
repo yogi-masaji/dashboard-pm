@@ -5,13 +5,13 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Project;
 use Illuminate\Support\Facades\Redirect;
-use App\Models\Kantong;
-use App\Models\AccessKantong;
+use App\Models\Kantong; // Pastikan model Kantong di-import
+use App\Models\AccessKantong; // Pastikan model AccessKantong di-import
 use App\Models\Task;
 use App\Models\ItemEntry;
 use App\Models\ItemExit;
 use App\Models\ItemAdmin;
-use App\Models\ItemRambu;
+// use App\Models\ItemRambu; // Dihapus
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Gate;
@@ -38,6 +38,7 @@ class ProjectController extends Controller
             'jenis_kerjasama' => 'nullable|string|max:255',
             'status_asset' => 'nullable|string|max:255',
             'project_category' => 'nullable|string|max:255',
+            'model_parkir' => 'nullable|string|max:255',
         ]);
 
         $project = Project::create([
@@ -56,11 +57,28 @@ class ProjectController extends Controller
             'jenis_kerjasama' => $request->jenis_kerjasama,
             'status_asset' => $request->status_asset,
             'project_category' => $request->project_category,
+            'model_parkir' => $request->model_parkir,
             'status' => 'New Project',
         ]);
 
+        // [FIXED] Create a default kantong to satisfy foreign key constraints
+        Kantong::create([
+            'project_code' => $project->project_code,
+            'nama_kantong' => 'Default', // Nama kantong default
+        ]);
 
-        return redirect()->route('addkantong', ['project_code' => $project->project_code]);
+        // [NEW] Create a default access for the default kantong to ensure all constraints are met
+        AccessKantong::create([
+            'project_code' => $project->project_code,
+            'nama_kantong' => 'Default',
+            'jenis_kendaraan' => 'Car', // Nilai default
+            'entry_access' => 1,         // Nilai default
+            'exit_access' => 1,          // Nilai default
+        ]);
+
+
+        // Redirect directly to add item page
+        return redirect()->route('additem', ['project_code' => $project->project_code]);
     }
 
     public function displayProjects(Request $request)
@@ -99,6 +117,7 @@ class ProjectController extends Controller
             'jenis_kerjasama' => 'nullable|string|max:255',
             'status_asset' => 'nullable|string|max:255',
             'project_category' => 'nullable|string|max:255',
+            'model_parkir' => 'nullable|string|max:255',
         ]);
 
         $project->update([
@@ -116,6 +135,7 @@ class ProjectController extends Controller
             'jenis_kerjasama' => $request->jenis_kerjasama,
             'status_asset' => $request->status_asset,
             'project_category' => $request->project_category,
+            'model_parkir' => $request->model_parkir,
         ]);
 
         return redirect()->route('projects')->with('success', 'Project has been updated successfully.');
@@ -157,7 +177,7 @@ class ProjectController extends Controller
         $itemEntries = ItemEntry::whereIn('project_code', $projects->pluck('project_code'))->get();
         $itemExits = ItemExit::whereIn('project_code', $projects->pluck('project_code'))->get();
         $itemAdmins = ItemAdmin::whereIn('project_code', $projects->pluck('project_code'))->get();
-        $itemRambus = ItemRambu::whereIn('project_code', $projects->pluck('project_code'))->get();
+        // $itemRambus = ItemRambu::whereIn('project_code', $projects->pluck('project_code'))->get(); // Dihapus
 
         $ongoingProjects = Project::whereIn('status', ['On-going', 'New Project'])->get();
 
@@ -187,16 +207,16 @@ class ProjectController extends Controller
             $p->countitemEntries = $itemEntries->where('project_code', $p->project_code)->count();
             $p->countitemExits = $itemExits->where('project_code', $p->project_code)->count();
             $p->countitemAdmins = $itemAdmins->where('project_code', $p->project_code)->count();
-            $p->countitemRambus = $itemRambus->where('project_code', $p->project_code)->count();
+            // $p->countitemRambus = $itemRambus->where('project_code', $p->project_code)->count(); // Dihapus
 
-            $p->totalItemCount = $p->countitemEntries + $p->countitemExits + $p->countitemAdmins + $p->countitemRambus;
+            $p->totalItemCount = $p->countitemEntries + $p->countitemExits + $p->countitemAdmins; // Dihapus: + $p->countitemRambus
 
             $p->countitemEntriesSesuai = $itemEntries->where('project_code', $p->project_code)->where('status', 'Sesuai')->count();
             $p->countitemExitsSesuai = $itemExits->where('project_code', $p->project_code)->where('status', 'Sesuai')->count();
             $p->countitemAdminsSesuai = $itemAdmins->where('project_code', $p->project_code)->where('status', 'Sesuai')->count();
-            $p->countitemRambusSesuai = $itemRambus->where('project_code', $p->project_code)->where('status', 'Sesuai')->count();
+            // $p->countitemRambusSesuai = $itemRambus->where('project_code', $p->project_code)->where('status', 'Sesuai')->count(); // Dihapus
 
-            $p->totalItemCountSesuai = $p->countitemEntriesSesuai + $p->countitemExitsSesuai + $p->countitemAdminsSesuai + $p->countitemRambusSesuai;
+            $p->totalItemCountSesuai = $p->countitemEntriesSesuai + $p->countitemExitsSesuai + $p->countitemAdminsSesuai; // Dihapus: + $p->countitemRambusSesuai
 
             $p->totalprogresItem = $p->totalItemCount > 0 ? ($p->totalItemCountSesuai / $p->totalItemCount) * 100 : 0;
         }
@@ -222,7 +242,7 @@ class ProjectController extends Controller
             'itemEntries',
             'itemExits',
             'itemAdmins',
-            'itemRambus',
+            // 'itemRambus', // Dihapus
         ));
     }
 

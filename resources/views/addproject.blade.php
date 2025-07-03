@@ -213,9 +213,12 @@
                         <div class="col-md-6 form-group">
                             <label for="cashflow" class="form-label">Cashflow</label>
                             <div class="input-group-icon">
-                                <i class="bi bi-cash-stack input-icon"></i>
-                                <input id="cashflow" class="form-control" type="text" name="cashflow"
-                                    placeholder="Cashflow" required>
+                                <i class="bi bi-tags-fill input-icon"></i>
+                                <select class="form-select" id="cashflow" name="cashflow" required>
+                                    <option value="PT. Centrepark Citra Corpora" selected>PT. Centrepark Citra Corpora
+                                    </option>
+                                    <option value="Inovasi Parkir Mandiri   ">Inovasi Parkir Mandiri</option>
+                                </select>
                             </div>
                         </div>
                         <div class="col-md-6 form-group">
@@ -231,7 +234,7 @@
 
 
                     <div class="row">
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label for="statusAsset" class="form-label">Status Asset</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-box-seam-fill input-icon"></i>
@@ -239,7 +242,7 @@
                                     placeholder="Status Asset" required>
                             </div>
                         </div>
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label for="projectCategory" class="form-label">Project Category</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-tags-fill input-icon"></i>
@@ -248,6 +251,17 @@
                                     <option value="Gold">Gold</option>
                                     <option value="Diamond">Diamond</option>
                                     <option value="Diamond B">Diamond B</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label for="ModelParkir" class="form-label">Model Parkir</label>
+                            <div class="input-group-icon">
+                                <i class="bi bi-tags-fill input-icon"></i>
+                                <select class="form-select" id="ModelParkir" name="model_parkir" required>
+                                    <option value="Semi Manless" selected>Semi Manless</option>
+                                    <option value="Self Cashier">Self Cashier</option>
+                                    <option value="TITO">TITO</option>
                                 </select>
                             </div>
                         </div>

@@ -8,7 +8,7 @@ use App\Models\AccessKantong;
 use App\Models\ItemEntry;
 use App\Models\ItemExit;
 use App\Models\ItemAdmin;
-use App\Models\ItemRambu;
+// use App\Models\ItemRambu; // Dihapus
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
@@ -37,7 +37,7 @@ class InvoiceController extends Controller
             'itemEntries' => ItemEntry::where('project_code', $project_code)->where('jenis_permintaan', $type)->get(),
             'itemExits' => ItemExit::where('project_code', $project_code)->where('jenis_permintaan', $type)->get(),
             'itemAdmins' => ItemAdmin::where('project_code', $project_code)->where('jenis_permintaan', $type)->get(),
-            'itemRambus' => ItemRambu::where('project_code', $project_code)->where('jenis_permintaan', 'like', $type)->get(),
+            // 'itemRambus' => ItemRambu::where('project_code', $project_code)->where('jenis_permintaan', 'like', $type)->get(), // Dihapus
         ];
     }
 

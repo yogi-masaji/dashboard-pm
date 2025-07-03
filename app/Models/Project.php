@@ -30,6 +30,7 @@ class Project extends Model
         'jenis_kerjasama',
         'status_asset',
         'project_category',
+        'model_parkir',
         'status',
     ];
     public function kantongs()

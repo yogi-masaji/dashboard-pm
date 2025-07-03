@@ -311,32 +311,8 @@
                 @endif
             @endforeach
 
-            @if ($itemRambus->isNotEmpty())
-                <tr>
-                    <td colspan="6" style="border: none; height: 20px;"></td>
-                </tr>
-                <tr>
-                    <td></td>
-                    <td>Rambu</td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                </tr>
-                @php
-                    $noRambu = 1;
-                @endphp
-                @foreach ($itemRambus as $rambu)
-                    <tr>
-                        <td>{{ $noRambu++ }}</td>
-                        <td>{{ $rambu->nama_item }}</td>
-                        <td></td>
-                        <td>{{ $rambu->quantity }}</td>
-                        <td></td>
-                        <td></td>
-                    </tr>
-                @endforeach
-            @endif
+            <!-- Bagian Rambu Dihapus -->
+
         </tbody>
     </table>
 

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use App\Models\ItemEntry;
 use App\Models\ItemExit;
 use App\Models\ItemAdmin;
-use App\Models\ItemRambu;
+// use App\Models\ItemRambu; // Dihapus
 use App\Models\Project;
 use App\Models\Kantong;
 use App\Models\AccessKantong;
@@ -19,27 +19,199 @@ class ItemController extends Controller
 
     public function create($projectCode)
     {
-        // No longer need to fallback to session
+        // Mengambil data project berdasarkan project_code
         $project = Project::where('project_code', $projectCode)->firstOrFail();
-        $kantongList = Kantong::where('project_code', $projectCode)->get();
-        $accessData = AccessKantong::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
 
-        return view('additem', compact('project', 'kantongList', 'accessData'));
+        // Inisialisasi array untuk item
+        $entryItems = [];
+        $exitItems = [];
+        $adminItems = [];
+
+        // Menentukan daftar item berdasarkan model parkir
+        if ($project->model_parkir == 'Semi Manless') {
+            $entryItems = [
+                'Barrier Gate MX80 Including Loop Detector',
+                'Barrier Gate Access Pro',
+                'Dispenser Cashless + Monitor',
+                'CPU Slim + PCIO 4 Port WCH382',
+                'Thermal Printer Epson TM T82II (Incl. Adaptor + Kabel Data)',
+                'Booster',
+                'Speaker + Amply',
+                'IP Camera + Tiang Tinggi + Housing+ Sirine for Vehicle',
+                'UPS Manless 1400va',
+                'Card Reader STI/MSI Entry',
+                'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                'VLD Loop Detector for Vehicle',
+                'Tombol Touchless + Adaptor',
+            ];
+            $exitItems = [
+                'Barrier Gate MX 80 Incuding Loop Detector',
+                'Barrier Gate Access Pro',
+                'Computer Workstation',
+                'Monitor LCD + VGA Splitter + Kabel VGA for Fee Display',
+                'Exit Ticket Printer Epson TM U220D',
+                'QR Barcode Scanner Zebra',
+                'PPDI Interface',
+                'IP Camera + Tiang Pendek + Housing',
+                'UPS Manless 1400va',
+                'Card Reader STI/MSI (Deduct)',
+                'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                'Exit Booth',
+            ];
+            $adminItems = [
+                'PC Server',
+                'PC Admin',
+                'Printer Epson L 121',
+                'Qr Barcode Scanner Zebra',
+                'Card Reader STI Entry + Sam BRI + Casing',
+                'UPS for Server',
+                'UPS for Admin',
+            ];
+        } elseif ($project->model_parkir == 'Self Cashier') {
+            $entryItems = [
+                'Barrier Gate MX 80 Incuding Loop Detector',
+                'Barrier Gate Access Pro',
+                'Dispenser Cashless',
+                'Cpu Cashless + PCIO 4 Port WCH382',
+                'Monitor 15,6"',
+                'Printer Epson TM-T82ii',
+                'IP Camera for Face',
+                'Booster',
+                'Speaker + Amply',
+                'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
+                'UPS Manless 1400va',
+                'Card Reader STI/MSI Entry + Sam Brizzi',
+                'Intercome PA 2 Kit',
+                'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                'VLD Loop Detector for Vehicle',
+                'Tombol Touchless + Adaptor',
+            ];
+            $exitItems = [
+                'Barrier Gate MX 80 Incuding Loop Detector',
+                'Barrier Gate Access Pro',
+                'Dispenser Cashless',
+                'Cpu Cashless + PCIO 4 Port WCH382',
+                'Monitor 15,6"',
+                'Printer Epson TM-T82ii',
+                'QR Barcode Scanner Zebra',
+                'IP Camera for Face',
+                'Booster',
+                'Speaker + Amply',
+                'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
+                'UPS Manless 1400va',
+                'Card Reader STI/MSI (Deduct)',
+                'Intercome PA 2 Kit',
+                'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                'Loop Detector for Vehicle',
+                'Tombol Touchless + Adaptor',
+            ];
+            $adminItems = [
+                'PC Server',
+                'PC Admin',
+                'Printer Admin',
+                'QR Barcode Scanner Zebra',
+                'Card Reader STI Entry + Sam BRI + Casing',
+                'UPS for Server',
+                'UPS 1400va For Admin',
+                'UPS 1400va For NVR',
+                'PC Remote',
+                'IP camera indoor',
+                'NVR 9 Channel',
+                'Harddisk 4 TB',
+                'Monitor LCD Zyrex ZM-238T (Touchscreen)',
+                'Mouse Wireless for NVR',
+                'Kabel HDMI 15 M',
+                'PC for remote',
+                'Keyboard + Mouse Wireless for Server Remote',
+                'Converter HDMI to VGA Male',
+                'Fanvil X1 IP Phone + Headset HT201',
+                'Yeaster S20 IP PBX',
+                'TV LCD 32" + Bracket 32" for NVR & PC Remote',
+                'NVIDIA VGA CARD for PC Remote',
+            ];
+        } elseif ($project->model_parkir == 'TITO') {
+            $entryItems = [
+                'Barrier Gate MX 80 Incuding Loop Detector',
+                'Barrier Gate Access Pro',
+                'Dispenser Cashless',
+                'Cpu Cashless + PCIO 4 Port WCH382',
+                'Monitor 15,6"',
+                'IP Camera for Face',
+                'Booster',
+                'Speaker + Amply',
+                'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
+                'UPS Manless 1400va',
+                'Card Reader STI/MSI Entry + Sam Brizzi',
+                'Intercome PA 2 Kit',
+                'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                'VLD Loop Detector for Vehicle',
+            ];
+            $exitItems = [
+                'Barrier Gate MX 80 Incuding Loop Detector',
+                'Barrier Gate Access Pro',
+                'Dispenser Cashless',
+                'Cpu Cashless + PCIO 4 Port WCH382',
+                'Monitor 15,6"',
+                'Printer Epson TM-T82ii',
+                'IP Camera for Face',
+                'Booster',
+                'Speaker + Amply',
+                'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
+                'UPS Manless 1400va',
+                'Card Reader STI/MSI (Deduct)',
+                'Intercome PA 2 Kit',
+                'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                'Loop Detector for Vehicle',
+                'Tombol Touchless + Adaptor',
+            ];
+            $adminItems = [
+                'PC Server',
+                'PC Admin',
+                'Printer Admin',
+                'Card Reader STI Entry + Sam BRI + Casing',
+                'UPS for Server',
+                'UPS 1400va For Admin',
+                'UPS 1400va For NVR',
+                'PC Remote',
+                'IP camera indoor',
+                'NVR 9 Channel',
+                'Harddisk 4 TB',
+                'Monitor LCD Zyrex ZM-238T (Touchscreen)',
+                'Mouse Wireless for NVR',
+                'PC for remote',
+                'Keyboard + Mouse Wireless for Server Remote',
+                'Converter HDMI to VGA Male',
+                'Fanvil X1 IP Phone + Headset HT201',
+                'Yeaster S20 IP PBX',
+                'TV LCD 32" + Bracket 32" for NVR & PC Remote',
+                'NVIDIA VGA CARD for PC Remote',
+            ];
+        } else {
+            // Fallback ke daftar item default jika model_parkir tidak diatur
+            $entryItems = ['Barrier Gate GS001 Including Loop Detector', 'Dispenser Cashless with LCD Monitor', 'Cpu Cashless / Industrial Mini PC + PCIO 4 Port', 'Thermal Printer EP-802 (Include Adaptor + Kabel Data)', 'UPS Manless 1200 va', 'Card Reader MSI Entry + Sam Brizzi (SAM disediakan oleh Smartpay)', 'IP Camera + Tiang PK + Housing for Face', 'IP Camera + Tiang PM + Housing for CCTV hardware Surveillance', 'Booster', 'Speaker + Amply', 'Intercom PA 2 Kit + Adaptor', 'VLD Loop Detector for Double Loop (Optional Double Loop)', 'Canopy',];
+            $exitItems = ['Barrier Gate GS001 Including Loop Detector', 'Dispenser Cashless with LCD Monitor', 'Cpu Cashless / Industrial Mini PC + PCIO 4 Port', 'Thermal Printer EP-802 (Include Adaptor + Kabel Data)', 'QR Barcode Scanner Honeywell', 'UPS Manless 1200 va', 'Card Reader STI Out', 'IP Camera + Tiang PK + Housing for Face', 'IP Camera + Tiang PM + Housing for CCTV hardware Surveillance', 'VLD Loop Detector for Double Loop (Optional Double Loop)', 'Booster', 'Speaker + Amply', 'Intercom PA 2 Kit + Adaptor', 'Canopy',];
+            $adminItems = ['PC Server', 'PC Admin', 'CPU Workstation for Remote Server', 'Printer Admin Epson LX - 310', 'QR Barcode Scanner Honeywell', 'Card Reader MSI Entry', 'UPS 2000 VA for Server', 'UPS 1200 VA for Admin', 'UPS 1200 VA for PC Remote Server', 'IP Camera Indoor for Hardware Surveillance', 'NVR 9 Channel', 'Harddisk 4 TB', 'LCD TV 32" + Bracket', 'Mouse Wireless for NVR', 'Kabel HDMI 15 M', 'Keyboard + Mouse Wireless for Remote Server', 'Converter HFMI to VGA Male', 'Fanvil X1 IP Phone', 'Yeaster S20 IP PBX',];
+        }
+
+        // Mengirim data yang disederhanakan ke view
+        return view('additem', compact('project', 'entryItems', 'exitItems', 'adminItems'));
     }
+
 
     public function store(Request $request, $projectCode)
     {
         // Verify project
         $project = Project::where('project_code', $projectCode)->firstOrFail();
 
-        $kantongList = $request->input('nama_kantong', []);
+        // Logika baru untuk menyimpan item tanpa kantong spesifik
+        $defaultKantongName = 'Default'; // Menggunakan nama placeholder
 
-        foreach ($kantongList as $index => $namaKantong) {
-            // ---- Process Item Entry ----
-            $namaItemEntryList = $request->input("nama_item_entry.{$index}", []);
-            $quantityEntryList = $request->input("quantity_entry.{$index}", []);
-            $jenisPermintaanEntryList = $request->input("jenis_permintaan_entry.{$index}", []);
+        // ---- Process Item Entry ----
+        $namaItemEntryList = $request->input("nama_item_entry", []);
+        $quantityEntryList = $request->input("quantity_entry", []);
+        $jenisPermintaanEntryList = $request->input("jenis_permintaan_entry", []);
 
+        if (is_array($namaItemEntryList)) {
             foreach ($namaItemEntryList as $entryIndex => $namaItemEntry) {
                 $quantityEntry = $quantityEntryList[$entryIndex] ?? 0;
                 $jenisPermintaan = $jenisPermintaanEntryList[$entryIndex] ?? 'IR';
@@ -47,19 +219,21 @@ class ItemController extends Controller
                 if (!empty($namaItemEntry) && $quantityEntry > 0) {
                     ItemEntry::create([
                         'project_code' => $projectCode,
-                        'nama_kantong' => $namaKantong,
+                        'nama_kantong' => $defaultKantongName,
                         'nama_item' => $namaItemEntry,
                         'quantity' => $quantityEntry,
                         'jenis_permintaan' => $jenisPermintaan,
                     ]);
                 }
             }
+        }
 
-            // ---- Process Item Exit ----
-            $namaItemExitList = $request->input("nama_item_exit.{$index}", []);
-            $quantityExitList = $request->input("quantity_exit.{$index}", []);
-            $jenisPermintaanExitList = $request->input("jenis_permintaan_exit.{$index}", []);
+        // ---- Process Item Exit ----
+        $namaItemExitList = $request->input("nama_item_exit", []);
+        $quantityExitList = $request->input("quantity_exit", []);
+        $jenisPermintaanExitList = $request->input("jenis_permintaan_exit", []);
 
+        if (is_array($namaItemExitList)) {
             foreach ($namaItemExitList as $exitIndex => $namaItemExit) {
                 $quantityExit = $quantityExitList[$exitIndex] ?? 0;
                 $jenisPermintaan = $jenisPermintaanExitList[$exitIndex] ?? 'IR';
@@ -67,19 +241,21 @@ class ItemController extends Controller
                 if (!empty($namaItemExit) && $quantityExit > 0) {
                     ItemExit::create([
                         'project_code' => $projectCode,
-                        'nama_kantong' => $namaKantong,
+                        'nama_kantong' => $defaultKantongName,
                         'nama_item' => $namaItemExit,
                         'quantity' => $quantityExit,
                         'jenis_permintaan' => $jenisPermintaan,
                     ]);
                 }
             }
+        }
 
-            // ---- Process Item Admin ----
-            $namaItemAdminList = $request->input("nama_item_admin.{$index}", []);
-            $quantityAdminList = $request->input("quantity_admin.{$index}", []);
-            $jenisPermintaanAdminList = $request->input("jenis_permintaan_admin.{$index}", []);
+        // ---- Process Item Admin ----
+        $namaItemAdminList = $request->input("nama_item_admin", []);
+        $quantityAdminList = $request->input("quantity_admin", []);
+        $jenisPermintaanAdminList = $request->input("jenis_permintaan_admin", []);
 
+        if (is_array($namaItemAdminList)) {
             foreach ($namaItemAdminList as $adminIndex => $namaItemAdmin) {
                 $quantityAdmin = $quantityAdminList[$adminIndex] ?? 0;
                 $jenisPermintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
@@ -87,7 +263,7 @@ class ItemController extends Controller
                 if (!empty($namaItemAdmin) && $quantityAdmin > 0) {
                     ItemAdmin::create([
                         'project_code' => $projectCode,
-                        'nama_kantong' => $namaKantong,
+                        'nama_kantong' => $defaultKantongName,
                         'nama_item' => $namaItemAdmin,
                         'quantity' => $quantityAdmin,
                         'jenis_permintaan' => $jenisPermintaan,
@@ -96,24 +272,7 @@ class ItemController extends Controller
             }
         }
 
-        // ---- Process Item Rambu ----
-        $namaItemRambuList = $request->input("nama_item_rambu", []);
-        $quantityRambuList = $request->input("quantity_rambu", []);
-        $jenisPermintaanRambuList = $request->input("jenis_permintaan_rambu", []);
-
-        foreach ($namaItemRambuList as $rambuIndex => $namaItemRambu) {
-            $quantityRambu = $quantityRambuList[$rambuIndex] ?? 0;
-            $jenisPermintaan = $jenisPermintaanRambuList[$rambuIndex] ?? 'IR';
-
-            if (!empty($namaItemRambu) && $quantityRambu > 0) {
-                ItemRambu::create([
-                    'project_code' => $projectCode,
-                    'nama_item' => $namaItemRambu,
-                    'quantity' => $quantityRambu,
-                    'jenis_permintaan' => $jenisPermintaan,
-                ]);
-            }
-        }
+        // ---- Process Item Rambu Dihapus ----
 
         // Redirect to 'invoice' including the project_code
         return redirect()->route('invoice', ['project_code' => $projectCode]);
@@ -129,24 +288,23 @@ class ItemController extends Controller
         $itemEntries = ItemEntry::where('project_code', $project->project_code)->get();
         $itemExits = ItemExit::where('project_code', $project->project_code)->get();
         $itemAdmins = ItemAdmin::where('project_code', $project->project_code)->get();
-        $itemRambus = ItemRambu::where('project_code', $project->project_code)->get();
+        // $itemRambus = ItemRambu::where('project_code', $project->project_code)->get(); // Dihapus
         $task = Task::where('project_code', $project->project_code)->get();
 
         $countitemEntries = ItemEntry::where('project_code', $project->project_code)->count();
         $countitemExits = ItemExit::where('project_code', $project->project_code)->count();
         $countitemAdmins = ItemAdmin::where('project_code', $project->project_code)->count();
-        $countitemRambus = ItemRambu::where('project_code', $project->project_code)->count();
+        // $countitemRambus = ItemRambu::where('project_code', $project->project_code)->count(); // Dihapus
 
         $countitemEntriesSesuai = ItemEntry::where('project_code', $project->project_code)->where('status', 'Sesuai')->count();
         $countitemExitsSesuai = ItemExit::where('project_code', $project->project_code)->where('status', 'Sesuai')->count();
         $countitemAdminsSesuai = ItemAdmin::where('project_code', $project->project_code)->where('status', 'Sesuai')->count();
-        $countitemRambusSesuai = ItemRambu::where('project_code', $project->project_code)->where('status', 'Sesuai')->count();
+        // $countitemRambusSesuai = ItemRambu::where('project_code', $project->project_code)->where('status', 'Sesuai')->count(); // Dihapus
 
-        $totalItemCount = $countitemEntries + $countitemExits + $countitemAdmins + $countitemRambus;
-        $totalItemSesuaiCount = $countitemEntriesSesuai + $countitemExitsSesuai + $countitemAdminsSesuai + $countitemRambusSesuai;
+        $totalItemCount = $countitemEntries + $countitemExits + $countitemAdmins; // Dihapus: + $countitemRambus
+        $totalItemSesuaiCount = $countitemEntriesSesuai + $countitemExitsSesuai + $countitemAdminsSesuai; // Dihapus: + $countitemRambusSesuai
 
         $countTasksProject = $task->count();
-        // NEW CODE (CORRECT)
         $finishedStatuses = ['Aktif', 'Terpasang', 'Tidak Pakai'];
         $countFinishedTasksProject = $task->whereIn('status', $finishedStatuses)->count();
         $totalprogress = 0;
@@ -175,12 +333,13 @@ class ItemController extends Controller
             'jenis_kerjasama' => $project->jenis_kerjasama,
             'status_asset' => $project->status_asset,
             'project_category' => $project->project_category,
+            'model_parkir' => $project->model_parkir,
             'kantongs' => $kantongs,
             'accessData' => $accessData,
             'itemEntries' => $itemEntries,
             'itemExits' => $itemExits,
             'itemAdmins' => $itemAdmins,
-            'itemRambus' => $itemRambus,
+            // 'itemRambus' => $itemRambus, // Dihapus
             'task' => $task,
             'countTasksProject' => $countTasksProject,
             'countFinishedTasksProject' => $countFinishedTasksProject,
@@ -189,7 +348,7 @@ class ItemController extends Controller
             'countitemEntries' => $countitemEntries,
             'countitemExits' => $countitemExits,
             'countitemAdmins' => $countitemAdmins,
-            'countitemRambus' => $countitemRambus,
+            // 'countitemRambus' => $countitemRambus, // Dihapus
             'totalItemCount' => $totalItemCount,
             'totalItemSesuaiCount' => $totalItemSesuaiCount
         ]);
@@ -282,34 +441,10 @@ class ItemController extends Controller
         return redirect()->back()->with('success', 'Item Admin updated successfully.');
     }
 
-    public function updateItemRambu(Request $request)
-    {
-        $validatedData = $request->validate([
-            'id_rambu' => 'required',
-            'nama_item' => 'required|string',
-            'quantity' => 'required|integer',
-            'bukti_foto' => 'required|file',
-            'status' => 'required|string',
-        ]);
-
-        $itemRambu = ItemRambu::where('id_rambu', $request->id_rambu)->first();
-
-        if (!$itemRambu) {
-            return redirect()->back()->withErrors('Item Rambu not found.');
-        }
-
-        $filePath = $request->file('bukti_foto')->store('bukti_foto', 'public');
-        $fileName = basename($filePath);
-
-        $itemRambu->update([
-            'nama_item' => $request->nama_item,
-            'quantity' => $request->quantity,
-            'bukti_foto' => $fileName,
-            'status' => $request->status,
-        ]);
-
-        return redirect()->back()->with('success', 'Item Rambu updated successfully.');
-    }
+    // public function updateItemRambu(Request $request) // Method Dihapus
+    // {
+    //     // ...
+    // }
 
 
     public function edit($projectCode)
@@ -322,9 +457,9 @@ class ItemController extends Controller
         $itemEntries = ItemEntry::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
         $itemExits = ItemExit::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
         $itemAdmins = ItemAdmin::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
-        $itemRambus = ItemRambu::where('project_code', $projectCode)->get();
+        // $itemRambus = ItemRambu::where('project_code', $projectCode)->get(); // Dihapus
 
-        return view('edititem', compact('project', 'kantongList', 'accessData', 'itemEntries', 'itemExits', 'itemAdmins', 'itemRambus'));
+        return view('edititem', compact('project', 'kantongList', 'accessData', 'itemEntries', 'itemExits', 'itemAdmins')); // Dihapus: 'itemRambus'
     }
 
     public function update(Request $request, $projectCode)
@@ -335,7 +470,7 @@ class ItemController extends Controller
         ItemEntry::where('project_code', $projectCode)->delete();
         ItemExit::where('project_code', $projectCode)->delete();
         ItemAdmin::where('project_code', $projectCode)->delete();
-        ItemRambu::where('project_code', $projectCode)->delete();
+        // ItemRambu::where('project_code', $projectCode)->delete(); // Dihapus
 
         // Recreate items based on form data (logic similar to store method)
         $kantongList = $request->input('nama_kantong', []);
@@ -402,27 +537,9 @@ class ItemController extends Controller
             }
         }
 
-        // Process Item Rambu
-        $namaItemRambuList = $request->input("nama_item_rambu", []);
-        $quantityRambuList = $request->input("quantity_rambu", []);
-        $jenisPermintaanRambuList = $request->input("jenis_permintaan_rambu", []);
-        if (is_array($namaItemRambuList)) {
-            foreach ($namaItemRambuList as $rambuIndex => $namaItemRambu) {
-                $quantityRambu = $quantityRambuList[$rambuIndex] ?? 0;
-                $jenisPermintaan = $jenisPermintaanRambuList[$rambuIndex] ?? 'IR';
-                if (!empty($namaItemRambu) && $quantityRambu > 0) {
-                    ItemRambu::create([
-                        'project_code' => $projectCode,
-                        'nama_item' => $namaItemRambu,
-                        'quantity' => $quantityRambu,
-                        'jenis_permintaan' => $jenisPermintaan,
-                    ]);
-                }
-            }
-        }
+        // Process Item Rambu Dihapus
 
         // Redirect back to the project detail page with a success message
-        // Ensure you have a route named 'location.page'
         $project = Project::where('project_code', $projectCode)->first();
         return redirect()->route('location.page', ['project_name' => $project->project_name])
             ->with('success', 'Project items updated successfully.');

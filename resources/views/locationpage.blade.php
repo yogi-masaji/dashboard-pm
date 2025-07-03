@@ -67,6 +67,10 @@
 
                             <dt class="col-sm-4">Kategori Proyek</dt>
                             <dd class="col-sm-8">: {{ $project_category }}</dd>
+
+                            <dt class="col-sm-4">Model Parkir</dt>
+                            <dd class="col-sm-8">: {{ $model_parkir }}</dd>
+
                         </dl>
                     </div>
                 </div>
@@ -464,36 +468,7 @@
                                             </tr>
                                         @endforeach
                                     @endforeach
-                                    @php
-                                        $itemRambu = $itemRambus->where('project_code', $project_code);
-                                    @endphp
-                                    @foreach ($itemRambu as $rambu)
-                                        <tr class="{{ $rambu->status == 'Tidak Sesuai' ? 'table-danger' : '' }}">
-                                            <td>{{ $no++ }}</td>
-                                            <td>{{ $rambu->nama_item }}</td>
-                                            <td>{{ $rambu->quantity }}</td>
-                                            <td>Rambu</td>
-                                            <td>-</td>
-                                            <td>
-                                                @if ($rambu->bukti_foto != null)
-                                                    <a href="{{ asset('storage/bukti_foto/' . $rambu->bukti_foto) }}"
-                                                        class="btn btn-primary btn-sm" target="_blank"><i
-                                                            class="bi bi-images me-1"></i>
-                                                        View
-                                                        Image</a>
-                                                @endif
-                                            </td>
-                                            <td>
-                                                <button type="button" class="btn btn-primary btn-sm edit-item-btn"
-                                                    data-bs-toggle="modal" data-bs-target="#UpdateItemRambuModal"
-                                                    data-item-name-rambu="{{ $rambu->nama_item }}"
-                                                    data-quantity-rambu="{{ $rambu->quantity }}"
-                                                    data-id-rambu=" {{ $rambu->id_rambu }}">
-                                                    <i class="bi bi-pencil me-1"></i>Update
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    @endforeach
+
                                 </tbody>
                             </table>
                         </div>
