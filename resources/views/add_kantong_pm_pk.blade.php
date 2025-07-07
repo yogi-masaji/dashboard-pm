@@ -2,11 +2,14 @@
 
 @section('content')
     <div class="container mt-4 mb-5">
-        <h1 class="fw-bold mb-3">Langkah 1: Data Kantong Parkir</h1>
-        <p class="text-muted">Definisikan nama-nama zona untuk Pintu Masuk (PM) dan Pintu Keluar (PK). Anda bisa menambahkan
-            lebih dari satu.</p>
+        <h1 class="fw-bold mb-3"> Data Kantong Parkir</h1>
+        {{-- Tambahkan info proyek untuk konteks --}}
+        @if (isset($project))
+            <p class="text-muted">Project: {{ $project->project_name }} ({{ $project->project_code }})</p>
+        @endif
 
-        <form method="POST" action="{{ route('addkantong.store', ['project_code' => $project_code]) }}">
+        {{-- Arahkan form ke route yang baru --}}
+        <form method="POST" action="{{ route('tasks.v2.store.step1', ['project_code' => $project_code]) }}">
             @csrf
             <div class="row">
                 {{-- Kolom Pintu Masuk --}}
@@ -34,7 +37,7 @@
                 {{-- Kolom Pintu Keluar --}}
                 <div class="col-md-6">
                     <div class="card shadow-sm">
-                        <div class="card-header bg-success text-white">
+                        <div class="card-header bg-danger text-white">
                             <h5 class="mb-0">Access PK (Pintu Keluar)</h5>
                         </div>
                         <div class="card-body" id="kantong-pk-container">
@@ -46,7 +49,7 @@
                             </div>
                         </div>
                         <div class="card-footer bg-light">
-                            <button type="button" class="btn btn-success btn-sm w-100" onclick="addRow('pk')">
+                            <button type="button" class="btn btn-danger btn-sm w-100" onclick="addRow('pk')">
                                 <i class="bi bi-plus-circle"></i> Tambah Kantong PK
                             </button>
                         </div>
@@ -76,7 +79,11 @@
 
         document.body.addEventListener('click', function(e) {
             if (e.target && e.target.closest('.remove-row-btn')) {
-                e.target.closest('.input-group').remove();
+                // Pastikan tidak menghapus baris input terakhir
+                const container = e.target.closest('.card-body');
+                if (container.querySelectorAll('.input-group').length > 1) {
+                    e.target.closest('.input-group').remove();
+                }
             }
         });
     </script>

@@ -8,6 +8,34 @@
     <link rel="stylesheet" href="{{ asset('css\styles.css') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        /* Custom styles for the new layout */
+        .status-cell {
+            cursor: pointer;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .status-cell .badge {
+            font-size: 0.8rem;
+            padding: 0.4em 0.6em;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .table th,
+        .table td {
+            white-space: nowrap;
+            padding: 0.5rem;
+        }
+
+        .kantong-label {
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+    </style>
 </head>
 
 <body class="locationpage">
@@ -19,63 +47,71 @@
         </div>
 
 
-        <div class="main-card bg-white rounded-5 shadow-sm">
-            <div class="card-body p-5">
-                <div class="row project-details">
+        <div class="card shadow-sm rounded-4 border-0 bg-white">
+            <div class="card-body px-4 py-5">
+                <div class="row g-4">
                     <!-- Left Column -->
-                    <div class="col-lg-6 mb-4 mb-lg-0">
-                        <dl class="row">
-                            <dt class="col-sm-4">Nama Proyek</dt>
-                            <dd class="col-sm-8">: {{ $project_name }}</dd>
-
-                            <dt class="col-sm-4">Kode Proyek</dt>
-                            <dd class="col-sm-8">: {{ $project_code }}</dd>
-
-                            <dt class="col-sm-4">Brand</dt>
-                            <dd class="col-sm-8">: {{ $perusahaan }}</dd>
-
-                            <dt class="col-sm-4">Legal</dt>
-                            <dd class="col-sm-8">: {{ $legal }}</dd>
-
-                            <dt class="col-sm-4">PIC BD</dt>
-                            <dd class="col-sm-8">: {{ $pic }}</dd>
-
-                            <dt class="col-sm-4">PIC OPS</dt>
-                            <dd class="col-sm-8">: {{ $pic_ops }}</dd>
-
-                            <dt class="col-sm-4">PIC IT</dt>
-                            <dd class="col-sm-8">: {{ $pic_it }}</dd>
-
-                            <dt class="col-sm-4">Alamat</dt>
-                            <dd class="col-sm-8">: {{ $alamat }}</dd>
-                        </dl>
+                    <div class="col-lg-6">
+                        <div class="mb-3">
+                            <strong>Nama Proyek:</strong> <span class="text-muted">{{ $project_name }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Kode Proyek:</strong> <span class="text-muted">{{ $project_code }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Brand:</strong> <span class="text-muted">{{ $perusahaan }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Legal:</strong> <span class="text-muted">{{ $legal }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>PIC BD:</strong> <span class="text-muted">{{ $pic }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>PIC OPS:</strong> <span class="text-muted">{{ $pic_ops }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>PIC IT:</strong> <span class="text-muted">{{ $pic_it }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Alamat:</strong> <span class="text-muted">{{ $alamat }}</span>
+                        </div>
                     </div>
+
                     <!-- Right Column -->
                     <div class="col-lg-6">
-                        <dl class="row">
-                            <dt class="col-sm-4">Target Live</dt>
-                            <dd class="col-sm-8">: {{ $target_live_project }}</dd>
-
-                            <dt class="col-sm-4">Sistem Operasional</dt>
-                            <dd class="col-sm-8">: {{ $sistem_operasional }}</dd>
-
-                            <dt class="col-sm-4">Jenis Kerjasama</dt>
-                            <dd class="col-sm-8">: {{ $jenis_kerjasama }}</dd>
-
-                            <dt class="col-sm-4">Bidang Usaha</dt>
-                            <dd class="col-sm-8">: {{ $bidang_usaha }}</dd>
-
-                            <dt class="col-sm-4">Kategori Proyek</dt>
-                            <dd class="col-sm-8">: {{ $project_category }}</dd>
-
-                            <dt class="col-sm-4">Model Parkir</dt>
-                            <dd class="col-sm-8">: {{ $model_parkir }}</dd>
-
-                        </dl>
+                        <div class="mb-3">
+                            <strong>Target Live:</strong> <span class="text-muted">{{ $target_live_project }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Sistem Operasional:</strong> <span class="text-muted">{{ $sistem_operasional }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Jenis Kerjasama:</strong> <span class="text-muted">{{ $jenis_kerjasama }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Bidang Usaha:</strong> <span class="text-muted">{{ $bidang_usaha }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Kategori Proyek:</strong> <span class="text-muted">{{ $project_category }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Model Parkir:</strong> <span class="text-muted">{{ $model_parkir }}</span>
+                        </div>
                     </div>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="d-flex justify-content-start">
+                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal"
+                        data-bs-target="#ProjectHistoryModal">
+                        <i class="bi bi-clock-history me-1"></i> Report Progress
+                    </button>
                 </div>
             </div>
         </div>
+
         <br>
 
         <div class="card p-3 shadow-sm mb-3">
@@ -91,14 +127,15 @@
 
                 <!-- Task Progress or "Create Task" Button Section -->
                 <div class="flex-grow-1">
-                    @if ($task->where('project_code', $project_code)->isEmpty())
-                        <!-- State when no tasks exist -->
-                        <button type="button" class="btn btn-primary w-40 w-md-auto" data-bs-toggle="modal"
-                            data-bs-target="#CreateTaskModal">
-                            Create Tasks
-                        </button>
+                    {{-- Cek berdasarkan $task_v2 yang baru --}}
+                    @if ($task_v2->isEmpty())
+                        <!-- Jika belum ada task, tampilkan tombol untuk membuat task baru -->
+                        <a href="{{ route('tasks.v2.create.step1', ['project_code' => $project_code]) }}"
+                            class="btn btn-primary w-100 w-md-auto">
+                            <i class="bi bi-plus-circle-fill me-1"></i> Create Tasks
+                        </a>
                     @else
-                        <!-- State with existing tasks and progress -->
+                        <!-- Jika sudah ada task, tampilkan progress bar -->
                         <div>
                             <div class="d-flex justify-content-between mb-1">
                                 <span class="small text-muted">Progress</span>
@@ -114,119 +151,301 @@
                                     <span class="fw-bold small text-white">{{ $progressDisplay }}%</span>
                                 </div>
                             </div>
-
                         </div>
                     @endif
                 </div>
             </div>
         </div>
 
-        <div>
-            @php
-                $kantong = $kantongs->where('project_code', $project_code);
-            @endphp
-            @foreach ($kantong as $k)
-                @php
-                    $tasks = $task
-                        ->where('nama_kantong', $k->nama_kantong)
-                        ->where('project_code', $project_code)
-                        ->groupBy('nama_access');
-                @endphp
-                <div class="card rounded-4 p-4">
-                    <h3 class="ms-3 text-primary"><strong>PERAKITAN ASSET PM{{ $k->nama_kantong }}</strong></h3><br>
-                    @foreach ($tasks as $nama_access => $taskGroup)
-                        @php
-                            $totalTasks = count($taskGroup);
-                            // Perbaiki logika di baris ini
-                            $finishedTasks = $taskGroup
-                                ->whereIn('status', ['Aktif', 'Terpasang', 'Tidak Pakai'])
-                                ->count();
-                            $progress = $totalTasks > 0 ? ($finishedTasks / $totalTasks) * 100 : 0;
-                            $progressDisplay = number_format($progress, 2, ',', '');
-                        @endphp
-                        <div class="card rounded-5 shadow-sm mb-4 px-4 py-2" style="width: auto;">
-                            <div class="py-3">
-                                <strong>{{ $nama_access }}</strong>
-                                <div class="progress">
-                                    <div class=" fw-bold progress-bar bg-success progress-bar-striped progress-bar-animated"
-                                        role="progressbar" style="width: {{ $progress }}%;"
-                                        aria-valuenow="{{ $progress }}" aria-valuemin="0" aria-valuemax="100">
-                                        {{ $progressDisplay }}%
-                                    </div>
+        @php
+            // Define task columns once to be reused
+            $taskColumns = [
+                'DESPENSER',
+                'CPU',
+                'INTERCOM',
+                'PA2KIT',
+                'PRINTER',
+                'READER RFID',
+                'BARCODE',
+                'SPEAKER & AMPLY',
+                'UPS',
+                'MONITOR',
+                'TIANG CAMERA NOPOL',
+                'HOUSING',
+                'CAM NOPOL',
+                'CAM WAJAH',
+                'STATUS LPR',
+                'STATUS WUZZ',
+                'STATUS VO',
+                'STATUS INET',
+                'DISPLAY TARIF',
+                'BOOMGATE',
+                'STATUS GATE',
+            ];
+            // Filter tasks for PM and PK
+            $pm_tasks = $task_v2->where('tipe_gate', 'PM');
+            $pk_tasks = $task_v2->where('tipe_gate', 'PK');
+        @endphp
+
+        <!-- =============================================================================== -->
+        <!-- START: Card untuk PERAKITAN ASSET PM -->
+        <!-- =============================================================================== -->
+        <div class="card rounded-4 p-4 mb-4">
+            <h3 class="ms-3 text-primary"><strong>PERAKITAN ASSET PM</strong></h3><br>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-light text-center">
+                        <tr>
+                            <th>Kantong</th>
+                            <th>PC Name</th>
+                            <th>IP</th>
+                            <th>Tipe Gate</th>
+                            @foreach ($taskColumns as $col)
+                                <th>{{ $col }}</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($pm_tasks->groupBy('nama_kantong') as $nama_kantong => $tasksInKantong)
+                            @php
+                                $tasksByGate = $tasksInKantong->groupBy('nama_gate');
+                                $kantongRowspan = $tasksByGate->count();
+                            @endphp
+                            @foreach ($tasksByGate as $nama_gate => $tasks)
+                                @php
+                                    $tasksMap = $tasks->keyBy('task');
+                                    $firstTask = $tasks->first();
+                                @endphp
+                                <tr>
+                                    @if ($loop->first)
+                                        <td rowspan="{{ $kantongRowspan }}" class="text-center align-middle kantong-label">
+                                            {{ $nama_kantong }}
+                                        </td>
+                                    @endif
+                                    <td>{{ $nama_gate }}</td>
+                                    <td>{{ $firstTask->ip_address ?? '-' }}</td>
+                                    <td><span class="badge bg-info">{{ $firstTask->tipe_gate }}</span></td>
+                                    @foreach ($taskColumns as $taskName)
+                                        @php $currentTask = $tasksMap->get($taskName); @endphp
+                                        <td class="status-cell"
+                                            @if ($currentTask) data-bs-toggle="modal"
+                                                data-bs-target="#UpdateTaskModal"
+                                                data-id-task="{{ $currentTask->id_task }}"
+                                                data-task="{{ $currentTask->task }}"
+                                                data-nama-gate="{{ $currentTask->nama_gate }}"
+                                                data-status="{{ $currentTask->status }}"
+                                                data-bukti-pekerjaan="{{ $currentTask->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan) : '' }}" @endif>
+                                            @if ($currentTask && $currentTask->status)
+                                                @php
+                                                    $badgeClass = 'bg-dark'; // Default
+                                                    switch ($currentTask->status) {
+                                                        case 'Terpasang':
+                                                            $badgeClass = 'bg-primary';
+                                                            break;
+                                                        case 'Aktif':
+                                                            $badgeClass = 'bg-success';
+                                                            break;
+                                                        case 'Belum Aktif':
+                                                            $badgeClass = 'bg-danger';
+                                                            break;
+                                                        case 'Tidak Pakai':
+                                                            $badgeClass = 'bg-secondary';
+                                                            break;
+                                                        case 'Belum Dikerjakan':
+                                                            $badgeClass = 'bg-warning text-dark';
+                                                            break;
+                                                    }
+                                                @endphp
+                                                <span class="badge {{ $badgeClass }}">{{ $currentTask->status }}</span>
+                                            @else
+                                                <span class="badge bg-light text-dark">-</span>
+                                            @endif
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="{{ count($taskColumns) + 4 }}" class="text-center text-muted">
+                                    Belum ada data tugas untuk Pintu Masuk (PM).
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!-- =============================================================================== -->
+        <!-- END: Card untuk PERAKITAN ASSET PM -->
+        <!-- =============================================================================== -->
+
+
+        <!-- =============================================================================== -->
+        <!-- START: Card untuk PERAKITAN ASSET PK -->
+        <!-- =============================================================================== -->
+        <div class="card rounded-4 p-4 mb-4">
+            <h3 class="ms-3 text-danger"><strong>PERAKITAN ASSET PK</strong></h3><br>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-light text-center">
+                        <tr>
+                            <th>Kantong</th>
+                            <th>PC Name</th>
+                            <th>IP</th>
+                            <th>Tipe Gate</th>
+                            @foreach ($taskColumns as $col)
+                                <th>{{ $col }}</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($pk_tasks->groupBy('nama_kantong') as $nama_kantong => $tasksInKantong)
+                            @php
+                                $tasksByGate = $tasksInKantong->groupBy('nama_gate');
+                                $kantongRowspan = $tasksByGate->count();
+                            @endphp
+                            @foreach ($tasksByGate as $nama_gate => $tasks)
+                                @php
+                                    $tasksMap = $tasks->keyBy('task');
+                                    $firstTask = $tasks->first();
+                                @endphp
+                                <tr>
+                                    @if ($loop->first)
+                                        <td rowspan="{{ $kantongRowspan }}" class="text-center align-middle kantong-label">
+                                            {{ $nama_kantong }}
+                                        </td>
+                                    @endif
+                                    <td>{{ $nama_gate }}</td>
+                                    <td>{{ $firstTask->ip_address ?? '-' }}</td>
+                                    <td><span class="badge bg-warning">{{ $firstTask->tipe_gate }}</span></td>
+                                    @foreach ($taskColumns as $taskName)
+                                        @php $currentTask = $tasksMap->get($taskName); @endphp
+                                        <td class="status-cell"
+                                            @if ($currentTask) data-bs-toggle="modal"
+                                                data-bs-target="#UpdateTaskModal"
+                                                data-id-task="{{ $currentTask->id_task }}"
+                                                data-task="{{ $currentTask->task }}"
+                                                data-nama-gate="{{ $currentTask->nama_gate }}"
+                                                data-status="{{ $currentTask->status }}"
+                                                data-notes="{{ $currentTask->notes }}"
+                                                data-outstanding="{{ $currentTask->outstanding }}"
+                                                data-bukti-pekerjaan="{{ $currentTask->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan) : '' }}" @endif>
+                                            @if ($currentTask && $currentTask->status)
+                                                @php
+                                                    $badgeClass = 'bg-dark'; // Default
+                                                    switch ($currentTask->status) {
+                                                        case 'Terpasang':
+                                                            $badgeClass = 'bg-primary';
+                                                            break;
+                                                        case 'Aktif':
+                                                            $badgeClass = 'bg-success';
+                                                            break;
+                                                        case 'Belum Aktif':
+                                                            $badgeClass = 'bg-danger';
+                                                            break;
+                                                        case 'Tidak Pakai':
+                                                            $badgeClass = 'bg-secondary';
+                                                            break;
+                                                        case 'Belum Dikerjakan':
+                                                            $badgeClass = 'bg-warning text-dark';
+                                                            break;
+                                                    }
+                                                @endphp
+                                                <span class="badge {{ $badgeClass }}">{{ $currentTask->status }}</span>
+                                            @else
+                                                <span class="badge bg-light text-dark">-</span>
+                                            @endif
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="{{ count($taskColumns) + 4 }}" class="text-center text-muted">
+                                    Belum ada data tugas untuk Pintu Keluar (PK).
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!-- =============================================================================== -->
+        <!-- END: Card untuk PERAKITAN ASSET PK -->
+        <!-- =============================================================================== -->
+
+
+        {{-- MODALS SECTION --}}
+
+        <div class="modal fade" id="UpdateTaskModal">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Update Task Progress</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    {{-- Point form action to the new update route for TaskV2 --}}
+                    <form method="POST" action="{{ route('tasks.v2.update') }}" enctype="multipart/form-data">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-body">
+                            {{-- Hidden input for task ID --}}
+                            <input type="hidden" name="id_task" id="modal_id_task">
+
+                            <div class="mb-3">
+                                <label class="form-label">Nama Gate:</label>
+                                <input type="text" class="form-control" id="modal_nama_gate" readonly>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Nama Task:</label>
+                                <input type="text" class="form-control" id="modal_task" readonly>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="modal_status" class="form-label">Status:</label>
+                                <select class="form-select" name="status" id="modal_status">
+                                    <option value="Belum Dikerjakan">Belum Dikerjakan</option>
+                                    <option value="Terpasang">Terpasang</option>
+                                    <option value="Aktif">Aktif</option>
+                                    <option value="Belum Aktif">Belum Aktif</option>
+                                    <option value="Tidak Pakai">Tidak Pakai</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="modal_notes" class="form-label">Update Notes:</label>
+                                <textarea class="form-control" id="modal_notes" name="notes" rows="3"></textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="modal_outstanding" class="form-label">Outstanding:</label>
+                                <textarea class="form-control" id="modal_outstanding" name="outstanding" rows="3"></textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="modal_bukti_pekerjaan" class="form-label">Upload Bukti Baru:</label>
+                                <input type="file" class="form-control" name="bukti_pekerjaan"
+                                    id="modal_bukti_pekerjaan">
+                            </div>
+
+                            <div id="view-bukti-container" class="mb-3" style="display: none;">
+                                <label class="form-label">Bukti Pekerjaan Saat Ini:</label>
+                                <div>
+                                    <a id="view-bukti-link" href="#" target="_blank" class="btn btn-info btn-sm">
+                                        <i class="bi bi-images me-1"></i> Lihat Bukti
+                                    </a>
                                 </div>
                             </div>
-                            <table class="table table-hover mt-4 border rounded shadow-sm">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th style="width: 50px;">No</th>
-                                        <th style="min-width: 250px;">Task</th>
-                                        <th style="min-width: 200px;">Nama Gate</th>
-                                        <th style="min-width: 180px;">Bukti Pekerjaan</th>
-                                        <th style="width: 140px;">Status</th>
-                                        @if (auth()->check() && in_array(auth()->user()->role, ['Admin', 'Manajer', 'Operation']))
-                                            <th style="width: 140px;">Action</th>
-                                        @endif
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @php $no = 1; @endphp
-                                    @foreach ($taskGroup as $t)
-                                        <tr>
-                                            <td>{{ $no++ }}</td>
-                                            <td class="text-wrap">{{ $t->task }}</td>
-                                            <td>{{ $t->nama_gate }}</td>
-                                            <td>
-                                                @if (!is_null($t->status))
-                                                    <a href="{{ asset('storage/bukti_pekerjaan/' . $t->bukti_pekerjaan) }}"
-                                                        class="btn btn-primary btn-sm" target="_blank">
-                                                        <i class="bi bi-images me-1"></i> View Image
-                                                    </a>
-                                                @else
-                                                    <span class="badge bg-secondary">-</span>
-                                                @endif
-                                            </td>
-                                            <td>
-
-                                                @if (is_null($t->status))
-                                                    <span class="badge bg-light text-dark">-</span>
-                                                @elseif ($t->status == 'Terpasang')
-                                                    <span class="badge bg-primary">Terpasang</span>
-                                                @elseif ($t->status == 'Aktif')
-                                                    <span class="badge bg-success">Aktif</span>
-                                                @elseif ($t->status == 'Belum Aktif')
-                                                    <span class="badge bg-danger">Belum Aktif</span>
-                                                @elseif ($t->status == 'Tidak Pakai')
-                                                    <span class="badge bg-secondary">Tidak Pakai</span>
-                                                @else
-                                                    <span class="badge bg-dark">Unknown</span>
-                                                @endif
-
-
-                                            </td>
-
-                                            @if (auth()->check() && (auth()->user()->role == 'Admin' || auth()->user()->role == 'Manajer'))
-                                                <td>
-
-                                                    <button type="button" class="btn btn-primary btn-sm edit-item-btn"
-                                                        data-bs-toggle="modal" data-bs-target="#UpdateTaskModal"
-                                                        data-name-access="{{ $nama_access }}"
-                                                        data-task="{{ $t->task }}"
-                                                        data-id-task="{{ $t->id_task }}">
-                                                        <i class="bi bi-pencil me-1"></i>Update
-                                                    </button>
-
-                                                </td>
-                                            @endif
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
 
                         </div>
-                    @endforeach
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            <button type="submit" class="btn btn-primary">Submit</button>
+                        </div>
+                    </form>
                 </div>
-                <br>
-            @endforeach
+            </div>
         </div>
 
         <div class="modal fade modal-xl" id="CreateTaskModal">
@@ -635,49 +854,38 @@
                 </div>
             </div>
         </div>
-        <div class="modal fade" id="UpdateTaskModal">
-            <div class="modal-dialog">
+
+        <div class="modal fade" id="ProjectHistoryModal" tabindex="-1" aria-labelledby="ProjectHistoryModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">Update Task Progress</h5>
+                        <h5 class="modal-title" id="ProjectHistoryModalLabel">Riwayat Progress Proyek:
+                            {{ $project_name }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <form method="POST" action="{{ route('update.task') }}" enctype="multipart/form-data">
-                        @csrf
-                        <div class="modal-body">
-                            <div>
-                                <input type="hidden" name="id_task" id="idtask">
-                                <div>
-                                    <label for="nama_task" class="form-label">Nama Task:</label>
-                                    <input type="text" class="form-control" name="task" id="nama_task" required>
-                                </div>
-                            </div>
-                            <div class="d-none">
-                                <label for="nama_item" class="form-label">Nama Access:</label>
-                                <input type="text" class="form-control" name="nama_access" id="nama_akses" required>
-                            </div>
-                            <div>
-                                <label for="nama_item" class="form-label">Nama gate:</label>
-                                <input type="text" class="form-control" name="nama_gate" required>
-                            </div>
-                            <div>
-                                <label for="bukti" class="form-label">Bukti Pekerjaan:</label>
-                                <input type="file" class="form-control" name="bukti_pekerjaan" id="bukti">
-                            </div>
-                            <div>
-                                <label for="status" class="form-label">Status:</label>
-                                <select class="form-select" name="status">
-                                    <option value="Terpasang">Terpasang</option>
-                                    <option value="Aktif">Aktif</option>
-                                    <option value="Belum Aktif">Belum Aktif</option>
-                                    <option value="Tidak Pakai">Tidak Pakai</option>
-                                </select>
-                            </div>
+                    <div class="modal-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tanggal</th>
+                                        <th>Executor</th>
+                                        <th>Action</th>
+                                        <th>Activity</th>
+                                        <th>Keterangan</th>
+                                        <th>Outstanding</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="project_history_table_body">
+                                    <!-- Baris riwayat akan dimasukkan di sini oleh JavaScript -->
+                                </tbody>
+                            </table>
                         </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                            <button type="submit" class="btn btn-primary">Submit</button>
-                        </div>
-                    </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -704,15 +912,84 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const statusSelect = document.getElementById('status');
-            const fileInput = document.getElementById('bukti');
+            // New script for handling modal pop-up from status cells
+            const updateTaskModal = document.getElementById('UpdateTaskModal');
+            const projectHistoryModalEl = document.getElementById('ProjectHistoryModal');
+            if (updateTaskModal) {
+                updateTaskModal.addEventListener('show.bs.modal', function(event) {
+                    const cell = event.relatedTarget;
 
-            statusSelect.addEventListener('change', function() {
-                if (this.value === "Tidak ada pekerjaan") {
-                    fileInput.removeAttribute('required');
-                } else {
-                    fileInput.setAttribute('required', 'required');
-                }
+                    // Ambil semua data dari atribut data-*
+                    const idTask = cell.getAttribute('data-id-task');
+                    const task = cell.getAttribute('data-task');
+                    const namaGate = cell.getAttribute('data-nama-gate');
+                    const status = cell.getAttribute('data-status');
+                    const ipAddress = cell.getAttribute('data-ip-address');
+                    const keterangan = cell.getAttribute('data-keterangan');
+                    const buktiPekerjaan = cell.getAttribute('data-bukti-pekerjaan');
+
+                    // Isi semua field di dalam modal
+                    const modal = this;
+                    modal.querySelector('#modal_id_task').value = idTask;
+                    modal.querySelector('#modal_task').value = task;
+                    modal.querySelector('#modal_nama_gate').value = namaGate;
+                    modal.querySelector('#modal_status').value = status;
+                    modal.querySelector('#modal_bukti_pekerjaan').value = '';
+
+                    // Handle link untuk lihat bukti
+                    const viewBuktiContainer = modal.querySelector('#view-bukti-container');
+                    const viewBuktiLink = modal.querySelector('#view-bukti-link');
+                    if (buktiPekerjaan) {
+                        viewBuktiLink.setAttribute('href', buktiPekerjaan);
+                        viewBuktiContainer.style.display = 'block';
+                    } else {
+                        viewBuktiContainer.style.display = 'none';
+                    }
+                });
+            }
+
+            projectHistoryModalEl.addEventListener('show.bs.modal', function() {
+                const historyTableBody = document.getElementById('project_history_table_body');
+                const projectCode = '{{ $project_code }}';
+
+                // Tampilkan status loading
+                historyTableBody.innerHTML =
+                    `<tr><td colspan="6" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
+
+                // Ambil data riwayat proyek
+                fetch(`/project/${projectCode}/history`)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Gagal mengambil data riwayat proyek.');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        historyTableBody.innerHTML = ''; // Hapus status loading
+                        if (data.length > 0) {
+                            data.forEach(history => {
+                                const row = `
+                                    <tr>
+                                        <td>${history.tanggal}</td>
+                                        <td>${history.executor}</td>
+                                        <td>${history.action}</td>
+                                        <td>Perakitan Asset ${history.activity}</td>
+                                        <td>${history.keterangan}</td>
+                                        <td>${history.outstanding}</td>
+                                    </tr>
+                                `;
+                                historyTableBody.insertAdjacentHTML('beforeend', row);
+                            });
+                        } else {
+                            historyTableBody.innerHTML =
+                                `<tr><td colspan="6" class="text-center text-muted">Belum ada riwayat untuk proyek ini.</td></tr>`;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching project history:', error);
+                        historyTableBody.innerHTML =
+                            `<tr><td colspan="6" class="text-center text-danger">Terjadi kesalahan saat memuat riwayat.</td></tr>`;
+                    });
             });
         });
 
@@ -761,6 +1038,7 @@
     </script>
 
     <script>
+        // This script is for the checklist modals, can be kept as is or integrated.
         document.addEventListener('DOMContentLoaded', function() {
             const editButtons = document.querySelectorAll('.edit-item-btn');
 
@@ -771,9 +1049,6 @@
                     const itemAdmin = this.getAttribute('data-item-name-admin');
                     const itemRambu = this.getAttribute('data-item-name-rambu');
 
-                    const namaAccess = this.getAttribute('data-name-access');
-                    const namaTask = this.getAttribute('data-task');
-
                     const quantityEntry = this.getAttribute('data-quantity-entry');
                     const quantityExit = this.getAttribute('data-quantity-exit');
                     const quantityAdmin = this.getAttribute('data-quantity-admin');
@@ -783,15 +1058,11 @@
                     const idExit = this.getAttribute('data-id-exit');
                     const idAdmin = this.getAttribute('data-id-admin');
                     const idRambu = this.getAttribute('data-id-rambu');
-                    const idTask = this.getAttribute('data-id-task');
 
                     document.getElementById('nama_item_entry').value = itemEntry;
                     document.getElementById('nama_item_exit').value = itemExit;
                     document.getElementById('nama_item_admin').value = itemAdmin;
                     document.getElementById('nama_item_rambu').value = itemRambu;
-
-                    document.getElementById('nama_akses').value = namaAccess;
-                    document.getElementById('nama_task').value = namaTask;
 
                     document.getElementById('quantity_entry').value = quantityEntry;
                     document.getElementById('quantity_exit').value = quantityExit;
@@ -802,7 +1073,6 @@
                     document.getElementById('id_exit').value = idExit;
                     document.getElementById('id_admin').value = idAdmin;
                     document.getElementById('id_rambu').value = idRambu;
-                    document.getElementById('idtask').value = idTask;
                 });
             });
         });

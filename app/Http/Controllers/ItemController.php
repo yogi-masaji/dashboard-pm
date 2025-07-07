@@ -12,6 +12,7 @@ use App\Models\Project;
 use App\Models\Kantong;
 use App\Models\AccessKantong;
 use App\Models\Task;
+use App\Models\TaskV2;
 use Barryvdh\DomPDF\PDF;
 
 class ItemController extends Controller
@@ -288,33 +289,30 @@ class ItemController extends Controller
         $itemEntries = ItemEntry::where('project_code', $project->project_code)->get();
         $itemExits = ItemExit::where('project_code', $project->project_code)->get();
         $itemAdmins = ItemAdmin::where('project_code', $project->project_code)->get();
-        // $itemRambus = ItemRambu::where('project_code', $project->project_code)->get(); // Dihapus
-        $task = Task::where('project_code', $project->project_code)->get();
+        $task_v2 = TaskV2::where('project_code', $project->project_code)->get();
 
         $countitemEntries = ItemEntry::where('project_code', $project->project_code)->count();
         $countitemExits = ItemExit::where('project_code', $project->project_code)->count();
         $countitemAdmins = ItemAdmin::where('project_code', $project->project_code)->count();
-        // $countitemRambus = ItemRambu::where('project_code', $project->project_code)->count(); // Dihapus
 
         $countitemEntriesSesuai = ItemEntry::where('project_code', $project->project_code)->where('status', 'Sesuai')->count();
         $countitemExitsSesuai = ItemExit::where('project_code', $project->project_code)->where('status', 'Sesuai')->count();
         $countitemAdminsSesuai = ItemAdmin::where('project_code', $project->project_code)->where('status', 'Sesuai')->count();
-        // $countitemRambusSesuai = ItemRambu::where('project_code', $project->project_code)->where('status', 'Sesuai')->count(); // Dihapus
 
-        $totalItemCount = $countitemEntries + $countitemExits + $countitemAdmins; // Dihapus: + $countitemRambus
-        $totalItemSesuaiCount = $countitemEntriesSesuai + $countitemExitsSesuai + $countitemAdminsSesuai; // Dihapus: + $countitemRambusSesuai
+        $totalItemCount = $countitemEntries + $countitemExits + $countitemAdmins;
+        $totalItemSesuaiCount = $countitemEntriesSesuai + $countitemExitsSesuai + $countitemAdminsSesuai;
 
-        $countTasksProject = $task->count();
+        // Hitung progres berdasarkan TaskV2
+        $countTasksProject = $task_v2->count();
         $finishedStatuses = ['Aktif', 'Terpasang', 'Tidak Pakai'];
-        $countFinishedTasksProject = $task->whereIn('status', $finishedStatuses)->count();
+        $countFinishedTasksProject = $task_v2->whereIn('status', $finishedStatuses)->count();
+
         $totalprogress = 0;
         $progressDisplay = '0,00';
 
-        if ($countFinishedTasksProject != 0 || $countTasksProject != 0) {
-            if ($countTasksProject > 0) { // Avoid division by zero
-                $totalprogress = ($countFinishedTasksProject / $countTasksProject) * 100;
-                $progressDisplay = number_format($totalprogress, 2, ',', '.');
-            }
+        if ($countTasksProject > 0) { // Hindari pembagian dengan nol
+            $totalprogress = ($countFinishedTasksProject / $countTasksProject) * 100;
+            $progressDisplay = number_format($totalprogress, 2, ',', '.');
         }
 
         return view('locationpage', [
@@ -339,8 +337,10 @@ class ItemController extends Controller
             'itemEntries' => $itemEntries,
             'itemExits' => $itemExits,
             'itemAdmins' => $itemAdmins,
-            // 'itemRambus' => $itemRambus, // Dihapus
-            'task' => $task,
+            // Kirim task_v2 ke view
+            'task_v2' => $task_v2,
+            // Kirim koleksi kosong untuk 'task' agar tabel lama tidak error
+            'task' => collect(),
             'countTasksProject' => $countTasksProject,
             'countFinishedTasksProject' => $countFinishedTasksProject,
             'totalprogress' => $totalprogress,
@@ -348,7 +348,6 @@ class ItemController extends Controller
             'countitemEntries' => $countitemEntries,
             'countitemExits' => $countitemExits,
             'countitemAdmins' => $countitemAdmins,
-            // 'countitemRambus' => $countitemRambus, // Dihapus
             'totalItemCount' => $totalItemCount,
             'totalItemSesuaiCount' => $totalItemSesuaiCount
         ]);

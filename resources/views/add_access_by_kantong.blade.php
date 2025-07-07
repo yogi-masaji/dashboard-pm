@@ -2,10 +2,11 @@
 
 @section('content')
     <div class="container mt-4 mb-5">
-        <h1 class="fw-bold mb-3">Langkah 2: Data Access Kantong</h1>
-        <p class="text-muted">Untuk Proyek: {{ $project->project_name }} ({{ $project->project_code }})</p>
+        <h1 class="fw-bold mb-3">Data Access Kantong</h1>
+        <p class="text-muted">Project: {{ $project->project_name }} ({{ $project->project_code }})</p>
 
-        <form method="POST" action="{{ route('access.storeTasks', ['project_code' => $project->project_code]) }}">
+        {{-- Arahkan form ke route yang baru --}}
+        <form method="POST" action="{{ route('tasks.v2.store.tasks', ['project_code' => $project->project_code]) }}">
             @csrf
             <div class="row">
                 {{-- Kolom Pintu Masuk --}}
@@ -22,6 +23,8 @@
                                                 <option value="Mobil">Mobil</option>
                                                 <option value="Motor">Motor</option>
                                                 <option value="Loading">Loading</option>
+                                                <option value="Fastlane">Fastlane</option>
+                                                <option value="MIX">MIX</option>
                                             </select>
                                         </div>
                                         <div class="col-3">
@@ -48,7 +51,7 @@
                 {{-- Kolom Pintu Keluar --}}
                 @if (!empty($kantongData['pk']))
                     <div class="col-md-6">
-                        <h4 class="text-success">Access PK (Pintu Keluar)</h4>
+                        <h4 class="text-danger">Access PK (Pintu Keluar)</h4>
                         @foreach ($kantongData['pk'] as $nama_kantong)
                             <div class="card shadow-sm mb-3">
                                 <div class="card-header"><strong>Zona: {{ $nama_kantong }}</strong></div>
@@ -59,6 +62,8 @@
                                                 <option value="Mobil">Mobil</option>
                                                 <option value="Motor">Motor</option>
                                                 <option value="Loading">Loading</option>
+                                                <option value="Fastlane">Fastlane</option>
+                                                <option value="MIX">MIX</option>
                                             </select>
                                         </div>
                                         <div class="col-3">
@@ -72,7 +77,7 @@
                                     </div>
                                 </div>
                                 <div class="card-footer bg-light">
-                                    <button type="button" class="btn btn-success btn-sm w-100"
+                                    <button type="button" class="btn btn-danger btn-sm w-100"
                                         onclick="addAccessRow('pk', '{{ $nama_kantong }}')">
                                         <i class="bi bi-plus-circle"></i> Tambah Jenis Kendaraan
                                     </button>
@@ -117,7 +122,11 @@
 
         document.body.addEventListener('click', function(e) {
             if (e.target && e.target.closest('.remove-access-row-btn')) {
-                e.target.closest('.row').remove();
+                // Pastikan tidak menghapus baris input terakhir
+                const container = e.target.closest('.card-body');
+                if (container.querySelectorAll('.row').length > 1) {
+                    e.target.closest('.row').remove();
+                }
             }
         });
     </script>

@@ -1,0 +1,291 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\Project;
+use App\Models\TaskV2;
+use App\Models\TaskHistory;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+
+class TaskV2Controller extends Controller
+{
+    /**
+     * Menampilkan langkah 1: form untuk mendefinisikan kantong parkir.
+     *
+     * @param string $project_code
+     * @return \Illuminate\View\View
+     */
+    public function createStep1($project_code)
+    {
+        $project = Project::where('project_code', $project_code)->firstOrFail();
+        // Menggunakan view 'add_kantong_pm_pk' yang sudah Anda buat
+        return view('add_kantong_pm_pk', compact('project_code', 'project'));
+    }
+
+    /**
+     * Menyimpan data kantong dari langkah 1 ke session dan lanjut ke langkah 2.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function storeStep1(Request $request, $project_code)
+    {
+        $request->validate([
+            'kantong_pm.*' => 'nullable|string|max:255',
+            'kantong_pk.*' => 'nullable|string|max:255',
+        ]);
+
+        // Filter input yang kosong
+        $kantong_pm = array_filter($request->input('kantong_pm', []));
+        $kantong_pk = array_filter($request->input('kantong_pk', []));
+
+        if (empty($kantong_pm) && empty($kantong_pk)) {
+            return redirect()->back()->withErrors(['msg' => 'Harap isi setidaknya satu kantong PM atau PK.'])->withInput();
+        }
+
+        $kantongData = [
+            'pm' => $kantong_pm,
+            'pk' => $kantong_pk,
+        ];
+
+        // Simpan ke session untuk digunakan di langkah berikutnya
+        Session::put('kantong_data_' . $project_code, $kantongData);
+
+        return redirect()->route('tasks.v2.create.step2', ['project_code' => $project_code]);
+    }
+
+    /**
+     * Menampilkan langkah 2: form untuk mendefinisikan access per kantong.
+     *
+     * @param string $project_code
+     * @return \Illuminate\View\View|\Illuminate\Http\RedirectResponse
+     */
+    public function createStep2($project_code)
+    {
+        $project = Project::where('project_code', $project_code)->firstOrFail();
+        $kantongData = Session::get('kantong_data_' . $project_code);
+
+        if (!$kantongData) {
+            // Jika data session hilang, kembalikan ke langkah 1
+            return redirect()->route('tasks.v2.create.step1', ['project_code' => $project_code])
+                ->withErrors(['msg' => 'Sesi data kantong tidak ditemukan, silakan mulai dari langkah 1.']);
+        }
+
+        // Menggunakan view 'add_access_by_kantong' yang sudah Anda buat
+        return view('add_access_by_kantong', compact('project', 'kantongData'));
+    }
+
+    /**
+     * Menyimpan data access dan membuat semua record tugas di tabel tasks_v2.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function storeTasks(Request $request, $project_code)
+    {
+        $project = Project::where('project_code', $project_code)->firstOrFail();
+        $accessData = $request->input('access', []);
+
+        // Daftar standar task yang akan dibuat untuk setiap gate
+        $tasksList = [
+            'DESPENSER',
+            'CPU',
+            'INTERCOM',
+            'PA2KIT',
+            'PRINTER',
+            'READER RFID',
+            'BARCODE',
+            'SPEAKER & AMPLY',
+            'UPS',
+            'MONITOR',
+            'TIANG CAMERA NOPOL',
+            'HOUSING',
+            'CAM NOPOL',
+            'CAM WAJAH',
+            'STATUS LPR',
+            'STATUS WUZZ',
+            'STATUS VO',
+            'STATUS INET',
+            'DISPLAY TARIF',
+            'BOOMGATE',
+            'STATUS GATE',
+        ];
+
+        $tasksToInsert = [];
+        $now = now();
+
+        // Proses Pintu Masuk (PM)
+        if (isset($accessData['pm'])) {
+            foreach ($accessData['pm'] as $nama_kantong => $jenisKendaraan) {
+                if (isset($jenisKendaraan['jenis'])) {
+                    foreach ($jenisKendaraan['jenis'] as $index => $jenis) {
+                        $jumlah = $jenisKendaraan['jumlah'][$index] ?? 1;
+                        for ($i = 1; $i <= $jumlah; $i++) {
+                            $nama_gate = "PM {$jenis} {$i}";
+                            foreach ($tasksList as $taskName) {
+                                $tasksToInsert[] = [
+                                    'project_code' => $project_code,
+                                    'nama_kantong' => $nama_kantong,
+                                    'tipe_gate' => 'PM',
+                                    'nama_gate' => $nama_gate,
+                                    'task' => $taskName,
+                                    'status' => 'Belum Dikerjakan',
+                                    'created_at' => $now,
+                                    'updated_at' => $now,
+                                ];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Proses Pintu Keluar (PK)
+        if (isset($accessData['pk'])) {
+            foreach ($accessData['pk'] as $nama_kantong => $jenisKendaraan) {
+                if (isset($jenisKendaraan['jenis'])) {
+                    foreach ($jenisKendaraan['jenis'] as $index => $jenis) {
+                        $jumlah = $jenisKendaraan['jumlah'][$index] ?? 1;
+                        for ($i = 1; $i <= $jumlah; $i++) {
+                            $nama_gate = "PK {$jenis} {$i}";
+                            foreach ($tasksList as $taskName) {
+                                $tasksToInsert[] = [
+                                    'project_code' => $project_code,
+                                    'nama_kantong' => $nama_kantong,
+                                    'tipe_gate' => 'PK',
+                                    'nama_gate' => $nama_gate,
+                                    'task' => $taskName,
+                                    'status' => 'Belum Dikerjakan',
+                                    'created_at' => $now,
+                                    'updated_at' => $now,
+                                ];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!empty($tasksToInsert)) {
+            TaskV2::insert($tasksToInsert);
+        }
+
+        // Hapus data dari session setelah selesai
+        Session::forget('kantong_data_' . $project_code);
+
+        $project_name = $project->project_name;
+        return redirect()->route('location.page', ['project_name' => $project_name])
+            ->with('success', 'Semua tugas berhasil dibuat.');
+    }
+
+    /**
+     * Memperbarui status dan data lain dari sebuah task.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function update(Request $request)
+    {
+        $request->validate([
+            'id_task' => 'required|integer|exists:tasks_v2,id_task',
+            'status' => 'required|string|in:Belum Dikerjakan,Terpasang,Aktif,Belum Aktif,Tidak Pakai',
+            'bukti_pekerjaan' => 'nullable|file|image|max:15120',
+            'notes' => 'nullable|string',
+            'outstanding' => 'nullable|string',
+        ]);
+
+        $task = TaskV2::find($request->input('id_task'));
+        if (!$task) {
+            return redirect()->back()->withErrors(['msg' => 'Tugas tidak ditemukan.']);
+        }
+
+        // ===================================================================
+        // START: LOGIKA BARU UNTUK MENYIMPAN HISTORY
+        // ===================================================================
+        // Buat record history baru setiap kali ada update.
+        TaskHistory::create([
+            'task_v2_id'  => $task->id_task,
+            'executor'    => Auth::user()->name,
+            'status'      => $request->input('status'),
+            'notes'       => $request->input('notes'),
+            'outstanding' => $request->input('outstanding'),
+        ]);
+        // ===================================================================
+        // END: LOGIKA BARU UNTUK MENYIMPAN HISTORY
+        // ===================================================================
+
+        // Update status terakhir di tabel utama tasks_v2
+        $task->status = $request->input('status');
+        $task->notes = $request->input('notes'); // Tetap update field ini untuk menunjukkan catatan terakhir
+        $task->outstanding = $request->input('outstanding'); // Tetap update field ini
+        $task->executor = Auth::user()->name;
+
+        if ($request->hasFile('bukti_pekerjaan')) {
+            if ($task->bukti_pekerjaan) {
+                Storage::disk('public')->delete('bukti_pekerjaan/' . $task->bukti_pekerjaan);
+            }
+            $filePath = $request->file('bukti_pekerjaan')->store('bukti_pekerjaan', 'public');
+            $task->bukti_pekerjaan = basename($filePath);
+        }
+
+        $task->save();
+
+        return redirect()->back()->with('success', 'Tugas ' . $task->task . ' berhasil diperbarui.');
+    }
+
+    public function getHistory($id)
+    {
+        $task = TaskV2::with('histories')->find($id);
+
+        if (!$task) {
+            return response()->json(['error' => 'Task tidak ditemukan'], 404);
+        }
+
+        // Format data agar mudah dibaca di frontend
+        $formattedHistories = $task->histories->map(function ($history) {
+            return [
+                'tanggal' => $history->created_at->format('d/m/Y H:i'),
+                'executor' => $history->executor,
+                'status' => $history->status,
+                'notes' => $history->notes ?? '-',
+                'outstanding' => $history->outstanding ?? '-',
+            ];
+        });
+
+        return response()->json($formattedHistories);
+    }
+
+    public function getProjectHistory($project_code)
+    {
+        $histories = TaskHistory::with('taskV2') // Eager load task untuk mendapatkan nama task (activity)
+            ->whereHas('taskV2', function ($query) use ($project_code) {
+                $query->where('project_code', $project_code);
+            })
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        if ($histories->isEmpty()) {
+            return response()->json([]);
+        }
+
+        // Format data sesuai permintaan
+        $formattedHistories = $histories->map(function ($history) {
+            return [
+                'tanggal' => $history->created_at->format('d/m/Y H:i'),
+                'executor' => $history->executor,
+                'action' => $history->status, // 'status' dari history adalah 'action'
+                'activity' => $history->taskV2->task ?? 'N/A', // 'task' dari relasi adalah 'activity'
+                'keterangan' => $history->notes ?? '-',
+                'outstanding' => $history->outstanding ?? '-',
+            ];
+        });
+
+        return response()->json($formattedHistories);
+    }
+}

@@ -214,37 +214,7 @@
                 </div>
                 <br>
 
-                <div class="rambu-access card p-3 flex-fill mt-3">
-                    <label class="fw-bold mb-3">Rambu Parkir(*) + Lalu-Lintas + Estetika</label>
-                    <div id="rambu-items-container">
-                        @php $noRambu = 1; @endphp
-                        {{-- Loop through existing rambu items from the database --}}
-                        @foreach ($itemRambus as $item)
-                            <div class="row align-items-center g-2 mb-2">
-                                <div class="col-auto"><button type="button" class="btn btn-outline-danger btn-sm"
-                                        onclick="this.closest('.row').remove()"><i class="bi bi-trash3"></i></button>
-                                </div>
-                                <div class="col-auto"><span class="fw-semibold">{{ $noRambu++ }}.</span></div>
-                                <div class="col"><input type="text" class="form-control form-control-sm"
-                                        name="nama_item_rambu[]" value="{{ $item->nama_item }}" required></div>
-                                <div class="col-md-2"><input type="number" class="form-control form-control-sm"
-                                        name="quantity_rambu[]" min="1" value="{{ $item->quantity }}" required>
-                                </div>
-                                <div class="col-md-2">
-                                    <select class="form-select form-select-sm" name="jenis_permintaan_rambu[]">
-                                        <option value="IR" {{ $item->jenis_permintaan == 'IR' ? 'selected' : '' }}>IR
-                                        </option>
-                                        <option value="POR" {{ $item->jenis_permintaan == 'POR' ? 'selected' : '' }}>
-                                            POR</option>
-                                    </select>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                    <button type="button" class="btn btn-primary btn-sm mt-2 align-self-start itembutton"
-                        data-name="nama_item_rambu[]" data-quantity-name="quantity_rambu[]"
-                        data-jenis-permintaan-name="jenis_permintaan_rambu[]">+ New Item</button>
-                </div>
+
                 <br>
                 <button type="submit" class="submitbutton btn my-3" style="margin-left: 10px;">Update Items</button>
             </form>

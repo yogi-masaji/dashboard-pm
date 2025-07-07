@@ -8,7 +8,7 @@ use App\Http\Controllers\AccessController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\TaskController;
-
+use App\Http\Controllers\TaskV2Controller;
 
 Route::get('/', function () {
     return view('login');
@@ -25,6 +25,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/home', [ProjectController::class, 'Index'])->name('home');
     Route::get('/logout', [UserController::class, 'logout'])->name('logout');
 
+    Route::controller(TaskV2Controller::class)->group(function () {
+        Route::get('/project/{project_code}/tasks-v2/create-step1', 'createStep1')->name('tasks.v2.create.step1');
+        Route::post('/project/{project_code}/tasks-v2/store-step1', 'storeStep1')->name('tasks.v2.store.step1');
+        Route::get('/project/{project_code}/tasks-v2/create-step2', 'createStep2')->name('tasks.v2.create.step2');
+        Route::post('/project/{project_code}/tasks-v2/store-tasks', 'storeTasks')->name('tasks.v2.store.tasks');
+    });
+    Route::put('/tasks/v2/update', [TaskV2Controller::class, 'update'])->name('tasks.v2.update');
+    Route::get('/tasks/v2/{id}/history', [App\Http\Controllers\TaskV2Controller::class, 'getHistory'])->name('tasks.v2.history');
+    Route::get('/project/{project_code}/history', [TaskV2Controller::class, 'getProjectHistory'])->name('project.history');
 
     Route::get('/projects', [ProjectController::class, 'displayProjects'])->name('projects');
     Route::get('/check-status', [ProjectController::class, 'checkAndUpdateStatus'])->name('check.status');
