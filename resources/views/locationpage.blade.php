@@ -183,6 +183,21 @@
                 'STATUS GATE',
             ];
             // Filter tasks for PM and PK
+
+            $officeTaskColumns = [
+                'PC',
+                'MONITOR',
+                'LCD CCTV',
+                'MONITOR TOUCH',
+                'KEYBOARD',
+                'MOUSE',
+                'PRINTER',
+                'READER',
+                'YEASTAR/Grandstream',
+                'FANVIL',
+                'NVR',
+            ];
+            $office_tasks = $task_v2->where('tipe_gate', 'OFFICE');
             $pm_tasks = $task_v2->where('tipe_gate', 'PM');
             $pk_tasks = $task_v2->where('tipe_gate', 'PK');
         @endphp
@@ -372,6 +387,113 @@
         </div>
         <!-- =============================================================================== -->
         <!-- END: Card untuk PERAKITAN ASSET PK -->
+        <!-- =============================================================================== -->
+
+        <!-- =============================================================================== -->
+        <!-- START: Card baru untuk PERAKITAN ASSET OFFICE -->
+        <!-- =============================================================================== -->
+        <div class="card rounded-4 p-4 mb-4">
+            <h3 class="ms-3 text-success"><strong>PERAKITAN ASSET OFFICE</strong></h3><br>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-light text-center">
+                        <tr>
+                            <th>Office</th>
+                            <th>IP</th>
+                            @foreach ($officeTaskColumns as $col)
+                                <th>{{ $col }}</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($office_tasks->groupBy('nama') as $nama_office => $tasksInOffice)
+                            @php
+                                // Ambil IP dari task pertama (semua task dalam grup ini punya IP yang sama)
+                                $ip_office = $tasksInOffice->first()->ip;
+                                $tasksMap = $tasksInOffice->keyBy('task');
+                            @endphp
+                            <tr>
+                                <td class="text-center align-middle office-label">{{ $nama_office }}</td>
+                                <td class="text-center align-middle">{{ $ip_office }}</td>
+                                @foreach ($officeTaskColumns as $taskName)
+                                    @php $currentTask = $tasksMap->get($taskName); @endphp
+                                    <td class="status-cell"
+                                        @if ($currentTask) data-bs-toggle="modal"
+                                            data-bs-target="#UpdateTaskModal"
+                                            data-id-task="{{ $currentTask->id_task }}"
+                                            data-task="{{ $currentTask->task }}"
+                                            data-nama-gate="Office: {{ $currentTask->nama }}"
+                                            data-status="{{ $currentTask->status }}"
+                                            data-notes="{{ $currentTask->notes }}"
+                                            data-outstanding="{{ $currentTask->outstanding }}"
+                                            data-bukti-pekerjaan="{{ $currentTask->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan) : '' }}" @endif>
+                                        @if ($currentTask && $currentTask->status)
+                                            @php
+                                                $badgeClass = 'bg-dark'; // Default
+                                                switch ($currentTask->status) {
+                                                    case 'Terpasang':
+                                                        $badgeClass = 'bg-primary';
+                                                        break;
+                                                    case 'Aktif':
+                                                        $badgeClass = 'bg-success';
+                                                        break;
+                                                    case 'Belum Aktif':
+                                                        $badgeClass = 'bg-danger';
+                                                        break;
+                                                    case 'Tidak Pakai':
+                                                        $badgeClass = 'bg-secondary';
+                                                        break;
+                                                    case 'Belum Dikerjakan':
+                                                        $badgeClass = 'bg-warning text-dark';
+                                                        break;
+                                                }
+                                            @endphp
+                                            <span class="badge {{ $badgeClass }}">{{ $currentTask->status }}</span>
+                                        @else
+                                            <span class="badge bg-light text-dark">-</span>
+                                        @endif
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="{{ count($officeTaskColumns) + 2 }}" class="text-center text-muted">
+                                    Belum ada data tugas untuk Asset Office. Silakan tambah baris baru.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <hr>
+
+            <!-- Form untuk menambah baris baru -->
+            <div class="mt-3 px-3">
+                <h5>Tambah Baris Office Baru</h5>
+                <form action="{{ route('tasks.v2.office.store', ['project_code' => $project_code]) }}" method="POST"
+                    class="row g-3 align-items-end">
+                    @csrf
+                    <div class="col-md-4">
+                        <label for="office_name" class="form-label">Nama Office</label>
+                        <input type="text" class="form-control" id="office_name" name="nama"
+                            placeholder="e.g., admin-164" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="office_ip" class="form-label">Alamat IP</label>
+                        <input type="text" class="form-control" id="office_ip" name="ip"
+                            placeholder="e.g., 10.18.96.51" required>
+                    </div>
+                    <div class="col-md-auto">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-floppy-fill me-1"></i> Save
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <!-- =============================================================================== -->
+        <!-- END: Card baru untuk PERAKITAN ASSET OFFICE -->
         <!-- =============================================================================== -->
 
 
@@ -919,24 +1041,27 @@
                 updateTaskModal.addEventListener('show.bs.modal', function(event) {
                     const cell = event.relatedTarget;
 
-                    // Ambil semua data dari atribut data-*
                     const idTask = cell.getAttribute('data-id-task');
                     const task = cell.getAttribute('data-task');
                     const namaGate = cell.getAttribute('data-nama-gate');
                     const status = cell.getAttribute('data-status');
-                    const ipAddress = cell.getAttribute('data-ip-address');
-                    const keterangan = cell.getAttribute('data-keterangan');
+                    // START: Ambil data notes dan outstanding
+                    const notes = cell.getAttribute('data-notes');
+                    const outstanding = cell.getAttribute('data-outstanding');
+                    // END: Ambil data notes dan outstanding
                     const buktiPekerjaan = cell.getAttribute('data-bukti-pekerjaan');
 
-                    // Isi semua field di dalam modal
                     const modal = this;
                     modal.querySelector('#modal_id_task').value = idTask;
                     modal.querySelector('#modal_task').value = task;
                     modal.querySelector('#modal_nama_gate').value = namaGate;
                     modal.querySelector('#modal_status').value = status;
+                    // START: Isi field notes dan outstanding di modal
+                    modal.querySelector('#modal_notes').value = notes || '';
+                    modal.querySelector('#modal_outstanding').value = outstanding || '';
+                    // END: Isi field notes dan outstanding di modal
                     modal.querySelector('#modal_bukti_pekerjaan').value = '';
 
-                    // Handle link untuk lihat bukti
                     const viewBuktiContainer = modal.querySelector('#view-bukti-container');
                     const viewBuktiLink = modal.querySelector('#view-bukti-link');
                     if (buktiPekerjaan) {

@@ -30,6 +30,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/project/{project_code}/tasks-v2/store-step1', 'storeStep1')->name('tasks.v2.store.step1');
         Route::get('/project/{project_code}/tasks-v2/create-step2', 'createStep2')->name('tasks.v2.create.step2');
         Route::post('/project/{project_code}/tasks-v2/store-tasks', 'storeTasks')->name('tasks.v2.store.tasks');
+        // START: ROUTE BARU UNTUK MENYIMPAN OFFICE ASSET
+        Route::post('/project/{project_code}/tasks-v2/office/store', 'storeOfficeTask')->name('tasks.v2.office.store');
+        // END: ROUTE BARU UNTUK MENYIMPAN OFFICE ASSET
     });
     Route::put('/tasks/v2/update', [TaskV2Controller::class, 'update'])->name('tasks.v2.update');
     Route::get('/tasks/v2/{id}/history', [App\Http\Controllers\TaskV2Controller::class, 'getHistory'])->name('tasks.v2.history');

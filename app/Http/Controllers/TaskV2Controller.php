@@ -185,6 +185,67 @@ class TaskV2Controller extends Controller
     }
 
     /**
+     * Menyimpan data Office & IP, lalu membuat task-task terkait.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function storeOfficeTask(Request $request, $project_code)
+    {
+        $request->validate([
+            'nama' => 'required|string|max:255',
+            'ip'   => 'required|string|max:255',
+        ]);
+
+        $officeTasksList = [
+            'PC',
+            'MONITOR',
+            'LCD CCTV',
+            'MONITOR TOUCH',
+            'KEYBOARD',
+            'MOUSE',
+            'PRINTER',
+            'READER',
+            'YEASTAR/Grandstream',
+            'FANVIL',
+            'NVR'
+        ];
+
+        $now = now();
+        $tasksToInsert = [];
+
+        foreach ($officeTasksList as $taskName) {
+            // Hanya membuat task, tanpa membuat history
+            TaskV2::create([
+                'project_code' => $project_code,
+                'tipe_gate'    => 'OFFICE',
+                'nama'         => $request->input('nama'),
+                'ip'           => $request->input('ip'),
+                'task'         => $taskName,
+                'status'       => 'Belum Dikerjakan',
+                'executor'     => Auth::user()->name,
+                'created_at'   => $now,
+                'updated_at'   => $now,
+            ]);
+
+            // START: LOGIKA PEMBUATAN HISTORY DIHAPUS DARI SINI
+            /*
+            TaskHistory::create([
+                'task_v2_id'  => $task->id_task,
+                'executor'    => Auth::user()->name,
+                'status'      => 'Dibuat',
+                'notes'       => 'Membuat baris asset office baru: ' . $request->input('nama'),
+                'outstanding' => null,
+            ]);
+            */
+            // END: LOGIKA PEMBUATAN HISTORY DIHAPUS
+        }
+
+        return redirect()->back()->with('success', 'Baris Office Asset ' . $request->input('nama') . ' berhasil ditambahkan.');
+    }
+
+    /**
      * Memperbarui status dan data lain dari sebuah task.
      *
      * @param \Illuminate\Http\Request $request
@@ -205,10 +266,7 @@ class TaskV2Controller extends Controller
             return redirect()->back()->withErrors(['msg' => 'Tugas tidak ditemukan.']);
         }
 
-        // ===================================================================
-        // START: LOGIKA BARU UNTUK MENYIMPAN HISTORY
-        // ===================================================================
-        // Buat record history baru setiap kali ada update.
+        // Pembuatan history tetap ada di sini (saat update)
         TaskHistory::create([
             'task_v2_id'  => $task->id_task,
             'executor'    => Auth::user()->name,
@@ -216,14 +274,10 @@ class TaskV2Controller extends Controller
             'notes'       => $request->input('notes'),
             'outstanding' => $request->input('outstanding'),
         ]);
-        // ===================================================================
-        // END: LOGIKA BARU UNTUK MENYIMPAN HISTORY
-        // ===================================================================
 
-        // Update status terakhir di tabel utama tasks_v2
         $task->status = $request->input('status');
-        $task->notes = $request->input('notes'); // Tetap update field ini untuk menunjukkan catatan terakhir
-        $task->outstanding = $request->input('outstanding'); // Tetap update field ini
+        $task->notes = $request->input('notes');
+        $task->outstanding = $request->input('outstanding');
         $task->executor = Auth::user()->name;
 
         if ($request->hasFile('bukti_pekerjaan')) {
@@ -247,7 +301,6 @@ class TaskV2Controller extends Controller
             return response()->json(['error' => 'Task tidak ditemukan'], 404);
         }
 
-        // Format data agar mudah dibaca di frontend
         $formattedHistories = $task->histories->map(function ($history) {
             return [
                 'tanggal' => $history->created_at->format('d/m/Y H:i'),
@@ -263,7 +316,7 @@ class TaskV2Controller extends Controller
 
     public function getProjectHistory($project_code)
     {
-        $histories = TaskHistory::with('taskV2') // Eager load task untuk mendapatkan nama task (activity)
+        $histories = TaskHistory::with('taskV2')
             ->whereHas('taskV2', function ($query) use ($project_code) {
                 $query->where('project_code', $project_code);
             })
@@ -274,13 +327,27 @@ class TaskV2Controller extends Controller
             return response()->json([]);
         }
 
-        // Format data sesuai permintaan
         $formattedHistories = $histories->map(function ($history) {
+            $activity = 'N/A';
+            if ($history->taskV2) {
+                switch ($history->taskV2->tipe_gate) {
+                    case 'PM':
+                    case 'PK':
+                        $activity = 'Perakitan Asset ' . $history->taskV2->task;
+                        break;
+                    case 'OFFICE':
+                        $activity = 'Perakitan Asset Office ' . $history->taskV2->task . ' (' . $history->taskV2->nama . ')';
+                        break;
+                    default:
+                        $activity = $history->taskV2->task;
+                }
+            }
+
             return [
                 'tanggal' => $history->created_at->format('d/m/Y H:i'),
                 'executor' => $history->executor,
-                'action' => $history->status, // 'status' dari history adalah 'action'
-                'activity' => $history->taskV2->task ?? 'N/A', // 'task' dari relasi adalah 'activity'
+                'action' => $history->status,
+                'activity' => $activity,
                 'keterangan' => $history->notes ?? '-',
                 'outstanding' => $history->outstanding ?? '-',
             ];
