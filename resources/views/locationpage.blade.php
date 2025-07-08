@@ -202,8 +202,9 @@
             $pk_tasks = $task_v2->where('tipe_gate', 'PK');
         @endphp
 
+
         <!-- =============================================================================== -->
-        <!-- START: Card untuk PERAKITAN ASSET PM -->
+        <!-- Card untuk PERAKITAN ASSET PM -->
         <!-- =============================================================================== -->
         <div class="card rounded-4 p-4 mb-4">
             <h3 class="ms-3 text-primary"><strong>PERAKITAN ASSET PM</strong></h3><br>
@@ -237,8 +238,16 @@
                                             {{ $nama_kantong }}
                                         </td>
                                     @endif
-                                    <td>{{ $nama_gate }}</td>
-                                    <td>{{ $firstTask->ip_address ?? '-' }}</td>
+                                    {{-- START: Make PC Name and IP editable --}}
+                                    <td class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal"
+                                        data-nama-gate="{{ $nama_gate }}" data-ip-address="{{ $firstTask->ip ?? '' }}">
+                                        {{ $nama_gate }}
+                                    </td>
+                                    <td class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal"
+                                        data-nama-gate="{{ $nama_gate }}" data-ip-address="{{ $firstTask->ip ?? '' }}">
+                                        {{ $firstTask->ip ?? '-' }}
+                                    </td>
+                                    {{-- END: Make PC Name and IP editable --}}
                                     <td><span class="badge bg-info">{{ $firstTask->tipe_gate }}</span></td>
                                     @foreach ($taskColumns as $taskName)
                                         @php $currentTask = $tasksMap->get($taskName); @endphp
@@ -249,7 +258,10 @@
                                                 data-task="{{ $currentTask->task }}"
                                                 data-nama-gate="{{ $currentTask->nama_gate }}"
                                                 data-status="{{ $currentTask->status }}"
+                                                data-notes="{{ $currentTask->notes }}"
+                                                data-outstanding="{{ $currentTask->outstanding }}"
                                                 data-bukti-pekerjaan="{{ $currentTask->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan) : '' }}" @endif>
+                                            {{-- Badge logic remains the same --}}
                                             @if ($currentTask && $currentTask->status)
                                                 @php
                                                     $badgeClass = 'bg-dark'; // Default
@@ -281,23 +293,19 @@
                             @endforeach
                         @empty
                             <tr>
-                                <td colspan="{{ count($taskColumns) + 4 }}" class="text-center text-muted">
-                                    Belum ada data tugas untuk Pintu Masuk (PM).
-                                </td>
+                                <td colspan="{{ count($taskColumns) + 4 }}" class="text-center text-muted">Belum ada data
+                                    tugas untuk Pintu Masuk (PM).</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
         </div>
-        <!-- =============================================================================== -->
-        <!-- END: Card untuk PERAKITAN ASSET PM -->
-        <!-- =============================================================================== -->
-
 
         <!-- =============================================================================== -->
-        <!-- START: Card untuk PERAKITAN ASSET PK -->
+        <!-- Card untuk PERAKITAN ASSET PK -->
         <!-- =============================================================================== -->
+        {{-- Logic for PK table is similar to PM table --}}
         <div class="card rounded-4 p-4 mb-4">
             <h3 class="ms-3 text-danger"><strong>PERAKITAN ASSET PK</strong></h3><br>
             <div class="table-responsive">
@@ -326,12 +334,23 @@
                                 @endphp
                                 <tr>
                                     @if ($loop->first)
-                                        <td rowspan="{{ $kantongRowspan }}" class="text-center align-middle kantong-label">
+                                        <td rowspan="{{ $kantongRowspan }}"
+                                            class="text-center align-middle kantong-label">
                                             {{ $nama_kantong }}
                                         </td>
                                     @endif
-                                    <td>{{ $nama_gate }}</td>
-                                    <td>{{ $firstTask->ip_address ?? '-' }}</td>
+                                    {{-- START: Make PC Name and IP editable --}}
+                                    <td class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal"
+                                        data-nama-gate="{{ $nama_gate }}"
+                                        data-ip-address="{{ $firstTask->ip ?? '' }}">
+                                        {{ $nama_gate }}
+                                    </td>
+                                    <td class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal"
+                                        data-nama-gate="{{ $nama_gate }}"
+                                        data-ip-address="{{ $firstTask->ip ?? '' }}">
+                                        {{ $firstTask->ip ?? '-' }}
+                                    </td>
+                                    {{-- END: Make PC Name and IP editable --}}
                                     <td><span class="badge bg-warning">{{ $firstTask->tipe_gate }}</span></td>
                                     @foreach ($taskColumns as $taskName)
                                         @php $currentTask = $tasksMap->get($taskName); @endphp
@@ -345,6 +364,7 @@
                                                 data-notes="{{ $currentTask->notes }}"
                                                 data-outstanding="{{ $currentTask->outstanding }}"
                                                 data-bukti-pekerjaan="{{ $currentTask->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan) : '' }}" @endif>
+                                            {{-- Badge logic remains the same --}}
                                             @if ($currentTask && $currentTask->status)
                                                 @php
                                                     $badgeClass = 'bg-dark'; // Default
@@ -376,21 +396,17 @@
                             @endforeach
                         @empty
                             <tr>
-                                <td colspan="{{ count($taskColumns) + 4 }}" class="text-center text-muted">
-                                    Belum ada data tugas untuk Pintu Keluar (PK).
-                                </td>
+                                <td colspan="{{ count($taskColumns) + 4 }}" class="text-center text-muted">Belum ada data
+                                    tugas untuk Pintu Keluar (PK).</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
         </div>
-        <!-- =============================================================================== -->
-        <!-- END: Card untuk PERAKITAN ASSET PK -->
-        <!-- =============================================================================== -->
 
         <!-- =============================================================================== -->
-        <!-- START: Card baru untuk PERAKITAN ASSET OFFICE -->
+        <!-- Card untuk PERAKITAN ASSET OFFICE -->
         <!-- =============================================================================== -->
         <div class="card rounded-4 p-4 mb-4">
             <h3 class="ms-3 text-success"><strong>PERAKITAN ASSET OFFICE</strong></h3><br>
@@ -403,18 +419,24 @@
                             @foreach ($officeTaskColumns as $col)
                                 <th>{{ $col }}</th>
                             @endforeach
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($office_tasks->groupBy('nama') as $nama_office => $tasksInOffice)
                             @php
-                                // Ambil IP dari task pertama (semua task dalam grup ini punya IP yang sama)
                                 $ip_office = $tasksInOffice->first()->ip;
                                 $tasksMap = $tasksInOffice->keyBy('task');
                             @endphp
                             <tr>
-                                <td class="text-center align-middle office-label">{{ $nama_office }}</td>
-                                <td class="text-center align-middle">{{ $ip_office }}</td>
+                                <td class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditOfficeInfoModal"
+                                    data-nama="{{ $nama_office }}" data-ip="{{ $ip_office }}">
+                                    {{ $nama_office }}
+                                </td>
+                                <td class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditOfficeInfoModal"
+                                    data-nama="{{ $nama_office }}" data-ip="{{ $ip_office }}">
+                                    {{ $ip_office }}
+                                </td>
                                 @foreach ($officeTaskColumns as $taskName)
                                     @php $currentTask = $tasksMap->get($taskName); @endphp
                                     <td class="status-cell"
@@ -427,6 +449,7 @@
                                             data-notes="{{ $currentTask->notes }}"
                                             data-outstanding="{{ $currentTask->outstanding }}"
                                             data-bukti-pekerjaan="{{ $currentTask->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan) : '' }}" @endif>
+                                        {{-- Badge logic remains the same --}}
                                         @if ($currentTask && $currentTask->status)
                                             @php
                                                 $badgeClass = 'bg-dark'; // Default
@@ -454,50 +477,70 @@
                                         @endif
                                     </td>
                                 @endforeach
+                                {{-- START: Tombol Delete menggunakan Modal --}}
+                                <td class="text-center align-middle">
+                                    <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal"
+                                        data-bs-target="#DeleteOfficeModal" data-nama-office="{{ $nama_office }}">
+                                        <i class="bi bi-trash-fill"></i>
+                                    </button>
+                                </td>
+                                {{-- END: Tombol Delete menggunakan Modal --}}
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ count($officeTaskColumns) + 2 }}" class="text-center text-muted">
-                                    Belum ada data tugas untuk Asset Office. Silakan tambah baris baru.
-                                </td>
+                                <td colspan="{{ count($officeTaskColumns) + 3 }}" class="text-center text-muted">Belum
+                                    ada data tugas untuk Asset Office.</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-
             <hr>
-
-            <!-- Form untuk menambah baris baru -->
+            {{-- Form untuk menambah baris baru tetap sama --}}
             <div class="mt-3 px-3">
                 <h5>Tambah Baris Office Baru</h5>
                 <form action="{{ route('tasks.v2.office.store', ['project_code' => $project_code]) }}" method="POST"
                     class="row g-3 align-items-end">
                     @csrf
-                    <div class="col-md-4">
-                        <label for="office_name" class="form-label">Nama Office</label>
-                        <input type="text" class="form-control" id="office_name" name="nama"
-                            placeholder="e.g., admin-164" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label for="office_ip" class="form-label">Alamat IP</label>
-                        <input type="text" class="form-control" id="office_ip" name="ip"
-                            placeholder="e.g., 10.18.96.51" required>
-                    </div>
-                    <div class="col-md-auto">
-                        <button type="submit" class="btn btn-success">
-                            <i class="bi bi-floppy-fill me-1"></i> Save
-                        </button>
-                    </div>
+                    <div class="col-md-4"><label for="office_name" class="form-label">Nama Office</label><input
+                            type="text" class="form-control" id="office_name" name="nama"
+                            placeholder="e.g., admin-164" required></div>
+                    <div class="col-md-4"><label for="office_ip" class="form-label">Alamat IP</label><input
+                            type="text" class="form-control" id="office_ip" name="ip"
+                            placeholder="e.g., 10.18.96.51" required></div>
+                    <div class="col-md-auto"><button type="submit" class="btn btn-success"><i
+                                class="bi bi-floppy-fill me-1"></i> Save</button></div>
                 </form>
             </div>
         </div>
-        <!-- =============================================================================== -->
-        <!-- END: Card baru untuk PERAKITAN ASSET OFFICE -->
-        <!-- =============================================================================== -->
-
 
         {{-- MODALS SECTION --}}
+
+        <div class="modal fade" id="DeleteOfficeModal" tabindex="-1" aria-labelledby="DeleteOfficeModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="DeleteOfficeModalLabel">Konfirmasi Hapus</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form id="deleteOfficeForm" method="POST"
+                        action="{{ route('tasks.v2.office.destroy', ['project_code' => $project_code]) }}">
+                        @csrf
+                        @method('DELETE')
+                        <div class="modal-body">
+                            <input type="hidden" name="nama" id="delete_office_nama">
+                            <p>Apakah Anda yakin ingin menghapus seluruh baris office asset <strong
+                                    id="officeNameToDelete"></strong>? Tindakan ini tidak dapat dibatalkan.</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
 
         <div class="modal fade" id="UpdateTaskModal">
             <div class="modal-dialog">
@@ -1012,6 +1055,77 @@
             </div>
         </div>
 
+        <!-- START: MODAL BARU UNTUK EDIT INFO OFFICE -->
+        <div class="modal fade" id="EditOfficeInfoModal" tabindex="-1" aria-labelledby="EditOfficeInfoModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="EditOfficeInfoModalLabel">Edit Informasi Office Asset</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form method="POST"
+                        action="{{ route('tasks.v2.office.update', ['project_code' => $project_code]) }}">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-body">
+                            <input type="hidden" name="old_nama" id="edit_office_old_nama">
+                            <div class="mb-3">
+                                <label for="edit_office_nama" class="form-label">Nama Office</label>
+                                <input type="text" class="form-control" id="edit_office_nama" name="nama"
+                                    required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="edit_office_ip" class="form-label">Alamat IP</label>
+                                <input type="text" class="form-control" id="edit_office_ip" name="ip" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <!-- END: MODAL BARU UNTUK EDIT INFO OFFICE -->
+
+        <!-- START: MODAL BARU UNTUK EDIT INFO GATE (PM/PK) -->
+        <div class="modal fade" id="EditGateInfoModal" tabindex="-1" aria-labelledby="EditGateInfoModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="EditGateInfoModalLabel">Edit Informasi Gate</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form method="POST"
+                        action="{{ route('tasks.v2.gate.update', ['project_code' => $project_code]) }}">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-body">
+                            <input type="hidden" name="old_nama_gate" id="edit_gate_old_nama_gate">
+                            <div class="mb-3">
+                                <label for="edit_gate_nama_gate" class="form-label">PC Name</label>
+                                <input type="text" class="form-control" id="edit_gate_nama_gate" name="nama_gate"
+                                    required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="edit_gate_ip_address" class="form-label">Alamat IP</label>
+                                <input type="text" class="form-control" id="edit_gate_ip_address" name="ip_address">
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <!-- END: MODAL BARU UNTUK EDIT INFO GATE (PM/PK) -->
+
+
         @if ($errors->any())
             <div class="toast-container position-fixed top-0 end-0">
                 @foreach ($errors->all() as $error)
@@ -1070,6 +1184,50 @@
                     } else {
                         viewBuktiContainer.style.display = 'none';
                     }
+                });
+            }
+
+
+            const deleteOfficeModal = document.getElementById('DeleteOfficeModal');
+            if (deleteOfficeModal) {
+                deleteOfficeModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const officeName = button.getAttribute('data-nama-office');
+
+                    const modal = this;
+                    modal.querySelector('#officeNameToDelete').textContent = officeName;
+                    modal.querySelector('#delete_office_nama').value = officeName;
+                });
+            }
+
+            // START: SCRIPT BARU UNTUK MODAL EDIT INFO OFFICE
+            const editOfficeInfoModal = document.getElementById('EditOfficeInfoModal');
+            if (editOfficeInfoModal) {
+                editOfficeInfoModal.addEventListener('show.bs.modal', function(event) {
+                    const cell = event.relatedTarget;
+                    const nama = cell.getAttribute('data-nama');
+                    const ip = cell.getAttribute('data-ip');
+
+                    const modal = this;
+                    modal.querySelector('#edit_office_old_nama').value = nama;
+                    modal.querySelector('#edit_office_nama').value = nama;
+                    modal.querySelector('#edit_office_ip').value = ip;
+                });
+            }
+            // END: SCRIPT BARU UNTUK MODAL EDIT INFO OFFICE
+
+            // START: SCRIPT BARU UNTUK MODAL EDIT INFO GATE
+            const editGateInfoModal = document.getElementById('EditGateInfoModal');
+            if (editGateInfoModal) {
+                editGateInfoModal.addEventListener('show.bs.modal', function(event) {
+                    const cell = event.relatedTarget;
+                    const namaGate = cell.getAttribute('data-nama-gate');
+                    const ipAddress = cell.getAttribute('data-ip-address');
+
+                    const modal = this;
+                    modal.querySelector('#edit_gate_old_nama_gate').value = namaGate;
+                    modal.querySelector('#edit_gate_nama_gate').value = namaGate;
+                    modal.querySelector('#edit_gate_ip_address').value = ipAddress;
                 });
             }
 

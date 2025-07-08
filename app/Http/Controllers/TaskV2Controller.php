@@ -213,10 +213,8 @@ class TaskV2Controller extends Controller
         ];
 
         $now = now();
-        $tasksToInsert = [];
 
         foreach ($officeTasksList as $taskName) {
-            // Hanya membuat task, tanpa membuat history
             TaskV2::create([
                 'project_code' => $project_code,
                 'tipe_gate'    => 'OFFICE',
@@ -228,18 +226,6 @@ class TaskV2Controller extends Controller
                 'created_at'   => $now,
                 'updated_at'   => $now,
             ]);
-
-            // START: LOGIKA PEMBUATAN HISTORY DIHAPUS DARI SINI
-            /*
-            TaskHistory::create([
-                'task_v2_id'  => $task->id_task,
-                'executor'    => Auth::user()->name,
-                'status'      => 'Dibuat',
-                'notes'       => 'Membuat baris asset office baru: ' . $request->input('nama'),
-                'outstanding' => null,
-            ]);
-            */
-            // END: LOGIKA PEMBUATAN HISTORY DIHAPUS
         }
 
         return redirect()->back()->with('success', 'Baris Office Asset ' . $request->input('nama') . ' berhasil ditambahkan.');
@@ -266,7 +252,6 @@ class TaskV2Controller extends Controller
             return redirect()->back()->withErrors(['msg' => 'Tugas tidak ditemukan.']);
         }
 
-        // Pembuatan history tetap ada di sini (saat update)
         TaskHistory::create([
             'task_v2_id'  => $task->id_task,
             'executor'    => Auth::user()->name,
@@ -292,6 +277,95 @@ class TaskV2Controller extends Controller
 
         return redirect()->back()->with('success', 'Tugas ' . $task->task . ' berhasil diperbarui.');
     }
+
+    // START: METHOD BARU UNTUK UPDATE INFO OFFICE
+    /**
+     * Memperbarui nama dan IP untuk semua task dalam satu grup office.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function updateOfficeInfo(Request $request, $project_code)
+    {
+        $request->validate([
+            'old_nama' => 'required|string|max:255',
+            'nama'     => 'required|string|max:255',
+            'ip'       => 'required|string|max:255',
+        ]);
+
+        $tasks = TaskV2::where('project_code', $project_code)
+            ->where('nama', $request->input('old_nama'))
+            ->where('tipe_gate', 'OFFICE')
+            ->get();
+
+        if ($tasks->isEmpty()) {
+            return redirect()->back()->withErrors(['msg' => 'Office asset tidak ditemukan.']);
+        }
+
+        $old_ip = $tasks->first()->ip;
+
+        foreach ($tasks as $task) {
+            $task->nama = $request->input('nama');
+            $task->ip = $request->input('ip');
+            $task->save();
+
+            // TaskHistory::create([
+            //     'task_v2_id'  => $task->id_task,
+            //     'executor'    => Auth::user()->name,
+            //     'status'      => 'Info Diperbarui',
+            //     'notes'       => "Nama/IP diubah dari '{$request->input('old_nama')} / {$old_ip}' menjadi '{$request->input('nama')} / {$request->input('ip')}'",
+            // ]);
+        }
+
+        return redirect()->back()->with('success', 'Informasi Office Asset berhasil diperbarui.');
+    }
+    // END: METHOD BARU UNTUK UPDATE INFO OFFICE
+
+    // START: METHOD BARU UNTUK UPDATE INFO GATE (PM/PK)
+    /**
+     * Memperbarui nama gate (PC Name) dan IP untuk semua task dalam satu grup gate.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function updateGateInfo(Request $request, $project_code)
+    {
+        $request->validate([
+            'old_nama_gate' => 'required|string|max:255',
+            'nama_gate'     => 'required|string|max:255',
+            'ip_address'    => 'nullable|string|max:255',
+        ]);
+
+        $tasks = TaskV2::where('project_code', $project_code)
+            ->where('nama_gate', $request->input('old_nama_gate'))
+            ->whereIn('tipe_gate', ['PM', 'PK'])
+            ->get();
+
+        if ($tasks->isEmpty()) {
+            return redirect()->back()->withErrors(['msg' => 'Gate tidak ditemukan.']);
+        }
+
+        $old_ip = $tasks->first()->ip;
+        $new_ip = $request->input('ip_address');
+
+        foreach ($tasks as $task) {
+            $task->nama_gate = $request->input('nama_gate');
+            $task->ip = $new_ip; // Update IP Address
+            $task->save();
+
+            // TaskHistory::create([
+            //     'task_v2_id'  => $task->id_task,
+            //     'executor'    => Auth::user()->name,
+            //     'status'      => 'Info Diperbarui',
+            //     'notes'       => "PC Name/IP diubah dari '{$request->input('old_nama_gate')} / {$old_ip}' menjadi '{$request->input('nama_gate')} / {$new_ip}'",
+            // ]);
+        }
+
+        return redirect()->back()->with('success', 'Informasi Gate berhasil diperbarui.');
+    }
+    // END: METHOD BARU UNTUK UPDATE INFO GATE (PM/PK)
 
     public function getHistory($id)
     {
@@ -354,5 +428,18 @@ class TaskV2Controller extends Controller
         });
 
         return response()->json($formattedHistories);
+    }
+    public function destroyOfficeTask(Request $request, $project_code)
+    {
+        $request->validate([
+            'nama' => 'required|string|max:255',
+        ]);
+
+        TaskV2::where('project_code', $project_code)
+            ->where('nama', $request->input('nama'))
+            ->where('tipe_gate', 'OFFICE')
+            ->delete();
+
+        return redirect()->back()->with('success', 'Baris Office Asset ' . $request->input('nama') . ' berhasil dihapus.');
     }
 }

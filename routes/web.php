@@ -33,6 +33,9 @@ Route::middleware(['auth'])->group(function () {
         // START: ROUTE BARU UNTUK MENYIMPAN OFFICE ASSET
         Route::post('/project/{project_code}/tasks-v2/office/store', 'storeOfficeTask')->name('tasks.v2.office.store');
         // END: ROUTE BARU UNTUK MENYIMPAN OFFICE ASSET
+        Route::put('/project/{project_code}/tasks-v2/office/update', 'updateOfficeInfo')->name('tasks.v2.office.update');
+        Route::put('/project/{project_code}/tasks-v2/gate/update', 'updateGateInfo')->name('tasks.v2.gate.update');
+        Route::delete('/project/{project_code}/tasks-v2/office/destroy', 'destroyOfficeTask')->name('tasks.v2.office.destroy');
     });
     Route::put('/tasks/v2/update', [TaskV2Controller::class, 'update'])->name('tasks.v2.update');
     Route::get('/tasks/v2/{id}/history', [App\Http\Controllers\TaskV2Controller::class, 'getHistory'])->name('tasks.v2.history');
