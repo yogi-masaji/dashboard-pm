@@ -9,6 +9,7 @@ use App\Http\Controllers\ItemController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskV2Controller;
+use App\Http\Controllers\CustomTaskController;
 
 Route::get('/', function () {
     return view('login');
@@ -44,6 +45,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/projects', [ProjectController::class, 'displayProjects'])->name('projects');
     Route::get('/check-status', [ProjectController::class, 'checkAndUpdateStatus'])->name('check.status');
 
+    Route::post('/project/{project_code}/custom-tasks', [CustomTaskController::class, 'store'])->name('custom-tasks.store');
+    Route::put('/custom-tasks/{customTask}', [CustomTaskController::class, 'update'])->name('custom-tasks.update');
+    Route::delete('/custom-tasks/{customTask}', [CustomTaskController::class, 'destroy'])->name('custom-tasks.destroy');
 
     Route::get('/add-project', function () {
         return view('addproject');

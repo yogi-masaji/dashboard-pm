@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use App\Models\ItemEntry;
 use App\Models\ItemExit;
 use App\Models\ItemAdmin;
+use App\Models\CustomTask;
 // use App\Models\ItemRambu; // Dihapus
 use App\Models\Project;
 use App\Models\Kantong;
@@ -306,7 +307,7 @@ class ItemController extends Controller
         $countTasksProject = $task_v2->count();
         $finishedStatuses = ['Aktif', 'Terpasang', 'Tidak Pakai'];
         $countFinishedTasksProject = $task_v2->whereIn('status', $finishedStatuses)->count();
-
+        $customTasks = CustomTask::where('project_code', $project->project_code)->get();
         $totalprogress = 0;
         $progressDisplay = '0,00';
 
@@ -339,6 +340,7 @@ class ItemController extends Controller
             'itemAdmins' => $itemAdmins,
             // Kirim task_v2 ke view
             'task_v2' => $task_v2,
+            'customTasks' => $customTasks,
             // Kirim koleksi kosong untuk 'task' agar tabel lama tidak error
             'task' => collect(),
             'countTasksProject' => $countTasksProject,

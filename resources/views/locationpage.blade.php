@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Location Page</title>
     <link rel="stylesheet" href="{{ asset('css\styles.css') }}">
@@ -409,7 +410,40 @@
         <!-- Card untuk PERAKITAN ASSET OFFICE -->
         <!-- =============================================================================== -->
         <div class="card rounded-4 p-4 mb-4">
-            <h3 class="ms-3 text-success"><strong>PERAKITAN ASSET OFFICE</strong></h3><br>
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header text-success">
+                    <h4 class="mb-0"><i class="bi bi-building me-2"></i>Perakitan Asset Office</h4>
+                </div>
+                <div class="card-body">
+                    <h5 class="mb-3 text-secondary">Tambah Baris Office Baru</h5>
+                    <form action="{{ route('tasks.v2.office.store', ['project_code' => $project_code]) }}" method="POST"
+                        class="row gy-3 align-items-end">
+                        @csrf
+                        <div class="col-md-5">
+                            <label for="office_name" class="form-label">Nama Office</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+                                <input type="text" class="form-control" id="office_name" name="nama"
+                                    placeholder="e.g., admin-164" required>
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <label for="office_ip" class="form-label">Alamat IP</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-hdd-network"></i></span>
+                                <input type="text" class="form-control" id="office_ip" name="ip"
+                                    placeholder="e.g., 10.18.96.51" required>
+                            </div>
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-floppy-fill me-1"></i> Simpan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
             <div class="table-responsive">
                 <table class="table table-bordered table-hover">
                     <thead class="table-light text-center">
@@ -497,24 +531,66 @@
             </div>
             <hr>
             {{-- Form untuk menambah baris baru tetap sama --}}
-            <div class="mt-3 px-3">
-                <h5>Tambah Baris Office Baru</h5>
-                <form action="{{ route('tasks.v2.office.store', ['project_code' => $project_code]) }}" method="POST"
-                    class="row g-3 align-items-end">
-                    @csrf
-                    <div class="col-md-4"><label for="office_name" class="form-label">Nama Office</label><input
-                            type="text" class="form-control" id="office_name" name="nama"
-                            placeholder="e.g., admin-164" required></div>
-                    <div class="col-md-4"><label for="office_ip" class="form-label">Alamat IP</label><input
-                            type="text" class="form-control" id="office_ip" name="ip"
-                            placeholder="e.g., 10.18.96.51" required></div>
-                    <div class="col-md-auto"><button type="submit" class="btn btn-success"><i
-                                class="bi bi-floppy-fill me-1"></i> Save</button></div>
-                </form>
-            </div>
+
+        </div>
+
+        {{-- =============================================================================== --}}
+        {{-- Bagian untuk CUSTOM TASKS --}}
+        {{-- =============================================================================== --}}
+        <div id="custom-tasks-container">
+            {{-- Loop untuk menampilkan custom tasks yang sudah ada dari database --}}
+            @if (isset($customTasks))
+                @foreach ($customTasks as $customTask)
+                    @include('_custom_task_card', ['customTask' => $customTask])
+                @endforeach
+            @endif
+        </div>
+
+        {{-- Tombol untuk memunculkan modal pembuatan task baru --}}
+        <div class="d-grid gap-2 mt-4">
+            <button class="btn btn-lg btn-outline-primary" id="create-custom-task-btn" data-bs-toggle="modal"
+                data-bs-target="#createCustomTaskModal">
+                <i class="bi bi-plus-circle-dotted"></i> Create Custom Task
+            </button>
+        </div>
+
+        {{-- Template Kartu Baru (disembunyikan, untuk di-clone oleh JavaScript) --}}
+        <div id="custom-task-template" style="display: none;">
+            @include('_custom_task_card', ['customTask' => null])
         </div>
 
         {{-- MODALS SECTION --}}
+
+        {{-- [BARU] Modal untuk Membuat Custom Task --}}
+        <div class="modal fade" id="createCustomTaskModal" tabindex="-1" aria-labelledby="createCustomTaskModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="createCustomTaskModalLabel">Buat Task Kustom Baru</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="new_task_title" class="form-label">Judul Task</label>
+                            <input type="text" class="form-control" id="new_task_title"
+                                placeholder="Masukkan judul untuk kartu task" value="Judul Kustom Baru">
+                        </div>
+                        <hr>
+                        <h6>Kolom Tabel</h6>
+                        <div id="new_task_columns_container">
+                            {{-- Input untuk nama kolom akan ditambahkan di sini oleh JavaScript --}}
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-info mt-2" id="add_new_column_field_btn"><i
+                                class="bi bi-plus-circle"></i> Tambah Field Kolom</button>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn btn-primary" id="confirm_create_task_btn">Buat Kartu</button>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <div class="modal fade" id="DeleteOfficeModal" tabindex="-1" aria-labelledby="DeleteOfficeModalLabel"
             aria-hidden="true">
@@ -1320,6 +1396,8 @@
         }
     </script>
 
+
+
     <script>
         // This script is for the checklist modals, can be kept as is or integrated.
         document.addEventListener('DOMContentLoaded', function() {
@@ -1358,6 +1436,289 @@
                     document.getElementById('id_rambu').value = idRambu;
                 });
             });
+        });
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // =======================================================================
+            // SCRIPT UNTUK CUSTOM TASK (LOGIKA BARU)
+            // =======================================================================
+            const customTasksContainer = document.getElementById('custom-tasks-container');
+            const createCustomTaskBtn = document.getElementById('create-custom-task-btn');
+            const templateCard = document.getElementById('custom-task-template');
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+            // Elemen-elemen Modal Pembuatan Task
+            const createTaskModalEl = document.getElementById('createCustomTaskModal');
+            const createTaskModal = new bootstrap.Modal(createTaskModalEl);
+            const confirmCreateBtn = document.getElementById('confirm_create_task_btn');
+            const addNewColumnFieldBtn = document.getElementById('add_new_column_field_btn');
+            const columnsContainer = document.getElementById('new_task_columns_container');
+            const newTaskTitleInput = document.getElementById('new_task_title');
+
+            // Fungsi untuk menambahkan field input kolom di dalam modal
+            function addColumnField(value = '') {
+                const colDiv = document.createElement('div');
+                colDiv.className = 'input-group mb-2';
+                colDiv.innerHTML = `
+                <input type="text" class="form-control new-column-name" placeholder="Nama Kolom" value="${value}">
+                <button class="btn btn-outline-danger remove-column-field-btn" type="button"><i class="bi bi-trash"></i></button>
+            `;
+                colDiv.querySelector('.remove-column-field-btn').addEventListener('click', () => colDiv.remove());
+                columnsContainer.appendChild(colDiv);
+            }
+
+            // 1. Reset dan siapkan modal saat akan ditampilkan
+            createTaskModalEl.addEventListener('show.bs.modal', function() {
+                columnsContainer.innerHTML = '';
+                newTaskTitleInput.value = 'Judul Kustom Baru';
+                addColumnField(); // Tambahkan satu field kolom kosong sebagai permulaan
+            });
+
+            // Tambah field kolom baru di dalam modal
+            addNewColumnFieldBtn.addEventListener('click', () => addColumnField());
+
+            // 2. Buat kartu baru saat tombol "Buat Kartu" di modal diklik
+            confirmCreateBtn.addEventListener('click', () => {
+                const title = newTaskTitleInput.value.trim();
+                const headers = Array.from(columnsContainer.querySelectorAll('.new-column-name'))
+                    .map(input => input.value.trim())
+                    .filter(name => name !== ''); // Abaikan kolom yang namanya kosong
+
+                if (!title) {
+                    alert('Judul task tidak boleh kosong.');
+                    return;
+                }
+
+                // Clone template kartu
+                const newCard = templateCard.firstElementChild.cloneNode(true);
+                newCard.setAttribute('data-task-id', '');
+                newCard.querySelector('.card-title-display').textContent = title;
+                newCard.querySelector('.card-title-input').value = title;
+
+                // Bangun tabel secara dinamis berdasarkan input dari modal
+                const table = newCard.querySelector('.custom-task-table');
+                const theadTr = table.querySelector('thead tr');
+                const tbody = table.querySelector('tbody');
+
+                // Kosongkan isi template default
+                theadTr.innerHTML = '';
+                tbody.innerHTML = '';
+
+                // Tambahkan header baru
+                headers.forEach(headerText => {
+                    const th = document.createElement('th');
+                    th.innerHTML =
+                        `<span class="header-text">${headerText}</span><input type="text" class="form-control d-none header-input" value="${headerText}">`;
+                    theadTr.appendChild(th);
+                });
+
+                // Tambahkan satu baris data kosong jika ada header
+                if (headers.length > 0) {
+                    const tr = tbody.insertRow();
+                    headers.forEach(() => {
+                        const td = tr.insertCell();
+                        td.innerHTML = '<input type="text" class="form-control" value="">';
+                    });
+                }
+
+                // Tambahkan kartu baru ke halaman dan inisialisasi event listener-nya
+                customTasksContainer.appendChild(newCard);
+                initializeCardEventListeners(newCard);
+
+                // Tutup modal
+                createTaskModal.hide();
+            });
+
+            // 3. Inisialisasi semua event listener pada sebuah kartu
+            function initializeCardEventListeners(card) {
+                card.querySelector('.save-btn').addEventListener('click', () => saveOrUpdateTask(card));
+                card.querySelector('.delete-card-btn').addEventListener('click', () => deleteTask(card));
+                card.querySelector('.edit-title-btn').addEventListener('click', () => toggleTitleEdit(card));
+
+                card.querySelector('.add-row-btn').addEventListener('click', () => {
+                    const table = card.querySelector('.custom-task-table');
+                    const tbody = table.querySelector('tbody');
+                    if (tbody.rows.length > 0) {
+                        const newRow = tbody.rows[tbody.rows.length - 1].cloneNode(true);
+                        newRow.querySelectorAll('input').forEach(input => input.value = '');
+                        tbody.appendChild(newRow);
+                    } else {
+                        const headers = table.querySelectorAll('thead th');
+                        if (headers.length > 0) {
+                            const newRow = tbody.insertRow();
+                            for (let i = 0; i < headers.length; i++) {
+                                const newCell = newRow.insertCell();
+                                newCell.innerHTML = '<input type="text" class="form-control" value="">';
+                            }
+                        }
+                    }
+                });
+
+                card.querySelector('.remove-row-btn').addEventListener('click', () => {
+                    const table = card.querySelector('.custom-task-table');
+                    const rows = table.querySelectorAll('tbody tr');
+                    if (rows.length > 1) {
+                        rows[rows.length - 1].remove();
+                    }
+                });
+
+                card.querySelector('.add-col-btn').addEventListener('click', () => {
+                    const table = card.querySelector('.custom-task-table');
+                    const newHeaderName = prompt("Masukkan nama header kolom baru:", `Kolom Baru`);
+                    if (newHeaderName) {
+                        const newTh = document.createElement('th');
+                        newTh.innerHTML =
+                            `<span class="header-text">${newHeaderName}</span><input type="text" class="form-control d-none header-input" value="${newHeaderName}">`;
+                        table.querySelector('thead tr').appendChild(newTh);
+
+                        table.querySelectorAll('tbody tr').forEach(row => {
+                            const newTd = document.createElement('td');
+                            newTd.innerHTML = '<input type="text" class="form-control" value="">';
+                            row.appendChild(newTd);
+                        });
+                    }
+                });
+
+                card.querySelector('.remove-col-btn').addEventListener('click', () => {
+                    const table = card.querySelector('.custom-task-table');
+                    const headers = table.querySelectorAll('thead th');
+                    if (headers.length > 1) {
+                        headers[headers.length - 1].remove();
+                        table.querySelectorAll('tbody tr').forEach(row => {
+                            const cells = row.querySelectorAll('td');
+                            cells[cells.length - 1].remove();
+                        });
+                    }
+                });
+            }
+
+            // 4. Inisialisasi listener untuk kartu yang sudah ada saat halaman dimuat
+            document.querySelectorAll('.custom-task-card').forEach(card => {
+                initializeCardEventListeners(card);
+            });
+
+            // 5. [FIX] Fungsi untuk toggle edit judul dengan UX yang lebih baik
+            function toggleTitleEdit(card) {
+                const display = card.querySelector('.card-title-display');
+                const input = card.querySelector('.card-title-input');
+                const button = card.querySelector('.edit-title-btn');
+                const buttonText = button.querySelector('span');
+
+                if (display.classList.contains('d-none')) { // Dari mode edit kembali ke mode display
+                    display.textContent = input.value;
+                    display.classList.remove('d-none');
+                    input.classList.add('d-none');
+                    buttonText.textContent = 'Edit Judul';
+                    button.classList.remove('btn-success');
+                    button.classList.add('btn-outline-secondary');
+                } else { // Dari mode display ke mode edit
+                    input.value = display.textContent;
+                    display.classList.add('d-none');
+                    input.classList.remove('d-none');
+                    input.focus();
+                    buttonText.textContent = 'Simpan Judul';
+                    button.classList.remove('btn-outline-secondary');
+                    button.classList.add('btn-success');
+                }
+            }
+
+            // 6. Fungsi untuk menyimpan atau memperbarui data (logika fetch tetap sama)
+            async function saveOrUpdateTask(card) {
+                const taskId = card.getAttribute('data-task-id');
+                const isUpdate = taskId !== '';
+                const url = isUpdate ? `/custom-tasks/${taskId}` :
+                    `/project/{{ $project_code }}/custom-tasks`;
+                const method = isUpdate ? 'PUT' : 'POST';
+
+                const title = card.querySelector('.card-title-display').textContent.trim();
+                const headers = Array.from(card.querySelectorAll('thead th .header-text')).map(th => th
+                    .textContent.trim());
+                const data = Array.from(card.querySelectorAll('tbody tr')).map(row => {
+                    const rowData = {};
+                    const inputs = row.querySelectorAll('input');
+                    headers.forEach((header, index) => {
+                        rowData[header] = inputs[index] ? inputs[index].value : '';
+                    });
+                    return rowData;
+                });
+
+                const saveStatus = card.querySelector('.save-status');
+                saveStatus.style.display = 'block';
+                saveStatus.className = 'save-status alert alert-info';
+                saveStatus.textContent = 'Menyimpan...';
+
+                try {
+                    const response = await fetch(url, {
+                        method: method,
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify({
+                            title: title,
+                            headers: headers,
+                            data: data
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        let errorMessage = result.message || 'Gagal menyimpan data.';
+                        if (result.errors) {
+                            errorMessage += ' ' + Object.values(result.errors).flat().join(' ');
+                        }
+                        throw new Error(errorMessage);
+                    }
+
+                    saveStatus.className = 'save-status alert alert-success';
+                    saveStatus.textContent = result.message;
+
+                    if (!isUpdate && result.task) {
+                        card.setAttribute('data-task-id', result.task.id);
+                    }
+
+                } catch (error) {
+                    console.error('Error:', error);
+                    saveStatus.className = 'save-status alert alert-danger';
+                    saveStatus.textContent = `Error: ${error.message}`;
+                } finally {
+                    setTimeout(() => {
+                        saveStatus.style.display = 'none';
+                    }, 5000);
+                }
+            }
+
+            // 7. Fungsi untuk menghapus kartu (logika tetap sama)
+            async function deleteTask(card) {
+                const taskId = card.getAttribute('data-task-id');
+                if (!taskId) {
+                    card.remove();
+                    return;
+                }
+
+                if (confirm('Apakah Anda yakin ingin menghapus kartu ini?')) {
+                    try {
+                        const response = await fetch(`/custom-tasks/${taskId}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken
+                            }
+                        });
+
+                        if (!response.ok) throw new Error('Gagal menghapus kartu dari server.');
+
+                        card.remove();
+
+                    } catch (error) {
+                        alert('Gagal menghapus kartu: ' + error.message);
+                    }
+                }
+            }
         });
     </script>
 </body>
