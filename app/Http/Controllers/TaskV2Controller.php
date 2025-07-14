@@ -242,6 +242,7 @@ class TaskV2Controller extends Controller
         $request->validate([
             'id_task' => 'required|integer|exists:tasks_v2,id_task',
             'status' => 'required|string|in:Belum Dikerjakan,Terpasang,Aktif,Belum Aktif,Tidak Pakai',
+            'executor' => 'required|string|max:255', // Validasi untuk executor
             'bukti_pekerjaan' => 'nullable|file|image|max:15120',
             'notes' => 'nullable|string',
             'outstanding' => 'nullable|string',
@@ -254,7 +255,7 @@ class TaskV2Controller extends Controller
 
         TaskHistory::create([
             'task_v2_id'  => $task->id_task,
-            'executor'    => Auth::user()->name,
+            'executor'    => $request->input('executor'), // Ambil dari input
             'status'      => $request->input('status'),
             'notes'       => $request->input('notes'),
             'outstanding' => $request->input('outstanding'),
@@ -263,7 +264,7 @@ class TaskV2Controller extends Controller
         $task->status = $request->input('status');
         $task->notes = $request->input('notes');
         $task->outstanding = $request->input('outstanding');
-        $task->executor = Auth::user()->name;
+        $task->executor = $request->input('executor'); // Ambil dari input
 
         if ($request->hasFile('bukti_pekerjaan')) {
             if ($task->bukti_pekerjaan) {
@@ -309,13 +310,6 @@ class TaskV2Controller extends Controller
             $task->nama = $request->input('nama');
             $task->ip = $request->input('ip');
             $task->save();
-
-            // TaskHistory::create([
-            //     'task_v2_id'  => $task->id_task,
-            //     'executor'    => Auth::user()->name,
-            //     'status'      => 'Info Diperbarui',
-            //     'notes'       => "Nama/IP diubah dari '{$request->input('old_nama')} / {$old_ip}' menjadi '{$request->input('nama')} / {$request->input('ip')}'",
-            // ]);
         }
 
         return redirect()->back()->with('success', 'Informasi Office Asset berhasil diperbarui.');
@@ -354,13 +348,6 @@ class TaskV2Controller extends Controller
             $task->nama_gate = $request->input('nama_gate');
             $task->ip = $new_ip; // Update IP Address
             $task->save();
-
-            // TaskHistory::create([
-            //     'task_v2_id'  => $task->id_task,
-            //     'executor'    => Auth::user()->name,
-            //     'status'      => 'Info Diperbarui',
-            //     'notes'       => "PC Name/IP diubah dari '{$request->input('old_nama_gate')} / {$old_ip}' menjadi '{$request->input('nama_gate')} / {$new_ip}'",
-            // ]);
         }
 
         return redirect()->back()->with('success', 'Informasi Gate berhasil diperbarui.');

@@ -7,7 +7,7 @@ use App\Models\Project;
 use Illuminate\Support\Facades\Redirect;
 use App\Models\Kantong; // Pastikan model Kantong di-import
 use App\Models\AccessKantong; // Pastikan model AccessKantong di-import
-use App\Models\Task;
+use App\Models\TaskV2; // Mengganti Task dengan TaskV2
 use App\Models\ItemEntry;
 use App\Models\ItemExit;
 use App\Models\ItemAdmin;
@@ -146,12 +146,14 @@ class ProjectController extends Controller
     {
 
         $projects = Project::all();
-        $tasks = Task::whereIn('project_code', $projects->pluck('project_code'))->get();
+        // [UPDATED] Menggunakan TaskV2 untuk mengambil data tugas
+        $tasks = TaskV2::whereIn('project_code', $projects->pluck('project_code'))->get();
 
         foreach ($projects as $p) {
             $TasksProject = $tasks->where('project_code', $p->project_code);
             $countTasksProject = $TasksProject->count();
-            $countFinishedTasksProject = $TasksProject->whereIn('status', ['Finished', 'Tidak ada pekerjaan'])->count();
+            // [UPDATED] Menyesuaikan status "selesai" dengan yang ada di TaskV2
+            $countFinishedTasksProject = $TasksProject->whereIn('status', ['Aktif', 'Tidak Pakai'])->count();
             $totalprogress = $countTasksProject > 0 ? ($countFinishedTasksProject / $countTasksProject) * 100 : 0;
 
             $newDate = $p->created_at->addDays(7);
@@ -201,7 +203,8 @@ class ProjectController extends Controller
         foreach ($ongoingProjects as $p) {
             $TasksProject = $tasks->where('project_code', $p->project_code);
             $p->countTasksProject = $TasksProject->count();
-            $p->countFinishedTasksProject = $TasksProject->whereIn('status', ['Finished', 'Tidak ada pekerjaan'])->count();
+            // [UPDATED] Menyesuaikan status "selesai" dengan yang ada di TaskV2
+            $p->countFinishedTasksProject = $TasksProject->whereIn('status', ['Aktif', 'Tidak Pakai'])->count();
             $p->totalprogress = $p->countTasksProject > 0 ? ($p->countFinishedTasksProject / $p->countTasksProject) * 100 : 0;
 
             $p->countitemEntries = $itemEntries->where('project_code', $p->project_code)->count();
@@ -251,14 +254,16 @@ class ProjectController extends Controller
     public function checkAndUpdateStatus()
     {
         $projects = Project::all();
-        $tasks = Task::whereIn('project_code', $projects->pluck('project_code'))->get();
+        // [UPDATED] Menggunakan TaskV2 untuk mengambil data tugas
+        $tasks = TaskV2::whereIn('project_code', $projects->pluck('project_code'))->get();
 
         $data = [];
 
         foreach ($projects as $p) {
             $TasksProject = $tasks->where('project_code', $p->project_code);
             $countTasksProject = $TasksProject->count();
-            $countFinishedTasksProject = $TasksProject->whereIn('status', ['Finished', 'Tidak ada pekerjaan'])->count();
+            // [UPDATED] Menyesuaikan status "selesai" dengan yang ada di TaskV2
+            $countFinishedTasksProject = $TasksProject->whereIn('status', ['Aktif', 'Tidak Pakai'])->count();
             $totalprogress = $countTasksProject > 0 ? ($countFinishedTasksProject / $countTasksProject) * 100 : 0;
 
             $newDate = $p->created_at->addDays(7);

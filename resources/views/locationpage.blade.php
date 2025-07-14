@@ -362,6 +362,7 @@
                                                 data-task="{{ $currentTask->task }}"
                                                 data-nama-gate="{{ $currentTask->nama_gate }}"
                                                 data-status="{{ $currentTask->status }}"
+                                                data-executor="{{ $currentTask->executor ?? '' }}"
                                                 data-notes="{{ $currentTask->notes }}"
                                                 data-outstanding="{{ $currentTask->outstanding }}"
                                                 data-bukti-pekerjaan="{{ $currentTask->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan) : '' }}" @endif>
@@ -480,6 +481,7 @@
                                             data-task="{{ $currentTask->task }}"
                                             data-nama-gate="Office: {{ $currentTask->nama }}"
                                             data-status="{{ $currentTask->status }}"
+                                            data-executor="{{ $currentTask->executor ?? '' }}"
                                             data-notes="{{ $currentTask->notes }}"
                                             data-outstanding="{{ $currentTask->outstanding }}"
                                             data-bukti-pekerjaan="{{ $currentTask->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan) : '' }}" @endif>
@@ -652,6 +654,11 @@
                                     <option value="Belum Aktif">Belum Aktif</option>
                                     <option value="Tidak Pakai">Tidak Pakai</option>
                                 </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="modal_executor" class="form-label">Executor:</label>
+                                <input type="text" class="form-control" id="modal_executor" name="executor" required>
                             </div>
 
                             <div class="mb-3">
@@ -1235,6 +1242,7 @@
                     const task = cell.getAttribute('data-task');
                     const namaGate = cell.getAttribute('data-nama-gate');
                     const status = cell.getAttribute('data-status');
+                    const executor = cell.getAttribute('data-executor');
                     // START: Ambil data notes dan outstanding
                     const notes = cell.getAttribute('data-notes');
                     const outstanding = cell.getAttribute('data-outstanding');
@@ -1246,6 +1254,7 @@
                     modal.querySelector('#modal_task').value = task;
                     modal.querySelector('#modal_nama_gate').value = namaGate;
                     modal.querySelector('#modal_status').value = status;
+                    modal.querySelector('#modal_executor').value = executor || '';
                     // START: Isi field notes dan outstanding di modal
                     modal.querySelector('#modal_notes').value = notes || '';
                     modal.querySelector('#modal_outstanding').value = outstanding || '';
