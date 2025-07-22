@@ -151,11 +151,11 @@
                                 </div>
                             </div>
                             <div class="col-md-6 form-group">
-                                <label for="projectCode" class="form-label">Project Code</label>
+                                <label for="projectCode" class="form-label">Kode Lokasi</label>
                                 <div class="input-group-icon">
                                     <i class="bi bi-hash input-icon"></i>
                                     <input id="projectCode" class="form-control" type="text" name="project_code"
-                                        placeholder="Project code" required>
+                                        placeholder="Kode Lokasi" required>
                                 </div>
                             </div>
                         </div>

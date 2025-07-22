@@ -106,8 +106,10 @@
             <div class="col-7">
                 <select name="access[${type}][${kantongName}][jenis][]" class="form-select">
                     <option value="Mobil">Mobil</option>
-                    <option value="Motor">Motor</option>
-                    <option value="Loading">Loading</option>
+                                                <option value="Motor">Motor</option>
+                                                <option value="Loading">Loading</option>
+                                                <option value="Fastlane">Fastlane</option>
+                                                <option value="MIX">MIX</option>
                 </select>
             </div>
             <div class="col-3">

@@ -26,7 +26,7 @@
         <div class="max-w-md w-full space-y-8 bg-white p-10 rounded-xl shadow-lg">
             <div>
                 <!-- I've used a placeholder for the logo, you can replace the src with your original logo path -->
-                <img class="mx-auto h-12 w-auto" src="{{ asset('logocp.png') }}" alt="Logo CP" alt="Logo">
+                <img class="mx-auto h-12 w-auto" src="{{ asset('Logocp.png') }}" alt="Logo CP" alt="Logo">
                 <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
                     Sign in
                 </h2>

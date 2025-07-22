@@ -10,6 +10,7 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskV2Controller;
 use App\Http\Controllers\CustomTaskController;
+use App\Http\Controllers\IncomePaymentController;
 
 Route::get('/', function () {
     return view('login');
@@ -95,3 +96,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/location/update-task', [TaskController::class, 'updateTask'])
         ->name('update.task');
 });
+Route::get('/income-payment', [IncomePaymentController::class, 'index'])->name('income.index');
+Route::post('/get-income-payment', [IncomePaymentController::class, 'getIncomePayment'])->name('income.get');
+Route::post('/get-lost-income', [IncomePaymentController::class, 'getLostIncomePayment'])->name('income.lost.get');
