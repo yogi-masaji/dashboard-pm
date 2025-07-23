@@ -47,7 +47,7 @@ class ItemController extends Controller
                 'Tombol Touchless + Adaptor',
             ];
             $exitItems = [
-                'Barrier Gate MX 80 Incuding Loop Detector',
+                'Barrier Gate MX 80 Including Loop Detector',
                 'Barrier Gate Access Pro',
                 'Computer Workstation',
                 'Monitor LCD + VGA Splitter + Kabel VGA for Fee Display',
