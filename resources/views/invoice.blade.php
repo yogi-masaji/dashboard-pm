@@ -120,7 +120,7 @@
         <i class="bi bi-arrow-left"></i> Kembali
     </a>
 
-    <!-- [MODIFIED] Button Group to Switch Invoice Type -->
+    <!-- Button Group to Switch Invoice Type -->
     <div class="text-center my-4 invoice-type-buttons">
         <a href="{{ route('invoice', ['project_code' => $project_code, 'type' => 'IR']) }}"
             class="btn {{ $type == 'IR' ? 'btn-primary' : 'btn-outline-primary' }}">
@@ -137,7 +137,7 @@
         <img src="{{ asset('logocpp.jpg') }}" style="width: 150px; height: 70px;" alt="Logo"
             onerror="this.onerror=null;this.src='https://placehold.co/150x70/cccccc/000000?text=Logo';">
 
-        <!-- [MODIFIED] Dynamic Title -->
+        <!-- Dynamic Title -->
         <div style="margin-left: 160px; font-size: 20px; font-weight: bold;">
             @if ($type == 'IR')
                 Internal Request
@@ -154,7 +154,7 @@
                     Tier {{ $project->project_category }}
                 </div>
             </div>
-            <!-- [MODIFIED] Dynamic Document Number Prefix -->
+            <!-- Dynamic Document Number Prefix -->
             <div style="margin-top: 7px; text-align: right;">{{ $type }}.{{ date('Y.m.d') }}-</div>
         </div>
     </div>
@@ -198,56 +198,44 @@
             </tr>
         </thead>
         <tbody>
-            @php $no = 1; @endphp
+            @php
+                $aggregatedItems = [];
 
-            @foreach ($kantongs as $kantong)
-                @php
-                    $Access = $accessData
-                        ->where('nama_kantong', $kantong->nama_kantong)
-                        ->where('project_code', $project_code);
-                    $itemEntry = $itemEntries->where('nama_kantong', $kantong->nama_kantong);
-                    $itemExit = $itemExits->where('nama_kantong', $kantong->nama_kantong);
-                    $itemAdmin = $itemAdmins->where('nama_kantong', $kantong->nama_kantong);
-                @endphp
+                // Combine all item collections into one.
+                // The concat() method merges collections.
+                $allItems = $itemEntries->concat($itemExits)->concat($itemAdmins);
 
-                @if ($itemEntry->isNotEmpty())
-                    @foreach ($itemEntry as $entry)
-                        <tr>
-                            <td>{{ $no++ }}</td>
-                            <td>{{ $entry->nama_item }}</td>
-                            <td></td>
-                            <td>{{ $entry->quantity }}</td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                    @endforeach
-                @endif
+                foreach ($allItems as $item) {
+                    $itemName = $item->nama_item;
+                    $quantity = $item->quantity;
 
-                @if ($itemExit->isNotEmpty())
-                    @foreach ($itemExit as $exit)
-                        <tr>
-                            <td>{{ $no++ }}</td>
-                            <td>{{ $exit->nama_item }}</td>
-                            <td></td>
-                            <td>{{ $exit->quantity }}</td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                    @endforeach
-                @endif
+                    if (isset($aggregatedItems[$itemName])) {
+                        // If the item name already exists in our aggregated list, add the quantity.
+                        $aggregatedItems[$itemName]['quantity'] += $quantity;
+                    } else {
+                        // Otherwise, add the new item to our aggregated list.
+                        $aggregatedItems[$itemName] = [
+                            'nama_item' => $itemName,
+                            'quantity' => $quantity,
+                            'specification' => '', // Default value, as in original code
+                            'unit' => '', // Default value, as in original code
+                            'notes' => '', // Default value, as in original code
+                        ];
+                    }
+                }
+                $no = 1;
+            @endphp
 
-                @if ($itemAdmin->isNotEmpty())
-                    @foreach ($itemAdmin as $admin)
-                        <tr>
-                            <td>{{ $no++ }}</td>
-                            <td>{{ $admin->nama_item }}</td>
-                            <td></td>
-                            <td>{{ $admin->quantity }}</td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                    @endforeach
-                @endif
+            {{-- Loop through the final aggregated list and display each item --}}
+            @foreach ($aggregatedItems as $item)
+                <tr>
+                    <td>{{ $no++ }}</td>
+                    <td>{{ $item['nama_item'] }}</td>
+                    <td>{{ $item['specification'] }}</td>
+                    <td>{{ $item['quantity'] }}</td>
+                    <td>{{ $item['unit'] }}</td>
+                    <td>{{ $item['notes'] }}</td>
+                </tr>
             @endforeach
         </tbody>
 
@@ -285,8 +273,9 @@
             const signatureGrid = document.getElementById('signature-grid');
 
             function generateSignatures(count) {
-                signatureGrid.innerHTML = '';
+                signatureGrid.innerHTML = ''; // Clear existing blocks
 
+                // Adjust justification based on the number of signers for better layout
                 if (count === 1) {
                     signatureGrid.style.justifyContent = 'center';
                 } else if (count === 2) {
@@ -295,6 +284,7 @@
                     signatureGrid.style.justifyContent = 'space-between';
                 }
 
+                // Create a signature block for each signer
                 for (let i = 0; i < count; i++) {
                     const signatureBlock = document.createElement('div');
                     signatureBlock.className = 'signature-block';
@@ -308,11 +298,13 @@
                 }
             }
 
+            // Event listener to regenerate signatures when the count changes
             signerCountSelect.addEventListener('change', function() {
                 const count = parseInt(this.value, 10);
                 generateSignatures(count);
             });
 
+            // Generate initial signatures based on the default selected value
             generateSignatures(parseInt(signerCountSelect.value, 10));
         });
     </script>
