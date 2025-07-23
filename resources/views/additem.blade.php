@@ -28,151 +28,124 @@
                     <input type="hidden" name="project_code" value="{{ $project->project_code }}">
                 </div>
 
-                {{-- [MODIFIED] Simplified item form, no longer looping through kantong --}}
                 <div class="item-form-content">
                     <div class="itemkantongform">
-                        <div class="kantong-item mt-2">
-                            <div class="d-flex flex-column gap-3">
-                                <div class="row g-3">
-                                    <!-- ENTRY CONTROL SYSTEM & HARDWARE -->
-                                    <div class="col-md-6">
-                                        <div class="entry-access card p-3 flex-fill h-100">
-                                            <label class="fw-bold mb-3">ENTRY CONTROL SYSTEM & HARDWARE</label>
-                                            <div id="entry-items-container">
-                                                @php $noEntry = 1; @endphp
-                                                @foreach ($entryItems as $item)
-                                                    <div class="row align-items-center g-2 mb-2">
-                                                        <div class="col-auto"><button type="button"
-                                                                class="btn btn-outline-danger btn-sm"
-                                                                onclick="this.closest('.row').remove()"><i
-                                                                    class="bi bi-trash3"></i></button></div>
-                                                        <div class="col-auto"><span
-                                                                class="fw-semibold">{{ $noEntry++ }}.</span></div>
-                                                        <div class="col">
-                                                            <input type="text" class="form-control form-control-sm"
-                                                                name="nama_item_entry[]" value="{{ $item }}"
-                                                                required>
-                                                        </div>
-                                                        <div class="col-md-2">
-                                                            {{-- Quantity is fixed to 1 and   --}}
-                                                            <input type="number" class="form-control form-control-sm"
-                                                                name="quantity_entry[]" min="1" value="1"
-                                                                required>
-                                                        </div>
-                                                        <div class="col-md-2">
-                                                            <select class="form-select form-select-sm"
-                                                                name="jenis_permintaan_entry[]">
-                                                                <option value="IR">IR</option>
-                                                                <option value="POR">POR</option>
-                                                            </select>
-                                                        </div>
-                                                    </div>
-                                                @endforeach
+                        <div class="d-flex flex-column gap-3">
+                            <!-- [CORRECTED] Single ENTRY section, quantity is now dynamic -->
+                            <div class="entry-access card p-3 flex-fill h-100 mb-3">
+                                <label class="fw-bold mb-3 text-primary">ENTRY CONTROL SYSTEM & HARDWARE</label>
+                                <div id="entry-items-container">
+                                    @php $noEntry = 1; @endphp
+                                    @foreach ($entryItems as $item)
+                                        <div class="row align-items-center g-2 mb-2">
+                                            <div class="col-auto"><button type="button"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    onclick="this.closest('.row').remove()"><i
+                                                        class="bi bi-trash3"></i></button></div>
+                                            <div class="col-auto"><span class="fw-semibold">{{ $noEntry++ }}.</span>
                                             </div>
-                                            <button type="button"
-                                                class="btn btn-primary btn-sm mt-2 align-self-start itembutton"
-                                                data-container="entry-items-container" data-name="nama_item_entry[]"
-                                                data-quantity-name="quantity_entry[]"
-                                                data-jenis-permintaan-name="jenis_permintaan_entry[]">+
-                                                New
-                                                Item</button>
+                                            <div class="col">
+                                                <input type="text" class="form-control form-control-sm"
+                                                    name="nama_item_entry[]" value="{{ $item }}" required>
+                                            </div>
+                                            <div class="col-md-2">
+                                                {{-- Quantity now defaults to total PM --}}
+                                                <input type="number" class="form-control form-control-sm"
+                                                    name="quantity_entry[]" min="1" value="{{ $total_pm }}"
+                                                    required>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <select class="form-select form-select-sm" name="jenis_permintaan_entry[]">
+                                                    <option value="IR">IR</option>
+                                                    <option value="POR">POR</option>
+                                                </select>
+                                            </div>
                                         </div>
-                                    </div>
+                                    @endforeach
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm mt-2 align-self-start itembutton"
+                                    data-container="entry-items-container" data-type="entry"
+                                    data-default-quantity="{{ $total_pm }}">+ New Item</button>
+                            </div>
 
-                                    <!-- EXIT CONTROL SYSTEM & HARDWARE -->
-                                    <div class="col-md-6">
-                                        <div class="exit-access card p-3 flex-fill h-100">
-                                            <label class="fw-bold mb-3">EXIT CONTROL SYSTEM & HARDWARE</label>
-                                            <div id="exit-items-container">
-                                                @php $noExit = 1; @endphp
-                                                @foreach ($exitItems as $item)
-                                                    <div class="row align-items-center g-2 mb-2">
-                                                        <div class="col-auto"><button type="button"
-                                                                class="btn btn-outline-danger btn-sm"
-                                                                onclick="this.closest('.row').remove()"><i
-                                                                    class="bi bi-trash3"></i></button></div>
-                                                        <div class="col-auto"><span
-                                                                class="fw-semibold">{{ $noExit++ }}.</span></div>
-                                                        <div class="col">
-                                                            <input type="text" class="form-control form-control-sm"
-                                                                name="nama_item_exit[]" value="{{ $item }}"
-                                                                required>
-                                                        </div>
-                                                        <div class="col-md-2">
-                                                            {{-- Quantity is fixed to 1 and   --}}
-                                                            <input type="number" class="form-control form-control-sm"
-                                                                name="quantity_exit[]" min="1" value="1"
-                                                                required>
-                                                        </div>
-                                                        <div class="col-md-2">
-                                                            <select class="form-select form-select-sm"
-                                                                name="jenis_permintaan_exit[]">
-                                                                <option value="IR">IR</option>
-                                                                <option value="POR">POR</option>
-                                                            </select>
-                                                        </div>
-                                                    </div>
-                                                @endforeach
+                            <!-- [CORRECTED] Single EXIT section, quantity is now dynamic -->
+                            <div class="exit-access card p-3 flex-fill h-100 mb-3">
+                                <label class="fw-bold mb-3 text-danger">EXIT CONTROL SYSTEM & HARDWARE</label>
+                                <div id="exit-items-container">
+                                    @php $noExit = 1; @endphp
+                                    @foreach ($exitItems as $item)
+                                        <div class="row align-items-center g-2 mb-2">
+                                            <div class="col-auto"><button type="button"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    onclick="this.closest('.row').remove()"><i
+                                                        class="bi bi-trash3"></i></button></div>
+                                            <div class="col-auto"><span class="fw-semibold">{{ $noExit++ }}.</span>
                                             </div>
-                                            <button type="button"
-                                                class="btn btn-primary btn-sm mt-2 align-self-start itembutton"
-                                                data-container="exit-items-container" data-name="nama_item_exit[]"
-                                                data-quantity-name="quantity_exit[]"
-                                                data-jenis-permintaan-name="jenis_permintaan_exit[]">+
-                                                New
-                                                Item</button>
+                                            <div class="col">
+                                                <input type="text" class="form-control form-control-sm"
+                                                    name="nama_item_exit[]" value="{{ $item }}" required>
+                                            </div>
+                                            <div class="col-md-2">
+                                                {{-- Quantity now defaults to total PK --}}
+                                                <input type="number" class="form-control form-control-sm"
+                                                    name="quantity_exit[]" min="1" value="{{ $total_pk }}"
+                                                    required>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <select class="form-select form-select-sm" name="jenis_permintaan_exit[]">
+                                                    <option value="IR">IR</option>
+                                                    <option value="POR">POR</option>
+                                                </select>
+                                            </div>
                                         </div>
-                                    </div>
+                                    @endforeach
                                 </div>
+                                <button type="button" class="btn btn-danger btn-sm mt-2 align-self-start itembutton"
+                                    data-container="exit-items-container" data-type="exit"
+                                    data-default-quantity="{{ $total_pk }}">+ New Item</button>
+                            </div>
 
-                                <!-- ADMINISTRATION & SERVER -->
-                                <div id="admin" class="admin card p-3 flex-fill">
-                                    <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <label class="fw-bold">ADMINISTRATION & SERVER</label>
-                                    </div>
-                                    <div id="admin-items-container">
-                                        @php $noAdmin = 1; @endphp
-                                        @foreach ($adminItems as $item)
-                                            <div class="row align-items-center g-2 mb-2">
-                                                <div class="col-auto"><button type="button"
-                                                        class="btn btn-outline-danger btn-sm"
-                                                        onclick="this.closest('.row').remove()"><i
-                                                            class="bi bi-trash3"></i></button></div>
-                                                <div class="col-auto"><span
-                                                        class="fw-semibold">{{ $noAdmin++ }}.</span></div>
-                                                <div class="col">
-                                                    <input type="text" class="form-control form-control-sm"
-                                                        name="nama_item_admin[]" value="{{ $item }}" required>
-                                                </div>
-                                                <div class="col-md-2">
-                                                    {{-- Quantity is fixed to 1 and   --}}
-                                                    <input type="number" class="form-control form-control-sm"
-                                                        name="quantity_admin[]" min="1" value="1" required>
-                                                </div>
-                                                <div class="col-md-2">
-                                                    <select class="form-select form-select-sm"
-                                                        name="jenis_permintaan_admin[]">
-                                                        <option value="IR">IR</option>
-                                                        <option value="POR">POR</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                    <button type="button" class="btn btn-primary btn-sm mt-2 align-self-start itembutton"
-                                        data-container="admin-items-container" data-name="nama_item_admin[]"
-                                        data-quantity-name="quantity_admin[]"
-                                        data-jenis-permintaan-name="jenis_permintaan_admin[]">+
-                                        New
-                                        Item</button>
+                            <!-- ADMINISTRATION & SERVER (Not repeated) -->
+                            <div id="admin" class="admin card p-3 flex-fill">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <label class="fw-bold">ADMINISTRATION & SERVER</label>
                                 </div>
+                                <div id="admin-items-container">
+                                    @php $noAdmin = 1; @endphp
+                                    @foreach ($adminItems as $item)
+                                        <div class="row align-items-center g-2 mb-2">
+                                            <div class="col-auto"><button type="button"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    onclick="this.closest('.row').remove()"><i
+                                                        class="bi bi-trash3"></i></button></div>
+                                            <div class="col-auto"><span class="fw-semibold">{{ $noAdmin++ }}.</span>
+                                            </div>
+                                            <div class="col">
+                                                <input type="text" class="form-control form-control-sm"
+                                                    name="nama_item_admin[]" value="{{ $item }}" required>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <input type="number" class="form-control form-control-sm"
+                                                    name="quantity_admin[]" min="1" value="1" required>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <select class="form-select form-select-sm"
+                                                    name="jenis_permintaan_admin[]">
+                                                    <option value="IR">IR</option>
+                                                    <option value="POR">POR</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm mt-2 align-self-start itembutton"
+                                    data-container="admin-items-container" data-type="admin" data-default-quantity="1">+
+                                    New Item</button>
                             </div>
                         </div>
                     </div>
                 </div>
                 <br>
-
-                <!-- Bagian Rambu Dihapus -->
 
                 <button type="submit" class="submitbutton btn my-3" style="margin-left: 10px;">Submit</button>
             </form>
@@ -180,9 +153,7 @@
     @endsection
 
     <script>
-        // [MODIFIED] Updated javascript to work with the new simplified form structure
         document.addEventListener('DOMContentLoaded', function() {
-            // Function to re-number rows in a container
             function renumberRows(container) {
                 const rows = container.querySelectorAll('.row.align-items-center');
                 rows.forEach((row, index) => {
@@ -193,23 +164,23 @@
                 });
             }
 
-            // Event delegation for adding new items
             document.querySelectorAll('.itembutton').forEach(button => {
                 button.addEventListener('click', function(e) {
                     e.preventDefault();
                     const containerId = this.dataset.container;
                     const itemsContainer = document.getElementById(containerId);
-                    if (!itemsContainer) {
-                        console.error('Container for items not found:', containerId);
-                        return;
-                    }
+                    const itemType = this.dataset.type; // 'entry', 'exit', or 'admin'
+                    const defaultQuantity = this.dataset.defaultQuantity; // Get default quantity
+
+                    if (!itemsContainer) return;
 
                     const newRow = document.createElement('div');
                     newRow.className = 'row align-items-center g-2 mb-2';
 
-                    const nameAttr = this.dataset.name;
-                    const quantityNameAttr = this.dataset.quantityName;
-                    const jenisPermintaanNameAttr = this.dataset.jenisPermintaanName;
+                    // Simplified name attributes
+                    let nameAttr = `nama_item_${itemType}[]`;
+                    let quantityNameAttr = `quantity_${itemType}[]`;
+                    let jenisPermintaanNameAttr = `jenis_permintaan_${itemType}[]`;
 
                     newRow.innerHTML = `
                         <div class="col-auto">
@@ -224,7 +195,7 @@
                             <input type="text" class="form-control form-control-sm" name="${nameAttr}" value="" required>
                         </div>
                         <div class="col-md-2">
-                            <input type="number" class="form-control form-control-sm" name="${quantityNameAttr}" min="1" value="1"   required>
+                            <input type="number" class="form-control form-control-sm" name="${quantityNameAttr}" min="1" value="${defaultQuantity}" required>
                         </div>
                         <div class="col-md-2">
                              <select class="form-select form-select-sm" name="${jenisPermintaanNameAttr}">
@@ -234,19 +205,17 @@
                         </div>
                     `;
                     itemsContainer.appendChild(newRow);
-                    renumberRows(itemsContainer); // Renumber after adding
+                    renumberRows(itemsContainer);
                 });
             });
 
-            // Event delegation for removing items
             document.body.addEventListener('click', function(e) {
-                // Check if the clicked element is a remove button
                 const removeButton = e.target.closest('.btn-outline-danger');
                 if (removeButton) {
                     const rowToRemove = removeButton.closest('.row');
                     const container = rowToRemove.parentElement;
                     rowToRemove.remove();
-                    renumberRows(container); // Renumber after removing
+                    renumberRows(container);
                 }
             });
         });

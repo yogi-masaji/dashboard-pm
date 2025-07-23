@@ -95,7 +95,11 @@ Route::middleware(['auth'])->group(function () {
         ->name('create.task');
     Route::post('/location/update-task', [TaskController::class, 'updateTask'])
         ->name('update.task');
+    Route::put('/update-item-group', [ItemController::class, 'updateItemGroup'])->name('update.item.group');
 });
 Route::get('/income-payment', [IncomePaymentController::class, 'index'])->name('income.index');
 Route::post('/get-income-payment', [IncomePaymentController::class, 'getIncomePayment'])->name('income.get');
 Route::post('/get-lost-income', [IncomePaymentController::class, 'getLostIncomePayment'])->name('income.lost.get');
+Route::get('/project/{project_code}/add-access', [App\Http\Controllers\ProjectController::class, 'addAccess'])->name('project.addaccess')->middleware('auth');
+Route::post('/project/{project_code}/store-access', [App\Http\Controllers\ProjectController::class, 'storeAccess'])->name('project.storeaccess')->middleware('auth');
+Route::post('/get-rekap-income', [IncomePaymentController::class, 'getRekapIncome'])->name('income.recap.get');

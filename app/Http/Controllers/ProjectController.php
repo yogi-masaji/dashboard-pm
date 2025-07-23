@@ -11,7 +11,6 @@ use App\Models\TaskV2; // Mengganti Task dengan TaskV2
 use App\Models\ItemEntry;
 use App\Models\ItemExit;
 use App\Models\ItemAdmin;
-// use App\Models\ItemRambu; // Dihapus
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Gate;
@@ -24,7 +23,7 @@ class ProjectController extends Controller
     {
         $request->validate([
             'project_name' => 'required|string|max:255',
-            'project_code' => 'required|string|max:255|unique:p_project,project_code', // Pastikan project_code unik
+            'project_code' => 'required|string|max:255|unique:p_project,project_code',
             'perusahaan' => 'nullable|string|max:255',
             'legal' => 'nullable|string|max:255',
             'pic' => 'nullable|string|max:255',
@@ -61,25 +60,41 @@ class ProjectController extends Controller
             'status' => 'New Project',
         ]);
 
-        // [FIXED] Create a default kantong to satisfy foreign key constraints
-        Kantong::create([
-            'project_code' => $project->project_code,
-            'nama_kantong' => 'Default', // Nama kantong default
-        ]);
-
-        // [NEW] Create a default access for the default kantong to ensure all constraints are met
-        AccessKantong::create([
-            'project_code' => $project->project_code,
-            'nama_kantong' => 'Default',
-            'jenis_kendaraan' => 'Car', // Nilai default
-            'entry_access' => 1,         // Nilai default
-            'exit_access' => 1,          // Nilai default
-        ]);
-
-
-        // Redirect directly to add item page
-        return redirect()->route('additem', ['project_code' => $project->project_code]);
+        // [MODIFIED] Redirect to the new access definition step instead of items
+        return redirect()->route('project.addaccess', ['project_code' => $project->project_code]);
     }
+
+    /**
+     * [NEW] Show the form to define entry and exit access quantities.
+     */
+    public function addAccess($project_code)
+    {
+        $project = Project::where('project_code', $project_code)->firstOrFail();
+        return view('addaccess', compact('project'));
+    }
+
+    /**
+     * [NEW] Store the access quantities and redirect to the item creation page.
+     */
+    public function storeAccess(Request $request, $project_code)
+    {
+        $request->validate([
+            'pm_quantity.*' => 'required|integer|min:1',
+            'pk_quantity.*' => 'required|integer|min:1',
+        ]);
+
+        // Calculate total quantities from the form inputs
+        $total_pm = array_sum($request->input('pm_quantity', [1]));
+        $total_pk = array_sum($request->input('pk_quantity', [1]));
+
+        // Redirect to the additem page with quantities as query parameters
+        return redirect()->route('additem', [
+            'project_code' => $project_code,
+            'total_pm' => $total_pm,
+            'total_pk' => $total_pk
+        ]);
+    }
+
 
     public function displayProjects(Request $request)
     {
@@ -179,7 +194,6 @@ class ProjectController extends Controller
         $itemEntries = ItemEntry::whereIn('project_code', $projects->pluck('project_code'))->get();
         $itemExits = ItemExit::whereIn('project_code', $projects->pluck('project_code'))->get();
         $itemAdmins = ItemAdmin::whereIn('project_code', $projects->pluck('project_code'))->get();
-        // $itemRambus = ItemRambu::whereIn('project_code', $projects->pluck('project_code'))->get(); // Dihapus
 
         $ongoingProjects = Project::whereIn('status', ['On-going', 'New Project'])->get();
 
@@ -203,23 +217,20 @@ class ProjectController extends Controller
         foreach ($ongoingProjects as $p) {
             $TasksProject = $tasks->where('project_code', $p->project_code);
             $p->countTasksProject = $TasksProject->count();
-            // [UPDATED] Menyesuaikan status "selesai" dengan yang ada di TaskV2
             $p->countFinishedTasksProject = $TasksProject->whereIn('status', ['Aktif', 'Tidak Pakai'])->count();
             $p->totalprogress = $p->countTasksProject > 0 ? ($p->countFinishedTasksProject / $p->countTasksProject) * 100 : 0;
 
             $p->countitemEntries = $itemEntries->where('project_code', $p->project_code)->count();
             $p->countitemExits = $itemExits->where('project_code', $p->project_code)->count();
             $p->countitemAdmins = $itemAdmins->where('project_code', $p->project_code)->count();
-            // $p->countitemRambus = $itemRambus->where('project_code', $p->project_code)->count(); // Dihapus
 
-            $p->totalItemCount = $p->countitemEntries + $p->countitemExits + $p->countitemAdmins; // Dihapus: + $p->countitemRambus
+            $p->totalItemCount = $p->countitemEntries + $p->countitemExits + $p->countitemAdmins;
 
             $p->countitemEntriesSesuai = $itemEntries->where('project_code', $p->project_code)->where('status', 'Sesuai')->count();
             $p->countitemExitsSesuai = $itemExits->where('project_code', $p->project_code)->where('status', 'Sesuai')->count();
             $p->countitemAdminsSesuai = $itemAdmins->where('project_code', $p->project_code)->where('status', 'Sesuai')->count();
-            // $p->countitemRambusSesuai = $itemRambus->where('project_code', $p->project_code)->where('status', 'Sesuai')->count(); // Dihapus
 
-            $p->totalItemCountSesuai = $p->countitemEntriesSesuai + $p->countitemExitsSesuai + $p->countitemAdminsSesuai; // Dihapus: + $p->countitemRambusSesuai
+            $p->totalItemCountSesuai = $p->countitemEntriesSesuai + $p->countitemExitsSesuai + $p->countitemAdminsSesuai;
 
             $p->totalprogresItem = $p->totalItemCount > 0 ? ($p->totalItemCountSesuai / $p->totalItemCount) * 100 : 0;
         }
@@ -245,7 +256,6 @@ class ProjectController extends Controller
             'itemEntries',
             'itemExits',
             'itemAdmins',
-            // 'itemRambus', // Dihapus
         ));
     }
 
@@ -254,7 +264,6 @@ class ProjectController extends Controller
     public function checkAndUpdateStatus()
     {
         $projects = Project::all();
-        // [UPDATED] Menggunakan TaskV2 untuk mengambil data tugas
         $tasks = TaskV2::whereIn('project_code', $projects->pluck('project_code'))->get();
 
         $data = [];
@@ -262,7 +271,6 @@ class ProjectController extends Controller
         foreach ($projects as $p) {
             $TasksProject = $tasks->where('project_code', $p->project_code);
             $countTasksProject = $TasksProject->count();
-            // [UPDATED] Menyesuaikan status "selesai" dengan yang ada di TaskV2
             $countFinishedTasksProject = $TasksProject->whereIn('status', ['Aktif', 'Tidak Pakai'])->count();
             $totalprogress = $countTasksProject > 0 ? ($countFinishedTasksProject / $countTasksProject) * 100 : 0;
 
@@ -299,7 +307,6 @@ class ProjectController extends Controller
 
     public function destroy($project_code)
     {
-        // Pastikan hanya Admin atau Manajer yang bisa menghapus
         if (!auth()->check() || !in_array(auth()->user()->role, ['Admin', 'Manajer'])) {
             return redirect()->route('projects')->with('error', 'You are not authorized to delete this project.');
         }

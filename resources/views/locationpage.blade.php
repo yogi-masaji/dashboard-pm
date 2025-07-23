@@ -799,154 +799,136 @@
         <div class="modal fade" id="ChecklistModal">
             <div class="modal-dialog modal-xl">
                 <div class="modal-content">
-                    <form method="post">
+                    @php
+                        $percentage = $totalItemCount > 0 ? ($totalItemSesuaiCount / $totalItemCount) * 100 : 0;
+                    @endphp
+
+                    <div class="modal-header float-left" style="width: 100%;">
+                        <div style="width: 100%;">
+                            <h2 class="fw-bold">Item Checklist {{ $totalItemSesuaiCount }} of
+                                {{ $totalItemCount }}</h2>
+
+                            <div class="progress mt-2" style="height: 25px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated bg-success"
+                                    role="progressbar" style="width: {{ $percentage }}%;"
+                                    aria-valuenow="{{ $percentage }}" aria-valuemin="0" aria-valuemax="100">
+                                    <!-- Menampilkan teks persentase yang sudah dibulatkan -->
+                                    {{ round($percentage) }}%
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                    <div class="modal-body">
+                        @php
+                            $no = 1;
+                        @endphp
+                        <table id="myDataTable" class="table table-hover"
+                            style="max-width: 1500px; border-collapse: collapse; border: 1px solid #b3b3b3;">
+                            <thead>
+                                <tr class="table-secondary">
+                                    <th>No</th>
+                                    <th>Item</th>
+                                    <th>Qty</th>
+                                    {{-- Kolom Kategori dihapus --}}
+                                    <th>Bukti</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{-- Loop baru untuk item yang sudah digabungkan --}}
+                                @forelse ($groupedItems as $item)
+                                    <tr class="{{ $item->status == 'Tidak Sesuai' ? 'table-danger' : '' }}">
+                                        <td>{{ $no++ }}</td>
+                                        <td>{{ $item->nama_item }}</td>
+                                        <td>{{ $item->quantity }}</td>
+                                        <td>
+                                            @if ($item->bukti_foto)
+                                                <a href="{{ asset('storage/bukti_foto/' . $item->bukti_foto) }}"
+                                                    class="btn btn-info btn-sm" target="_blank">
+                                                    <i class="bi bi-images me-1"></i> View Image
+                                                </a>
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            {{-- Tombol update baru yang menargetkan modal grup --}}
+                                            <button type="button" class="btn btn-primary btn-sm edit-item-group-btn"
+                                                data-bs-toggle="modal" data-bs-target="#UpdateItemGroupModal"
+                                                data-item-name="{{ $item->nama_item }}"
+                                                data-quantity="{{ $item->quantity }}"
+                                                data-status="{{ $item->status }}"
+                                                data-original-items="{{ $item->original_items }}">
+                                                <i class="bi bi-pencil me-1"></i>Update
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted">No checklist items found.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- [BARU] Modal untuk memperbarui grup item --}}
+        <div class="modal fade" id="UpdateItemGroupModal">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Edit Item Group</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    {{-- Pastikan route 'update.item.group' sudah didefinisikan di web.php --}}
+                    <form method="POST" action="{{ route('update.item.group') }}" enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
-                        @php
-                            $percentage = $totalItemCount > 0 ? ($totalItemSesuaiCount / $totalItemCount) * 100 : 0;
-                        @endphp
-
-                        <div class="modal-header float-left" style="width: 100%;">
-                            <div style="width: 100%;">
-                                <h2 class="fw-bold">Item Checklist {{ $totalItemSesuaiCount }} of
-                                    {{ $totalItemCount }}</h2>
-
-                                <div class="progress mt-2" style="height: 25px;">
-                                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-success"
-                                        role="progressbar" style="width: {{ $percentage }}%;"
-                                        aria-valuenow="{{ $percentage }}" aria-valuemin="0" aria-valuemax="100">
-                                        <!-- Menampilkan teks persentase yang sudah dibulatkan -->
-                                        {{ round($percentage) }}%
-                                    </div>
-                                </div>
-
-                            </div>
-                        </div>
                         <div class="modal-body">
-                            @php
-                                $no = 1;
-                            @endphp
-                            <table id="myDataTable" class="table table-hover"
-                                style="max-width: 1500px; border-collapse: collapse; border: 1px solid #b3b3b3;"">
-                                <thead>
-                                    <tr class=" table-secondary">
-                                        <th>No</th>
-                                        <th>Item</th>
-                                        <th>Qty</th>
-                                        <th>Kategori</th>
-                                        {{-- <th>Kantong</th> --}}
-                                        <th>Bukti</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($kantongs as $kantong)
-                                        @php
-                                            $itemEntry = $itemEntries
-                                                ->where('nama_kantong', $kantong->nama_kantong)
-                                                ->where('project_code', $project_code);
-                                            $itemExit = $itemExits
-                                                ->where('nama_kantong', $kantong->nama_kantong)
-                                                ->where('project_code', $project_code);
-                                            $itemAdmin = $itemAdmins
-                                                ->where('nama_kantong', $kantong->nama_kantong)
-                                                ->where('project_code', $project_code);
-                                        @endphp
-                                        @foreach ($itemEntry as $entry)
-                                            <tr class="{{ $entry->status == 'Tidak Sesuai' ? 'table-danger' : '' }}">
-                                                <td>{{ $no++ }}</td>
-                                                <td>{{ $entry->nama_item }}</td>
-                                                <td>{{ $entry->quantity }}</td>
-                                                <td>Entry</td>
-                                                {{-- <td>{{ $kantong->nama_kantong }}</td> --}}
-                                                <td>
-                                                    @if ($entry->bukti_foto != null)
-                                                        <a href="{{ asset('storage/bukti_foto/' . $entry->bukti_foto) }}"
-                                                            class="btn btn-primary btn-sm" target="_blank"><i
-                                                                class="bi bi-images me-1"></i>
-                                                            View
-                                                            Image</a>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    <button type="button" class="btn btn-primary btn-sm edit-item-btn"
-                                                        data-bs-toggle="modal" data-bs-target="#UpdateItemEntryModal"
-                                                        data-item-name-entry="{{ $entry->nama_item }}"
-                                                        data-quantity-entry="{{ $entry->quantity }}"
-                                                        data-id-entry="{{ $entry->id_entry }}">
-                                                        <i class="bi bi-pencil me-1"></i>Update
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                        @foreach ($itemExit as $exit)
-                                            <tr class="{{ $exit->status == 'Tidak Sesuai' ? 'table-danger' : '' }}">
-                                                <td>{{ $no++ }}</td>
-                                                <td>{{ $exit->nama_item }}</td>
-                                                <td>{{ $exit->quantity }}</td>
-                                                <td>Exit</td>
-                                                {{-- <td>{{ $kantong->nama_kantong }}</td> --}}
-                                                <td>
-                                                    @if ($exit->bukti_foto != null)
-                                                        <a href="{{ asset('storage/bukti_foto/' . $exit->bukti_foto) }}"
-                                                            class="btn btn-primary btn-sm" target="_blank"><i
-                                                                class="bi bi-images me-1"></i>
-                                                            View
-                                                            Image</a>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    <button type="button" class="btn btn-primary btn-sm edit-item-btn"
-                                                        data-bs-toggle="modal" data-bs-target="#UpdateItemExitModal"
-                                                        data-item-name-exit="{{ $exit->nama_item }}"
-                                                        data-quantity-exit="{{ $exit->quantity }}"
-                                                        data-id-exit="{{ $exit->id_exit }}"><i
-                                                            class="bi bi-pencil me-1"></i>
-                                                        Update
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                        @foreach ($itemAdmin as $admin)
-                                            <tr class="{{ $admin->status == 'Tidak Sesuai' ? 'table-danger' : '' }}">
-                                                <td>{{ $no++ }}</td>
-                                                <td>{{ $admin->nama_item }}</td>
-                                                <td>{{ $admin->quantity }}</td>
-                                                <td>Admin</td>
-                                                {{-- <td>{{ $kantong->nama_kantong }}</td> --}}
-                                                <td>
-                                                    @if ($admin->bukti_foto != null)
-                                                        <a href="{{ asset('storage/bukti_foto/' . $admin->bukti_foto) }}"
-                                                            class="btn btn-primary btn-sm" target="_blank"><i
-                                                                class="bi bi-images me-1"></i>
-                                                            View
-                                                            Image</a>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    <button type="button" class="btn btn-primary btn-sm edit-item-btn"
-                                                        data-bs-toggle="modal" data-bs-target="#UpdateItemAdminModal"
-                                                        data-item-name-admin="{{ $admin->nama_item }}"
-                                                        data-quantity-admin="{{ $admin->quantity }}"
-                                                        data-id-admin="{{ $admin->id_admin }}">
-                                                        <i class="bi bi-pencil me-1"></i>Update
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    @endforeach
+                            {{-- Input tersembunyi untuk data JSON item asli --}}
+                            <input type="hidden" id="group_original_items" name="original_items">
 
-                                </tbody>
-                            </table>
+                            <div class="mb-3">
+                                <label for="group_nama_item" class="form-label">Nama Item:</label>
+                                <input type="text" class="form-control" id="group_nama_item" name="nama_item"
+                                    readonly>
+                            </div>
+                            <div class="mb-3">
+                                <label for="group_quantity" class="form-label">Total Quantity:</label>
+                                <input type="number" class="form-control" id="group_quantity" name="quantity" readonly>
+                            </div>
+                            <div class="mb-3">
+                                <label for="group_bukti" class="form-label">Upload Bukti Baru (Opsional):</label>
+                                <input type="file" class="form-control" id="group_bukti" name="bukti_foto">
+                                <small class="form-text text-muted">Jika tidak diisi, bukti foto lama tidak akan
+                                    berubah.</small>
+                            </div>
+                            <div class="mb-3">
+                                <label for="group_status" class="form-label">Status:</label>
+                                <select class="form-select" id="group_status" name="status">
+                                    <option value="Sesuai">Sesuai</option>
+                                    <option value="Tidak Sesuai">Tidak Sesuai</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
                         </div>
                     </form>
                 </div>
             </div>
         </div>
-        <div class="modal fade" id="UpdateItemEntryModal">
+
+        {{-- Modal lama disembunyikan karena tidak lagi digunakan secara langsung dari checklist utama --}}
+        <div class="modal fade" id="UpdateItemEntryModal" style="display: none;" aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
@@ -985,7 +967,7 @@
                 </div>
             </div>
         </div>
-        <div class="modal fade" id="UpdateItemExitModal">
+        <div class="modal fade" id="UpdateItemExitModal" style="display: none;" aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
@@ -1024,7 +1006,7 @@
                 </div>
             </div>
         </div>
-        <div class="modal fade" id="UpdateItemAdminModal">
+        <div class="modal fade" id="UpdateItemAdminModal" style="display: none;" aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
@@ -1063,7 +1045,7 @@
                 </div>
             </div>
         </div>
-        <div class="modal fade" id="UpdateItemRambuModal">
+        <div class="modal fade" id="UpdateItemRambuModal" style="display: none;" aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
@@ -1408,43 +1390,31 @@
 
 
     <script>
-        // This script is for the checklist modals, can be kept as is or integrated.
+        // Script untuk modal checklist yang baru
         document.addEventListener('DOMContentLoaded', function() {
-            const editButtons = document.querySelectorAll('.edit-item-btn');
+            // [BARU] Script untuk modal update grup item
+            const updateItemGroupModal = document.getElementById('UpdateItemGroupModal');
+            if (updateItemGroupModal) {
+                updateItemGroupModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget; // Tombol yang memicu modal
 
-            editButtons.forEach(button => {
-                button.addEventListener('click', function() {
-                    const itemEntry = this.getAttribute('data-item-name-entry');
-                    const itemExit = this.getAttribute('data-item-name-exit');
-                    const itemAdmin = this.getAttribute('data-item-name-admin');
-                    const itemRambu = this.getAttribute('data-item-name-rambu');
+                    // Ekstrak informasi dari atribut data-*
+                    const itemName = button.getAttribute('data-item-name');
+                    const quantity = button.getAttribute('data-quantity');
+                    const status = button.getAttribute('data-status');
+                    const originalItems = button.getAttribute('data-original-items');
 
-                    const quantityEntry = this.getAttribute('data-quantity-entry');
-                    const quantityExit = this.getAttribute('data-quantity-exit');
-                    const quantityAdmin = this.getAttribute('data-quantity-admin');
-                    const quantityRambu = this.getAttribute('data-quantity-rambu');
+                    // Perbarui konten modal
+                    const modal = this;
+                    modal.querySelector('#group_nama_item').value = itemName;
+                    modal.querySelector('#group_quantity').value = quantity;
+                    modal.querySelector('#group_status').value = status;
+                    modal.querySelector('#group_original_items').value = originalItems;
 
-                    const idEntry = this.getAttribute('data-id-entry');
-                    const idExit = this.getAttribute('data-id-exit');
-                    const idAdmin = this.getAttribute('data-id-admin');
-                    const idRambu = this.getAttribute('data-id-rambu');
-
-                    document.getElementById('nama_item_entry').value = itemEntry;
-                    document.getElementById('nama_item_exit').value = itemExit;
-                    document.getElementById('nama_item_admin').value = itemAdmin;
-                    document.getElementById('nama_item_rambu').value = itemRambu;
-
-                    document.getElementById('quantity_entry').value = quantityEntry;
-                    document.getElementById('quantity_exit').value = quantityExit;
-                    document.getElementById('quantity_admin').value = quantityAdmin;
-                    document.getElementById('quantity_rambu').value = quantityRambu;
-
-                    document.getElementById('id_entry').value = idEntry;
-                    document.getElementById('id_exit').value = idExit;
-                    document.getElementById('id_admin').value = idAdmin;
-                    document.getElementById('id_rambu').value = idRambu;
+                    // Kosongkan input file
+                    modal.querySelector('#group_bukti').value = '';
                 });
-            });
+            }
         });
     </script>
 

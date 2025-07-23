@@ -85,11 +85,11 @@
 
                     Projects
                 </a>
-                <a href="/income-payment"
+                {{-- <a href="/income-payment"
                     class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
 
                     Rekap Income
-                </a>
+                </a> --}}
                 <a href="/register"
                     class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
 

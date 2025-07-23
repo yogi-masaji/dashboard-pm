@@ -22,7 +22,17 @@ class IncomePaymentController extends Controller
             'NOBU' => 'NOBU',
         ];
 
-        return view('income-payment', ['paymentMethods' => $paymentMethods]);
+        $vehicleTypes = [
+            'ALL' => 'ALL',
+            'CAR' => 'CAR',
+            'MOTORCYCLE' => 'MOTORCYCLE',
+            'BOX' => 'BOX',
+        ];
+
+        return view('income-payment', [
+            'paymentMethods' => $paymentMethods,
+            'vehicleTypes' => $vehicleTypes
+        ]);
     }
 
     public function getIncomePayment(Request $request)
@@ -71,6 +81,39 @@ class IncomePaymentController extends Controller
         if ($response->successful()) {
             return $response->json();
         }
+        return response()->json(['error' => 'Failed to fetch data from the API.'], $response->status());
+    }
+
+    public function getRekapIncome(Request $request)
+    {
+        // Validasi request yang masuk
+        $validated = $request->validate([
+            'tgl_awal' => 'required|date',
+            'tgl_akhir' => 'required|date|after_or_equal:tgl_awal',
+            'vehicle_type' => 'required|string|in:ALL,CAR,MOTORCYCLE,BOX', // Validasi vehicle_type
+        ]);
+
+        $startDate = $validated['tgl_awal'];
+        $endDate = $validated['tgl_akhir'];
+        $vehicleType = $validated['vehicle_type'];
+
+        // URL API untuk rekap income
+        $apiUrl = "http://110.0.100.70:8080/v1/api/centralpark/recap-income";
+
+        // Menggunakan HTTP Client Laravel untuk membuat request
+        $response = Http::retry(3, 100)->get($apiUrl, [
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'vehicle_type' => $vehicleType,
+        ]);
+
+        // Cek jika request berhasil
+        if ($response->successful()) {
+            // Kembalikan response JSON dari API
+            return $response->json();
+        }
+
+        // Jika request gagal, kembalikan response error
         return response()->json(['error' => 'Failed to fetch data from the API.'], $response->status());
     }
 }

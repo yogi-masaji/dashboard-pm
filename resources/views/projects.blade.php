@@ -105,7 +105,7 @@
                                             <div class="dropdown mb-1">
                                                 <button class="btn btn-sm btn-secondary dropdown-toggle" type="button"
                                                     data-bs-toggle="dropdown" aria-expanded="false">
-                                                    <i class="bi bi-download"></i> Download
+                                                    <i class="bi bi-download"></i> Download IR/POR
                                                 </button>
                                                 <ul class="dropdown-menu">
                                                     <li>
