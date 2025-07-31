@@ -75,26 +75,30 @@
 
                     Dashboard
                 </a>
-                <a href="/add-project"
-                    class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
+                @if (in_array(auth()->user()->role, ['Admin', 'Manajer']))
+                    <a href="/add-project"
+                        class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
 
-                    Add New Project
-                </a>
+                        Add New Project
+                    </a>
+                @endif
                 <a href="/projects"
                     class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
-
                     Projects
                 </a>
+
                 {{-- <a href="/income-payment"
                     class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
 
                     Rekap Income
                 </a> --}}
-                <a href="/register"
-                    class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
+                @if (auth()->user()->role === 'Manajer')
+                    <a href="/register"
+                        class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
+                        Register User
+                    </a>
+                @endif
 
-                    Register User
-                </a>
             </nav>
 
             <div class="p-4 border-t border-gray-700">

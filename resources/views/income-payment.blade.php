@@ -102,8 +102,8 @@
                                     <select id="income_type" name="income_type" class="form-control">
                                         <option value="" disabled selected>-- Choose Report --</option>
                                         <option value="rekap_income">Rekap Income</option>
-                                        <option value="igh">IGH</option>
-                                        <option value="income">Income</option>
+                                        {{-- <option value="igh">IGH</option>
+                                        <option value="income">Income</option> --}}
                                         <option value="income_payment">Income Payment</option>
                                         <option value="income_lost_ticket">Income Lost Ticket</option>
                                     </select>
@@ -115,7 +115,7 @@
                                 <div class="col-md-3 form-group" id="vehicle_type_div" style="display: none;">
                                     <label>Select Vehicle</label>
                                     <select id="vehicle_type" name="vehicle_type" class="form-control">
-                                        <option value="ALL">ALL</option>
+
                                         @foreach ($vehicleTypes as $key => $value)
                                             <option value="{{ $key }}">{{ $value }}</option>
                                         @endforeach
@@ -427,7 +427,6 @@
                             switch (currentReportType) {
                                 case 'rekap_income':
                                     displayRekapIncome(response);
-                                    console.log('rekap_income response:', response);
                                     break;
                                 case 'income_payment':
                                     displayIncomePayment(response);
@@ -460,9 +459,6 @@
                     return Number(num || 0).toLocaleString('id-ID');
                 }
 
-                /**
-                 * START: FUNGSI BARU UNTUK MENAMPILKAN DATA REKAP INCOME (DIPERBARUI)
-                 */
                 function createVehicleTable(title, summary, details) {
                     // Static headers definition based on user image
                     const headerMapping = [{
@@ -547,7 +543,6 @@
                             headerMapping.forEach(h => {
                                 // Use detailKey if it exists (for 'ON'), otherwise use the standard key
                                 const detailKey = h.detailKey || h.key;
-                                // For the new column, since it doesn't exist in the API, it will default to 0
                                 row += `<td>${formatNumber(item[detailKey] || 0)}</td>`;
                             });
                             row += `<td style="font-weight:bold;">${formatNumber(item.Total || 0)}</td>`;
@@ -565,9 +560,7 @@
                     // Build Footer
                     let footer = '<tfoot style="font-weight: bold;"><tr><td colspan="2">Total</td>';
                     headerMapping.forEach(h => {
-                        // In summaryTotal, the key is "Total" + key (e.g., "TotalFlazz")
                         const summaryKey = 'Total' + h.key;
-                        // For the new column, it will default to 0
                         footer += `<td>${formatNumber(summary[summaryKey] || 0)}</td>`;
                     });
                     footer += `<td>${formatNumber(summary.Total || 0)}</td>`;
@@ -578,12 +571,6 @@
                     return tableHtml;
                 }
 
-                /**
-                 * Creates a summary-only HTML table with static headers, used for the grand total in "ALL" view.
-                 * @param {string} title - The title for the table.
-                 * @param {object} summary - The summaryTotal object from the API.
-                 * @returns {string} - The complete HTML string for the table.
-                 */
                 function createSummaryTable(title, summary) {
                     const headerMapping = [{
                             display: 'Income Casual Bersih',
@@ -669,14 +656,9 @@
                     return tableHtml;
                 }
 
-                /**
-                 * Main function to display income recap data.
-                 * It handles both "ALL" and specific vehicle selections.
-                 * @param {object} response - The full API response object.
-                 */
                 function displayRekapIncome(response) {
                     const resultWrapper = $('#table_rekap_income_wrapper');
-                    resultWrapper.empty().show(); // Clear previous results and show the wrapper
+                    resultWrapper.empty().show();
 
                     if (!response || !response.data || !Array.isArray(response.data) || response.data.length === 0) {
                         resultWrapper.append(
@@ -687,7 +669,6 @@
                     const dataObject = response.data[0];
                     const selectedVehicle = $('#vehicle_type').val();
 
-                    // Determine which vehicle types to process based on selection
                     const vehicleTypesToProcess = selectedVehicle === 'ALL' ?
                         Object.keys(dataObject) : [selectedVehicle];
 
@@ -696,48 +677,33 @@
 
                         if (!vehicleData || !Array.isArray(vehicleData) || vehicleData.length === 0) {
                             console.warn(`No data or empty data array for vehicle type: ${vehicleType}`);
-                            return; // Skip to the next vehicle type
+                            return;
                         }
 
-                        // Find the summary and detail parts within the vehicle's data array
                         const summaryObject = vehicleData.find(item => item.summaryTotal);
                         const detailObject = vehicleData.find(item => item.detailTransaction);
-
-                        // Special handling for the "TOTAL" category in "ALL" view, as it only has a summary
-                        if (vehicleType === 'TOTAL') {
-                            if (summaryObject && summaryObject.summaryTotal) {
-                                const summaryTableHtml = createSummaryTable('TOTAL', summaryObject
-                                    .summaryTotal);
-                                resultWrapper.append(summaryTableHtml);
-                            }
-                            return; // End this iteration
-                        }
 
                         if (!summaryObject || !summaryObject.summaryTotal) {
                             console.warn(`Summary data missing for ${vehicleType}`);
                             resultWrapper.append(
                                 `<p class="text-center">Data summary tidak ditemukan untuk ${vehicleType}.</p>`
                             );
-                            return; // Skip
+                            return;
                         }
 
-                        // It's possible to have a summary but no transactions, so details can be empty
-                        const details = detailObject ? detailObject.detailTransaction : [];
-                        const summary = summaryObject.summaryTotal;
-
-                        // Create and append the table for the current vehicle type
-                        const tableHtml = createVehicleTable(vehicleType, summary, details);
-                        resultWrapper.append(tableHtml);
+                        // Use createSummaryTable for TOTAL, and createVehicleTable for others
+                        if (vehicleType === 'TOTAL') {
+                            const summary = summaryObject.summaryTotal;
+                            const tableHtml = createSummaryTable('TOTAL', summary);
+                            resultWrapper.append(tableHtml);
+                        } else {
+                            const details = detailObject ? detailObject.detailTransaction : [];
+                            const summary = summaryObject.summaryTotal;
+                            const tableHtml = createVehicleTable(vehicleType, summary, details);
+                            resultWrapper.append(tableHtml);
+                        }
                     });
                 }
-                // =================================================================
-                // END: FUNGSI BARU UNTUK MENAMPILKAN REKAP INCOME (FIXED)
-                // =================================================================
-
-                /**
-                 * END: FUNGSI BARU UNTUK MENAMPILKAN DATA REKAP INCOME
-                 */
-
 
                 function displayIncomePayment(response) {
                     $('#table_income_payment_wrapper').show();
@@ -1002,67 +968,113 @@
                             /\s/g, '_');
                         const fileName = `Rekap_Income_${vehicle_type_text}_${startDate}_to_${endDate}.xlsx`;
 
-                        const vehicleTypesToExport = selectedVehicle === 'ALL' ? Object.keys(dataObject) : [
-                            selectedVehicle
+                        const headerMapping = [{
+                                display: 'Income Casual Bersih',
+                                key: 'IncomeCasualBersih'
+                            },
+                            {
+                                display: 'Lost Ticket',
+                                key: 'LostTicket'
+                            },
+                            {
+                                display: 'Flazz BCA',
+                                key: 'Flazz'
+                            },
+                            {
+                                display: 'E Money',
+                                key: 'Emoney'
+                            },
+                            {
+                                display: 'Go Gpay',
+                                key: 'Gopay'
+                            },
+                            {
+                                display: 'Tap Cash',
+                                key: 'Tapcash'
+                            },
+                            {
+                                display: 'Brizzi',
+                                key: 'Brizzi'
+                            },
+                            {
+                                display: 'Shopee Pay',
+                                key: 'Shopee'
+                            },
+                            {
+                                display: 'Dana',
+                                key: 'Dana'
+                            },
+                            {
+                                display: 'Ovo',
+                                key: 'Ovo'
+                            },
+                            {
+                                display: 'Qris',
+                                key: 'Qris'
+                            },
+                            {
+                                display: 'Link Aja',
+                                key: 'Linkaja'
+                            },
+                            {
+                                display: 'ON',
+                                key: 'Overnight',
+                                detailKey: 'On'
+                            },
+                            {
+                                display: 'Manual',
+                                key: 'Manual'
+                            }
                         ];
 
-                        vehicleTypesToExport.forEach(vehicleType => {
-                            const vehicleData = dataObject[vehicleType];
-                            if (!vehicleData || vehicleData.length === 0) return;
-
-                            const summaryObject = vehicleData.find(item => item.summaryTotal);
-                            if (!summaryObject) return;
+                        const createSheetFromData = (data, title) => {
+                            const summaryObject = data.find(item => item.summaryTotal);
+                            const detailObject = data.find(item => item.detailTransaction);
+                            if (!summaryObject || !summaryObject.summaryTotal) return null;
 
                             const summary = summaryObject.summaryTotal;
-                            const detailObject = vehicleData.find(item => item.detailTransaction);
                             const details = detailObject ? detailObject.detailTransaction : [];
 
-                            const paymentKeys = Object.keys(summary)
-                                .filter(key => key.startsWith('Total') && !['Total', 'TotalCash',
-                                    'TotalLinkaja', 'TotalOvernight', 'TotalManual'
-                                ].includes(key))
-                                .map(key => key.replace('Total', ''));
-
                             let exportData = [];
-                            exportData.push([`Rekap Income ${vehicleType.replace(/_/g, ' ')}`]);
+                            exportData.push([`Rekap Income ${title.replace(/_/g, ' ')}`]);
                             exportData.push([reportPeriod]);
-                            exportData.push([]); // Empty row
+                            exportData.push([]);
 
-                            const headerRow = ['Tanggal', 'Hari', ...paymentKeys, 'Total'];
+                            const headerRow = ['Tanggal', 'Hari', ...headerMapping.map(h => h.display),
+                                'Total'
+                            ];
                             const bodyData = details.map(item => {
                                 const row = [
                                     item.Tanggal ? new Date(item.Tanggal) : null,
                                     item.Hari || null
                                 ];
-                                paymentKeys.forEach(p => row.push(Number(item[p] || 0)));
+                                headerMapping.forEach(h => {
+                                    const detailKey = h.detailKey || h.key;
+                                    row.push(Number(item[detailKey] || 0));
+                                });
                                 row.push(Number(item.Total || 0));
                                 return row;
                             });
-
                             const footerRow = ['Total', null];
-                            paymentKeys.forEach(p => footerRow.push(Number(summary['Total' + p] || 0)));
+                            headerMapping.forEach(h => {
+                                footerRow.push(Number(summary['Total' + h.key] || 0));
+                            });
                             footerRow.push(Number(summary.Total || 0));
 
                             exportData = exportData.concat([headerRow], bodyData, [footerRow]);
-
-                            // For TOTAL sheet, only show summary
-                            if (vehicleType === 'TOTAL') {
-                                exportData = [
-                                    [`Rekap Income ${vehicleType.replace(/_/g, ' ')}`],
-                                    [reportPeriod],
-                                    [],
-                                    [
-                                        ['', ...paymentKeys, 'Total']
-                                    ],
-                                    [
-                                        ['Total', ...footerRow.slice(2)]
-                                    ]
-                                ];
-                            }
-
                             const ws = XLSX.utils.aoa_to_sheet(exportData);
 
-                            // Basic styling and formatting
+                            const colWidths = [{
+                                wch: 15
+                            }, {
+                                wch: 15
+                            }, ...headerMapping.map(() => ({
+                                wch: 20
+                            })), {
+                                wch: 22
+                            }];
+                            ws['!cols'] = colWidths;
+
                             const range = XLSX.utils.decode_range(ws['!ref']);
                             for (let R = range.s.r; R <= range.e.r; ++R) {
                                 for (let C = range.s.c; C <= range.e.c; ++C) {
@@ -1070,26 +1082,147 @@
                                         c: C,
                                         r: R
                                     });
-                                    if (!ws[cell_ref]) continue;
-                                    if (typeof ws[cell_ref].v === 'number') {
-                                        ws[cell_ref].t = 'n';
-                                        ws[cell_ref].s = {
+                                    const cell = ws[cell_ref];
+                                    if (!cell) continue;
+                                    if (typeof cell.v === 'number') {
+                                        cell.t = 'n';
+                                        cell.s = {
                                             numFmt: '#,##0'
                                         };
                                     }
-                                    if (ws[cell_ref].v instanceof Date) {
-                                        ws[cell_ref].t = 'd';
-                                        ws[cell_ref].s = {
-                                            numFmt: 'dd/mm/yyyy'
+                                    if (cell.v instanceof Date) {
+                                        cell.t = 'd';
+                                        cell.s = {
+                                            numFmt: 'dd-mmm-yyyy'
                                         };
                                     }
                                 }
                             }
+                            return ws;
+                        };
 
-                            const sheetName = vehicleType.substring(0,
-                            31); // Sheet names have a 31-char limit
-                            XLSX.utils.book_append_sheet(wb, ws, sheetName);
-                        });
+                        if (selectedVehicle === 'ALL') {
+                            // Create individual sheets for CAR, MOTORCYCLE, TRUCK_BOX
+                            ['CAR', 'MOTORCYCLE', 'TRUCK_BOX'].forEach(vehicleType => {
+                                const vehicleData = dataObject[vehicleType];
+                                if (vehicleData) {
+                                    const ws = createSheetFromData(vehicleData, vehicleType);
+                                    if (ws) XLSX.utils.book_append_sheet(wb, ws, vehicleType);
+                                }
+                            });
+
+                            // Create the master "TOTAL" sheet with all tables
+                            let totalSheetData = [];
+                            totalSheetData.push([`Rekap Income Gabungan`]);
+                            totalSheetData.push([reportPeriod]);
+                            totalSheetData.push([]);
+
+                            ['CAR', 'MOTORCYCLE', 'TRUCK_BOX'].forEach(vehicleType => {
+                                const vehicleData = dataObject[vehicleType];
+                                if (!vehicleData) return;
+
+                                const summaryObject = vehicleData.find(item => item.summaryTotal);
+                                const detailObject = vehicleData.find(item => item.detailTransaction);
+                                const summary = summaryObject ? summaryObject.summaryTotal : {};
+                                const details = detailObject ? detailObject.detailTransaction : [];
+
+                                totalSheetData.push([`Rekap Income ${vehicleType.replace(/_/g, ' ')}`]);
+                                const headerRow = ['Tanggal', 'Hari', ...headerMapping.map(h => h
+                                    .display), 'Total'];
+                                totalSheetData.push(headerRow);
+
+                                details.forEach(item => {
+                                    const row = [item.Tanggal ? new Date(item.Tanggal) : null,
+                                        item.Hari || null
+                                    ];
+                                    headerMapping.forEach(h => {
+                                        row.push(Number(item[h.detailKey || h.key] ||
+                                            0));
+                                    });
+                                    row.push(Number(item.Total || 0));
+                                    totalSheetData.push(row);
+                                });
+
+                                const footerRow = ['Total', null];
+                                headerMapping.forEach(h => {
+                                    footerRow.push(Number(summary['Total' + h.key] || 0));
+                                });
+                                footerRow.push(Number(summary.Total || 0));
+                                totalSheetData.push(footerRow);
+                                totalSheetData.push([]);
+                                totalSheetData.push([]);
+                            });
+
+                            // Final Grand Total Summary
+                            const grandTotalData = dataObject['TOTAL'];
+                            if (grandTotalData) {
+                                const summaryObject = grandTotalData.find(item => item.summaryTotal);
+                                if (summaryObject && summaryObject.summaryTotal) {
+                                    const summary = summaryObject.summaryTotal;
+                                    totalSheetData.push([`Rekap Income TOTAL`]);
+
+                                    // Header without Tanggal and Hari
+                                    const summaryHeaderRow = ['', ...headerMapping.map(h => h.display),
+                                        'Total'
+                                    ];
+
+                                    // Data row starting with "Total"
+                                    const summaryDataRow = ['Total'];
+                                    headerMapping.forEach(h => {
+                                        summaryDataRow.push(Number(summary['Total' + h.key] || 0));
+                                    });
+                                    summaryDataRow.push(Number(summary.Total || 0));
+
+                                    totalSheetData.push(summaryHeaderRow);
+                                    totalSheetData.push(summaryDataRow);
+                                }
+                            }
+
+                            const totalWS = XLSX.utils.aoa_to_sheet(totalSheetData);
+                            const colWidths = [{
+                                wch: 15
+                            }, {
+                                wch: 15
+                            }, ...headerMapping.map(() => ({
+                                wch: 20
+                            })), {
+                                wch: 22
+                            }];
+                            totalWS['!cols'] = colWidths;
+
+                            const range = XLSX.utils.decode_range(totalWS['!ref']);
+                            for (let R = range.s.r; R <= range.e.r; ++R) {
+                                for (let C = range.s.c; C <= range.e.c; ++C) {
+                                    const cell_ref = XLSX.utils.encode_cell({
+                                        c: C,
+                                        r: R
+                                    });
+                                    const cell = totalWS[cell_ref];
+                                    if (!cell || !cell.v) continue;
+                                    if (typeof cell.v === 'number') {
+                                        cell.t = 'n';
+                                        cell.s = {
+                                            numFmt: '#,##0'
+                                        };
+                                    }
+                                    if (cell.v instanceof Date) {
+                                        cell.t = 'd';
+                                        cell.s = {
+                                            numFmt: 'dd-mmm-yyyy'
+                                        };
+                                    }
+                                }
+                            }
+                            XLSX.utils.book_append_sheet(wb, totalWS, 'TOTAL');
+
+                        } else {
+                            // Case for single vehicle selection
+                            const vehicleData = dataObject[selectedVehicle];
+                            if (vehicleData) {
+                                const ws = createSheetFromData(vehicleData, selectedVehicle);
+                                if (ws) XLSX.utils.book_append_sheet(wb, ws, selectedVehicle.substring(0, 31));
+                            }
+                        }
 
                         XLSX.writeFile(wb, fileName);
 
@@ -1171,116 +1304,105 @@
                         const ws = XLSX.utils.aoa_to_sheet(exportData);
 
                         const merges = [{
-                                s: {
-                                    r: 0,
-                                    c: 0
-                                },
-                                e: {
-                                    r: 0,
-                                    c: 11
-                                }
+                            s: {
+                                r: 0,
+                                c: 0
                             },
-                            {
-                                s: {
-                                    r: 1,
-                                    c: 0
-                                },
-                                e: {
-                                    r: 1,
-                                    c: 11
-                                }
-                            },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 0
-                                },
-                                e: {
-                                    r: 4,
-                                    c: 0
-                                }
-                            },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 1
-                                },
-                                e: {
-                                    r: 4,
-                                    c: 1
-                                }
-                            },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 2
-                                },
-                                e: {
-                                    r: 3,
-                                    c: 3
-                                }
-                            },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 4
-                                },
-                                e: {
-                                    r: 3,
-                                    c: 5
-                                }
-                            },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 6
-                                },
-                                e: {
-                                    r: 3,
-                                    c: 7
-                                }
-                            },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 8
-                                },
-                                e: {
-                                    r: 3,
-                                    c: 9
-                                }
-                            },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 10
-                                },
-                                e: {
-                                    r: 4,
-                                    c: 10
-                                }
-                            },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 11
-                                },
-                                e: {
-                                    r: 4,
-                                    c: 11
-                                }
-                            },
-                            {
-                                s: {
-                                    r: 5 + bodyData.length,
-                                    c: 0
-                                },
-                                e: {
-                                    r: 5 + bodyData.length,
-                                    c: 1
-                                }
+                            e: {
+                                r: 0,
+                                c: 11
                             }
-                        ];
+                        }, {
+                            s: {
+                                r: 1,
+                                c: 0
+                            },
+                            e: {
+                                r: 1,
+                                c: 11
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 0
+                            },
+                            e: {
+                                r: 4,
+                                c: 0
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 1
+                            },
+                            e: {
+                                r: 4,
+                                c: 1
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 2
+                            },
+                            e: {
+                                r: 3,
+                                c: 3
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 4
+                            },
+                            e: {
+                                r: 3,
+                                c: 5
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 6
+                            },
+                            e: {
+                                r: 3,
+                                c: 7
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 8
+                            },
+                            e: {
+                                r: 3,
+                                c: 9
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 10
+                            },
+                            e: {
+                                r: 4,
+                                c: 10
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 11
+                            },
+                            e: {
+                                r: 4,
+                                c: 11
+                            }
+                        }, {
+                            s: {
+                                r: 5 + bodyData.length,
+                                c: 0
+                            },
+                            e: {
+                                r: 5 + bodyData.length,
+                                c: 1
+                            }
+                        }];
                         if (summaryLastMonthObject) {
                             merges.push({
                                 s: {
@@ -1486,96 +1608,87 @@
                         const ws = XLSX.utils.aoa_to_sheet(exportData);
 
                         const merges = [{
-                                s: {
-                                    r: 0,
-                                    c: 0
-                                },
-                                e: {
-                                    r: 0,
-                                    c: colCount - 1
-                                }
+                            s: {
+                                r: 0,
+                                c: 0
                             },
-                            {
-                                s: {
-                                    r: 1,
-                                    c: 0
-                                },
-                                e: {
-                                    r: 1,
-                                    c: colCount - 1
-                                }
+                            e: {
+                                r: 0,
+                                c: colCount - 1
+                            }
+                        }, {
+                            s: {
+                                r: 1,
+                                c: 0
                             },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 0
-                                },
-                                e: {
-                                    r: 5,
-                                    c: 0
-                                }
+                            e: {
+                                r: 1,
+                                c: colCount - 1
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 0
                             },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 1
-                                },
-                                e: {
-                                    r: 5,
-                                    c: 1
-                                }
+                            e: {
+                                r: 5,
+                                c: 0
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 1
                             },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 2
-                                },
-                                e: {
-                                    r: 3,
-                                    c: 11
-                                }
+                            e: {
+                                r: 5,
+                                c: 1
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 2
                             },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 12
-                                },
-                                e: {
-                                    r: 3,
-                                    c: 21
-                                }
+                            e: {
+                                r: 3,
+                                c: 11
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 12
                             },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 22
-                                },
-                                e: {
-                                    r: 3,
-                                    c: 31
-                                }
+                            e: {
+                                r: 3,
+                                c: 21
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 22
                             },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 32
-                                },
-                                e: {
-                                    r: 3,
-                                    c: 41
-                                }
+                            e: {
+                                r: 3,
+                                c: 31
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 32
                             },
-                            {
-                                s: {
-                                    r: 3,
-                                    c: 42
-                                },
-                                e: {
-                                    r: 4,
-                                    c: 43
-                                }
+                            e: {
+                                r: 3,
+                                c: 41
+                            }
+                        }, {
+                            s: {
+                                r: 3,
+                                c: 42
                             },
-                        ];
+                            e: {
+                                r: 4,
+                                c: 43
+                            }
+                        }, ];
                         for (let i = 2; i < 42; i += 2) {
                             merges.push({
                                 s: {
