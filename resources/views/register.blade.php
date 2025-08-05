@@ -97,16 +97,23 @@
                                 <th>Email</th>
                                 <th>Role</th>
                                 <th>Divisi</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($users as $index => $user)
-                                <tr>
+                                <tr data-id="{{ $user->id }}">
                                     <td>{{ $index + 1 }}</td>
                                     <td>{{ $user->name }}</td>
                                     <td>{{ $user->email }}</td>
                                     <td>{{ $user->role }}</td>
                                     <td>{{ $user->division }}</td>
+                                    <td>
+                                        <button data-id="{{ $user->id }}"
+                                            class="openEditModalBtn text-sm bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded-md">
+                                            Edit Password
+                                        </button>
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -115,6 +122,7 @@
             </div>
         </div>
 
+        <!-- Registration Modal -->
         <div id="registrationModal"
             class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4 hidden">
             <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full m-4">
@@ -182,6 +190,48 @@
             </div>
         </div>
 
+        <!-- Edit Password Modal -->
+        <div id="editPasswordModal"
+            class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full m-4">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold text-gray-800">Change Password</h3>
+                    <button id="closeEditModalBtn" class="text-gray-400 hover:text-gray-600">&times;</button>
+                </div>
+
+                <form id="editPasswordForm" class="space-y-6">
+                    <input type="hidden" id="edit_user_id" name="user_id">
+                    <div id="edit-validation-errors"
+                        class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative"
+                        role="alert">
+                        <strong class="font-bold">Oops!</strong>
+                        <ul class="mt-2 list-disc list-inside"></ul>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label for="edit_password" class="sr-only">New Password</label>
+                            <input id="edit_password" name="password" type="password" required
+                                class="appearance-none rounded-md relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                placeholder="New Password">
+                        </div>
+                        <div>
+                            <label for="edit_password_confirmation" class="sr-only">Confirm New Password</label>
+                            <input id="edit_password_confirmation" name="password_confirmation" type="password" required
+                                class="appearance-none rounded-md relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                placeholder="Confirm New Password">
+                        </div>
+                    </div>
+                    <div>
+                        <button type="submit" id="updatePasswordBtn"
+                            class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                            Update Password
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
 
         <script src="https://code.jquery.com/jquery-3.7.0.js"></script>
         <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
@@ -192,7 +242,13 @@
             $(document).ready(function() {
 
                 const table = $('#usersTable').DataTable({
-                    responsive: true
+                    responsive: true,
+                    // Add column definitions to make the last column not orderable/searchable
+                    "columnDefs": [{
+                        "targets": 5, // The 'Actions' column
+                        "orderable": false,
+                        "searchable": false
+                    }]
                 });
 
                 $.ajaxSetup({
@@ -201,32 +257,29 @@
                     }
                 });
 
-
-                const modal = $('#registrationModal');
+                // --- Registration Modal Logic ---
+                const regModal = $('#registrationModal');
                 const openModalBtn = $('#openModalBtn');
                 const closeModalBtn = $('#closeModalBtn');
                 const registrationForm = $('#registrationForm');
                 const validationErrors = $('#validation-errors');
 
                 openModalBtn.on('click', function() {
-
                     registrationForm[0].reset();
                     validationErrors.addClass('hidden').find('ul').empty();
-                    modal.removeClass('hidden');
+                    regModal.removeClass('hidden');
                 });
 
-                const closeModal = () => modal.addClass('hidden');
-                closeModalBtn.on('click', closeModal);
-                modal.on('click', function(e) {
-                    if (e.target === this) {
-                        closeModal();
+                const closeRegModal = () => regModal.addClass('hidden');
+                closeModalBtn.on('click', closeRegModal);
+                regModal.on('click', function(e) {
+                    if ($(e.target).is(regModal)) {
+                        closeRegModal();
                     }
                 });
 
-
                 registrationForm.on('submit', function(e) {
                     e.preventDefault();
-
                     const submitBtn = $('#submitBtn');
                     submitBtn.prop('disabled', true).text('Processing...');
                     validationErrors.addClass('hidden').find('ul').empty();
@@ -236,14 +289,16 @@
                         method: 'POST',
                         data: $(this).serialize(),
                         success: function(response) {
-                            closeModal();
-                            table.row.add([
+                            closeRegModal();
+                            const newRow = table.row.add([
                                 table.rows().count() + 1,
                                 response.user.name,
                                 response.user.email,
                                 response.user.role,
-                                response.user.division
-                            ]).draw(false);
+                                response.user.division,
+                                `<button data-id="${response.user.id}" class="openEditModalBtn text-sm bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded-md">Edit</button>`
+                            ]).draw(false).node();
+                            $(newRow).attr('data-id', response.user.id);
 
 
                             Swal.fire({
@@ -255,17 +310,14 @@
                             });
                         },
                         error: function(xhr) {
-
                             if (xhr.status === 422) {
                                 const errors = xhr.responseJSON.errors;
                                 const errorList = validationErrors.find('ul');
-
                                 $.each(errors, function(key, value) {
                                     errorList.append('<li>' + value[0] + '</li>');
                                 });
                                 validationErrors.removeClass('hidden');
                             } else {
-
                                 Swal.fire({
                                     icon: 'error',
                                     title: 'An error occurred!',
@@ -274,15 +326,80 @@
                             }
                         },
                         complete: function() {
-
                             submitBtn.prop('disabled', false).text('Submit Registration');
+                        }
+                    });
+                });
+
+                // --- Edit Password Modal Logic ---
+                const editModal = $('#editPasswordModal');
+                const closeEditModalBtn = $('#closeEditModalBtn');
+                const editPasswordForm = $('#editPasswordForm');
+                const editValidationErrors = $('#edit-validation-errors');
+
+                // Use event delegation for dynamically added buttons
+                $('#usersTable tbody').on('click', '.openEditModalBtn', function() {
+                    const userId = $(this).data('id');
+                    editPasswordForm[0].reset();
+                    editValidationErrors.addClass('hidden').find('ul').empty();
+                    $('#edit_user_id').val(userId);
+                    editModal.removeClass('hidden');
+                });
+
+                const closeEditModal = () => editModal.addClass('hidden');
+                closeEditModalBtn.on('click', closeEditModal);
+                editModal.on('click', function(e) {
+                    if ($(e.target).is(editModal)) {
+                        closeEditModal();
+                    }
+                });
+
+                editPasswordForm.on('submit', function(e) {
+                    e.preventDefault();
+                    const userId = $('#edit_user_id').val();
+                    const updateBtn = $('#updatePasswordBtn');
+                    updateBtn.prop('disabled', true).text('Updating...');
+                    editValidationErrors.addClass('hidden').find('ul').empty();
+
+                    $.ajax({
+                        url: `/users/${userId}/update-password`, // Make sure the route matches this
+                        method: 'POST', // or PATCH/PUT
+                        data: $(this).serialize(),
+                        success: function(response) {
+                            closeEditModal();
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Success!',
+                                text: response.success,
+                                timer: 2000,
+                                showConfirmButton: false
+                            });
+                        },
+                        error: function(xhr) {
+                            if (xhr.status === 422) {
+                                const errors = xhr.responseJSON.errors;
+                                const errorList = editValidationErrors.find('ul');
+                                $.each(errors, function(key, value) {
+                                    errorList.append('<li>' + value[0] + '</li>');
+                                });
+                                editValidationErrors.removeClass('hidden');
+                            } else {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'An error occurred!',
+                                    text: 'Please try again later.',
+                                });
+                            }
+                        },
+                        complete: function() {
+                            updateBtn.prop('disabled', false).text('Update Password');
                         }
                     });
                 });
 
 
                 @if (session('errors'))
-                    modal.removeClass('hidden');
+                    regModal.removeClass('hidden');
                     const errorList = validationErrors.find('ul');
                     @foreach ($errors->all() as $error)
                         errorList.append('<li>{{ $error }}</li>');

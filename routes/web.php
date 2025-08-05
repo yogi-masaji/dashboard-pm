@@ -26,7 +26,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/home', [ProjectController::class, 'Index'])->name('home');
     Route::get('/logout', [UserController::class, 'logout'])->name('logout');
-
+    Route::post('/users/{user}/update-password', [UserController::class, 'updatePassword'])->name('users.updatePassword');
     Route::controller(TaskV2Controller::class)->group(function () {
         Route::get('/project/{project_code}/tasks-v2/create-step1', 'createStep1')->name('tasks.v2.create.step1');
         Route::post('/project/{project_code}/tasks-v2/store-step1', 'storeStep1')->name('tasks.v2.store.step1');
