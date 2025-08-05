@@ -98,6 +98,24 @@ class UserController extends Controller
         return response()->json(['success' => 'Password updated successfully!']);
     }
 
+    /**
+     * Remove the specified user from storage.
+     *
+     * @param  \App\Models\User  $user
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function destroy(User $user)
+    {
+        // Optional: Tambahkan pengecekan agar pengguna tidak bisa menghapus dirinya sendiri
+        if (Auth::id() === $user->id) {
+            return response()->json(['error' => 'You cannot delete yourself.'], 403);
+        }
+
+        $user->delete();
+
+        return response()->json(['success' => 'User has been deleted!']);
+    }
+
 
     public function logout()
     {

@@ -19,10 +19,10 @@ Route::get('/', function () {
 Route::get('/login', [UserController::class, 'index'])->name('login');
 Route::post('/login', [UserController::class, 'login']);
 
-Route::get('/register', [UserController::class, 'regist'])->name('register');
-Route::post('/register', [UserController::class, 'register']);
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('/register', [UserController::class, 'regist'])->name('register')->middleware('role:Manajer');
+    Route::post('/register', [UserController::class, 'register'])->middleware('role:Manajer');
 
     Route::get('/home', [ProjectController::class, 'Index'])->name('home');
     Route::get('/logout', [UserController::class, 'logout'])->name('logout');
@@ -52,7 +52,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/add-project', function () {
         return view('addproject');
-    })->name('addproject.form');
+    })->middleware('role:Admin,Manajer');
     Route::post('/add-project', [ProjectController::class, 'newProject'])->name('addproject.store');
 
     Route::get('/project/{project_code}/add-kantong', [KantongController::class, 'showCurrentProject'])->name('addkantong');
@@ -96,6 +96,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/location/update-task', [TaskController::class, 'updateTask'])
         ->name('update.task');
     Route::put('/update-item-group', [ItemController::class, 'updateItemGroup'])->name('update.item.group');
+    Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 });
 Route::get('/income-payment', [IncomePaymentController::class, 'index'])->name('income.index');
 Route::post('/get-income-payment', [IncomePaymentController::class, 'getIncomePayment'])->name('income.get');

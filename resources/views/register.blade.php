@@ -108,10 +108,14 @@
                                     <td>{{ $user->email }}</td>
                                     <td>{{ $user->role }}</td>
                                     <td>{{ $user->division }}</td>
-                                    <td>
+                                    <td class="space-x-2">
                                         <button data-id="{{ $user->id }}"
                                             class="openEditModalBtn text-sm bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded-md">
                                             Edit Password
+                                        </button>
+                                        <button data-id="{{ $user->id }}"
+                                            class="deleteUserBtn text-sm bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-md">
+                                            Delete
                                         </button>
                                     </td>
                                 </tr>
@@ -290,15 +294,21 @@
                         data: $(this).serialize(),
                         success: function(response) {
                             closeRegModal();
-                            const newRow = table.row.add([
+                            const newRowNode = table.row.add([
                                 table.rows().count() + 1,
                                 response.user.name,
                                 response.user.email,
                                 response.user.role,
                                 response.user.division,
-                                `<button data-id="${response.user.id}" class="openEditModalBtn text-sm bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded-md">Edit</button>`
+                                `<td class="space-x-2">
+                                    <button data-id="${response.user.id}" class="openEditModalBtn text-sm bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded-md">Edit Password</button>
+                                    <button data-id="${response.user.id}" class="deleteUserBtn text-sm bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-md">Delete</button>
+                                 </td>`
                             ]).draw(false).node();
-                            $(newRow).attr('data-id', response.user.id);
+                            $(newRowNode).find('td').last().find(
+                                '.deleteUserBtn, .openEditModalBtn').closest('td').addClass(
+                                'space-x-2');
+                            $(newRowNode).attr('data-id', response.user.id);
 
 
                             Swal.fire({
@@ -393,6 +403,49 @@
                         },
                         complete: function() {
                             updateBtn.prop('disabled', false).text('Update Password');
+                        }
+                    });
+                });
+
+                // --- Delete User Logic ---
+                $('#usersTable tbody').on('click', '.deleteUserBtn', function() {
+                    const userId = $(this).data('id');
+                    const row = $(this).closest('tr');
+
+                    Swal.fire({
+                        title: 'Are you sure?',
+                        text: "You won't be able to revert this!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#d33',
+                        cancelButtonColor: '#3085d6',
+                        confirmButtonText: 'Yes, delete it!'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $.ajax({
+                                url: `/users/${userId}`,
+                                method: 'DELETE',
+                                success: function(response) {
+                                    table.row(row).remove().draw();
+                                    Swal.fire(
+                                        'Deleted!',
+                                        response.success,
+                                        'success'
+                                    );
+                                },
+                                error: function(xhr) {
+                                    let errorMessage =
+                                        'Could not delete user. Please try again.';
+                                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                                        errorMessage = xhr.responseJSON.error;
+                                    }
+                                    Swal.fire(
+                                        'Error!',
+                                        errorMessage,
+                                        'error'
+                                    );
+                                }
+                            });
                         }
                     });
                 });
