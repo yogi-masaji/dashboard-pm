@@ -51,10 +51,15 @@ Route::middleware(['auth'])->group(function () {
     Route::put('/custom-tasks/{customTask}', [CustomTaskController::class, 'update'])->name('custom-tasks.update');
     Route::delete('/custom-tasks/{customTask}', [CustomTaskController::class, 'destroy'])->name('custom-tasks.destroy');
 
-    Route::get('/add-project', function () {
-        return view('addproject');
-    })->middleware('role:Admin,Manajer');
-    Route::post('/add-project', [ProjectController::class, 'newProject'])->name('addproject.store');
+    Route::middleware(['role:Admin,Manajer'])->group(function () {
+        Route::get('/add-project', function () {
+            return view('addproject');
+        })->name('addproject');
+
+        Route::post('/add-project', [ProjectController::class, 'newProject'])
+            ->name('addproject.store');
+    });
+
 
     Route::get('/project/{project_code}/add-kantong', [KantongController::class, 'showCurrentProject'])->name('addkantong');
     Route::post('/project/{project_code}/add-kantong', [KantongController::class, 'newKantong'])->name('addkantong.store');

@@ -78,22 +78,22 @@
             <!-- Navigation Links -->
             <nav class="flex-grow p-4 space-y-2">
                 <span class="px-4 text-xs font-semibold uppercase text-gray-500">Menu</span>
-                <a href="/home"
+                <a href="{{ route('home') }}"
                     class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
                     Dashboard
                 </a>
                 @if (in_array(auth()->user()->role, ['Admin', 'Manajer']))
-                    <a href="/add-project"
+                    <a href="{{ route('addproject') }}"
                         class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
                         Add New Project
                     </a>
                 @endif
-                <a href="/projects"
+                <a href="{{ route('projects') }}"
                     class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
                     Projects
                 </a>
                 @if (auth()->user()->role === 'Manajer')
-                    <a href="/register"
+                    <a href="{{ route('register') }}"
                         class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
                         Register User
                     </a>
