@@ -22,7 +22,8 @@ Route::post('/login', [UserController::class, 'login']);
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/register', [UserController::class, 'regist'])->name('register')->middleware('role:Manajer');
-    Route::post('/register', [UserController::class, 'register'])->middleware('role:Manajer');
+    // --- MODIFIED: Added name to the POST route for registration ---
+    Route::post('/register', [UserController::class, 'register'])->name('register.store')->middleware('role:Manajer');
 
     Route::get('/home', [ProjectController::class, 'Index'])->name('home');
     Route::get('/logout', [UserController::class, 'logout'])->name('logout');

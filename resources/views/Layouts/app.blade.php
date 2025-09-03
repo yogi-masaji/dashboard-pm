@@ -7,29 +7,27 @@
     <title>CP | Project Management</title>
     <!-- Tailwind CSS for styling -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons for menu items -->
-    <script src="https://unpkg.com/lucide-react@0.395.0/dist/lucide-react.js"></script>
-    <script src="https://unpkg.com/lucide-icons@0.395.0"></script>
+    <link rel="icon" type="image/x-icon" href="{{ asset('logo-cp-ico.png') }}" />
+
+    <!-- Bootstrap Icons for fallback icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Google Fonts for a modern look -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
-        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css\styles.css') }}">
+
+    <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
     <style>
         /* Use the Inter font family */
         body {
             font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
         }
 
         /* Style for the active navigation link */
         .sidebar-link.active {
             background-color: #164961;
-            /* A deep indigo for the active state */
             color: #ffffff;
             font-weight: 600;
         }
@@ -45,13 +43,23 @@
 </head>
 
 <body class="bg-gray-100">
-    <div class="flex h-screen bg-gray-900 ">
+    <!-- Main container -->
+    <div class="flex h-screen bg-gray-100">
         <!-- Sidebar -->
         <aside id="sidebar"
-            class="w-64 flex-shrink-0 bg-gray-900 flex flex-col transition-all duration-300 ease-in-out">
+            class="w-64 -translate-x-full fixed inset-y-0 left-0 z-50 bg-gray-900 flex flex-col transition-transform duration-300 ease-in-out md:relative md:translate-x-0">
+
             <!-- Sidebar Header -->
-            <div class="flex items-center justify-center h-24 border-b border-gray-700">
+            <div class="flex items-center justify-between h-24 px-6 border-b border-gray-700">
                 <img class="h-12" src="{{ asset('cpV1.png') }}" alt="Logo CP">
+                <!-- Mobile Close Button -->
+                <button id="sidebar-close" class="md:hidden text-gray-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg>
+                </button>
             </div>
 
             <!-- User Info -->
@@ -72,13 +80,11 @@
                 <span class="px-4 text-xs font-semibold uppercase text-gray-500">Menu</span>
                 <a href="/home"
                     class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
-
                     Dashboard
                 </a>
                 @if (in_array(auth()->user()->role, ['Admin', 'Manajer']))
                     <a href="/add-project"
                         class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
-
                         Add New Project
                     </a>
                 @endif
@@ -86,21 +92,15 @@
                     class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
                     Projects
                 </a>
-
-                {{-- <a href="/income-payment"
-                    class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
-
-                    Rekap Income
-                </a> --}}
                 @if (auth()->user()->role === 'Manajer')
                     <a href="/register"
                         class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
                         Register User
                     </a>
                 @endif
-
             </nav>
 
+            <!-- Logout Button -->
             <div class="p-4 border-t border-gray-700">
                 <a href="{{ route('logout') }}"
                     class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-red-600 hover:text-white transition-colors duration-200">
@@ -115,9 +115,16 @@
             <!-- Mobile Header -->
             <header class="md:hidden flex justify-between items-center bg-white p-4 shadow-md">
                 <button id="menu-toggle" class="text-gray-800 focus:outline-none">
-
+                    <!-- Hamburger Icon -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
                 </button>
-                <div class="font-bold text-lg text-gray-800">Your App</div>
+                <img class="h-10" src="{{ asset('logo-real.png') }}" alt="Logo CP">
+                <!-- Placeholder for right-side items -->
+                <div class="w-6"></div>
             </header>
 
             <!-- Content Area -->
@@ -126,56 +133,44 @@
                 @yield('content')
             </main>
         </div>
+
+        <!-- Sidebar Overlay -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden md:hidden"></div>
     </div>
 
     <script>
-        // Initialize Lucide icons
-
-
-        // --- Interactive Sidebar Logic ---
-
         document.addEventListener('DOMContentLoaded', function() {
+            const sidebar = document.getElementById('sidebar');
+            const menuToggle = document.getElementById('menu-toggle');
+            const sidebarClose = document.getElementById('sidebar-close');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
             const sidebarLinks = document.querySelectorAll('.sidebar-link');
             const currentPath = window.location.pathname;
 
-            // 1. Set the active link based on the current URL
-            sidebarLinks.forEach(link => {
-                // Use getAttribute to get the raw href value
-                const linkPath = link.getAttribute('href');
+            // --- Function to toggle sidebar visibility ---
+            const toggleSidebar = () => {
+                sidebar.classList.toggle('-translate-x-full');
+                sidebarOverlay.classList.toggle('hidden');
+            };
 
-                // A simple check to see if the link's href matches the start of the current path
-                // This handles both exact matches ("/home") and parent matches ("/projects" for "/projects/1")
-                if (currentPath === linkPath || (linkPath !== '/' && currentPath.startsWith(linkPath))) {
-                    link.classList.add('active');
-                }
-            });
-
-            // 2. Mobile sidebar toggle functionality
-            const menuToggle = document.getElementById('menu-toggle');
-            const sidebar = document.getElementById('sidebar');
-
-            if (menuToggle && sidebar) {
-                menuToggle.addEventListener('click', () => {
-                    sidebar.classList.toggle('-translate-x-full');
-                });
-
-                // Initially hide sidebar on mobile
-                if (window.innerWidth < 768) {
-                    sidebar.classList.add('-translate-x-full');
-                    sidebar.classList.add('absolute'); // Make it overlay content on mobile
-                    sidebar.classList.add('h-full');
-                    sidebar.classList.add('z-50');
-                } else {
-                    sidebar.classList.remove('absolute', '-translate-x-full');
-                }
+            // --- Event Listeners ---
+            if (menuToggle) {
+                menuToggle.addEventListener('click', toggleSidebar);
             }
 
-            // Adjust sidebar on window resize
-            window.addEventListener('resize', () => {
-                if (window.innerWidth < 768) {
-                    sidebar.classList.add('absolute', '-translate-x-full', 'h-full', 'z-50');
-                } else {
-                    sidebar.classList.remove('absolute', '-translate-x-full', 'h-full', 'z-50');
+            if (sidebarClose) {
+                sidebarClose.addEventListener('click', toggleSidebar);
+            }
+
+            if (sidebarOverlay) {
+                sidebarOverlay.addEventListener('click', toggleSidebar);
+            }
+
+            // --- Set active link based on current URL ---
+            sidebarLinks.forEach(link => {
+                const linkPath = link.getAttribute('href');
+                if (currentPath === linkPath || (linkPath !== '/' && currentPath.startsWith(linkPath))) {
+                    link.classList.add('active');
                 }
             });
         });

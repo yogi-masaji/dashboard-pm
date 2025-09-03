@@ -9,7 +9,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title>Register & User List</title>
-
+        <link rel="icon" type="image/x-icon" href="{{ asset('logo-cp-ico.png') }}" />
         <script src="https://cdn.tailwindcss.com"></script>
 
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -289,7 +289,8 @@
                     validationErrors.addClass('hidden').find('ul').empty();
 
                     $.ajax({
-                        url: '{{ url('register') }}',
+                        // --- MODIFIED: Using route() helper for registration URL ---
+                        url: '{{ route('register.store') }}',
                         method: 'POST',
                         data: $(this).serialize(),
                         success: function(response) {
@@ -371,9 +372,13 @@
                     updateBtn.prop('disabled', true).text('Updating...');
                     editValidationErrors.addClass('hidden').find('ul').empty();
 
+                    // --- MODIFIED: Using route() helper for dynamic update URL ---
+                    let url = "{{ route('users.updatePassword', ['user' => ':userId']) }}";
+                    url = url.replace(':userId', userId);
+
                     $.ajax({
-                        url: `/users/${userId}/update-password`, // Make sure the route matches this
-                        method: 'POST', // or PATCH/PUT
+                        url: url,
+                        method: 'POST',
                         data: $(this).serialize(),
                         success: function(response) {
                             closeEditModal();
@@ -422,8 +427,12 @@
                         confirmButtonText: 'Yes, delete it!'
                     }).then((result) => {
                         if (result.isConfirmed) {
+                            // --- MODIFIED: Using route() helper for dynamic delete URL ---
+                            let url = "{{ route('users.destroy', ['user' => ':userId']) }}";
+                            url = url.replace(':userId', userId);
+
                             $.ajax({
-                                url: `/users/${userId}`,
+                                url: url,
                                 method: 'DELETE',
                                 success: function(response) {
                                     table.row(row).remove().draw();

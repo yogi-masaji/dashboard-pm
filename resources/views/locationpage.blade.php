@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Location Page</title>
+    <link rel="icon" type="image/x-icon" href="{{ asset('logo-cp-ico.png') }}" />
     <link rel="stylesheet" href="{{ asset('css\styles.css') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
@@ -1306,8 +1307,12 @@
                 historyTableBody.innerHTML =
                     `<tr><td colspan="6" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
 
+                // --- MODIFIED: Using route() helper for history URL ---
+                let historyUrl = "{{ route('project.history', ['project_code' => ':projectCode']) }}";
+                historyUrl = historyUrl.replace(':projectCode', projectCode);
+
                 // Ambil data riwayat proyek
-                fetch(`/project/${projectCode}/history`)
+                fetch(historyUrl)
                     .then(response => {
                         if (!response.ok) {
                             throw new Error('Gagal mengambil data riwayat proyek.');
@@ -1607,8 +1612,15 @@
             async function saveOrUpdateTask(card) {
                 const taskId = card.getAttribute('data-task-id');
                 const isUpdate = taskId !== '';
-                const url = isUpdate ? `/custom-tasks/${taskId}` :
-                    `/project/{{ $project_code }}/custom-tasks`;
+
+                // --- MODIFIED: Using route() helper for custom task URLs ---
+                let url;
+                if (isUpdate) {
+                    url = "{{ route('custom-tasks.update', ['customTask' => ':taskId']) }}".replace(':taskId',
+                        taskId);
+                } else {
+                    url = "{{ route('custom-tasks.store', ['project_code' => $project_code]) }}";
+                }
                 const method = isUpdate ? 'PUT' : 'POST';
 
                 const title = card.querySelector('.card-title-display').textContent.trim();
@@ -1681,7 +1693,11 @@
 
                 if (confirm('Apakah Anda yakin ingin menghapus kartu ini?')) {
                     try {
-                        const response = await fetch(`/custom-tasks/${taskId}`, {
+                        // --- MODIFIED: Using route() helper for delete URL ---
+                        let url = "{{ route('custom-tasks.destroy', ['customTask' => ':taskId']) }}".replace(
+                            ':taskId', taskId);
+
+                        const response = await fetch(url, {
                             method: 'DELETE',
                             headers: {
                                 'Accept': 'application/json',
