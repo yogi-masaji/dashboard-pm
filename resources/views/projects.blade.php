@@ -85,22 +85,22 @@
                                                         </li>
                                                         <li>
                                                             <a class="dropdown-item"
-                                                                href="/project/{{ $p->project_code }}/edit-item">
+                                                                href="{{ route('edititem', ['project_code' => $p->project_code]) }}">
                                                                 <i class="bi bi-box-seam"></i> Edit Item
                                                             </a>
                                                         </li>
                                                     </ul>
                                                 </div>
+                                                {{-- Tombol Hapus: Diubah untuk memicu modal --}}
+                                                <button type="button" class="btn btn-sm btn-danger mb-1"
+                                                    data-bs-toggle="modal" data-bs-target="#deleteConfirmationModal"
+                                                    data-delete-url="{{ route('projects.destroy', $p->project_code) }}"
+                                                    data-project-name="{{ $p->project_name }}">
+                                                    <i class="bi bi-trash-fill"></i> Delete
+                                                </button>
                                             @endif
 
 
-                                            {{-- Tombol Hapus: Diubah untuk memicu modal --}}
-                                            <button type="button" class="btn btn-sm btn-danger mb-1" data-bs-toggle="modal"
-                                                data-bs-target="#deleteConfirmationModal"
-                                                data-delete-url="{{ route('projects.destroy', $p->project_code) }}"
-                                                data-project-name="{{ $p->project_name }}">
-                                                <i class="bi bi-trash-fill"></i> Delete
-                                            </button>
 
                                             {{-- Tombol Download --}}
                                             <div class="dropdown mb-1">

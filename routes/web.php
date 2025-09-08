@@ -24,7 +24,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/register', [UserController::class, 'regist'])->name('register')->middleware('role:Manajer');
     // --- MODIFIED: Added name to the POST route for registration ---
     Route::post('/register', [UserController::class, 'register'])->name('register.store')->middleware('role:Manajer');
-
+    Route::get('/change-password', [UserController::class, 'showChangePasswordForm'])->name('password.change');
+    Route::post('/change-password', [UserController::class, 'updateUserPassword'])->name('password.update');
     Route::get('/home', [ProjectController::class, 'Index'])->name('home');
     Route::get('/logout', [UserController::class, 'logout'])->name('logout');
     Route::post('/users/{user}/update-password', [UserController::class, 'updatePassword'])->name('users.updatePassword');

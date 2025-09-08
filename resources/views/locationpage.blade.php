@@ -455,7 +455,9 @@
                             @foreach ($officeTaskColumns as $col)
                                 <th>{{ $col }}</th>
                             @endforeach
-                            <th>Action</th>
+                            @if (auth()->check() && (auth()->user()->role == 'Admin' || auth()->user()->role == 'Manajer'))
+                                <th>Action</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -515,12 +517,14 @@
                                     </td>
                                 @endforeach
                                 {{-- START: Tombol Delete menggunakan Modal --}}
-                                <td class="text-center align-middle">
-                                    <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal"
-                                        data-bs-target="#DeleteOfficeModal" data-nama-office="{{ $nama_office }}">
-                                        <i class="bi bi-trash-fill"></i>
-                                    </button>
-                                </td>
+                                @if (auth()->check() && (auth()->user()->role == 'Admin' || auth()->user()->role == 'Manajer'))
+                                    <td class="text-center align-middle">
+                                        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal"
+                                            data-bs-target="#DeleteOfficeModal" data-nama-office="{{ $nama_office }}">
+                                            <i class="bi bi-trash-fill"></i>
+                                        </button>
+                                    </td>
+                                @endif
                                 {{-- END: Tombol Delete menggunakan Modal --}}
                             </tr>
                         @empty

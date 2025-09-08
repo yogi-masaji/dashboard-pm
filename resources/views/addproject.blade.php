@@ -182,11 +182,13 @@
                             <label for="bidangUsaha" class="form-label">Bidang Usaha</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-pie-chart-fill input-icon"></i>
-                                <select id="bidangUsaha" name="bidang_usaha" placeholder="Pilih bidang usaha..." required>
+                                <select id="bidangUsaha" name="bidang_usaha" placeholder="Pilih atau buat bidang usaha..."
+                                    required>
                                     <option value="Mall" selected>Mall</option>
                                     <option value="Office">Office</option>
                                     <option value="Pelabuhan">Pelabuhan</option>
-                                    <option value="Retail">Retail</option>
+                                    <option value="Hotel">Hotel</option>
+                                    <option value="Apartemen">Apartemen</option>
                                     <option value="Bandara">Bandara</option>
                                     <option value="Others">Others</option>
                                 </select>
@@ -346,9 +348,15 @@
                     direction: "asc"
                 }
             });
+            new TomSelect('#bidangUsaha', {
+                create: true,
+                sortField: {
+                    field: "text",
+                    direction: "asc"
+                }
+            });
 
             // Standard Selects with search
-            new TomSelect('#bidangUsaha', {});
             new TomSelect('#cashflow', {});
             new TomSelect('#projectCategory', {});
         });

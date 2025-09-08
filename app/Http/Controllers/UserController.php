@@ -122,4 +122,25 @@ class UserController extends Controller
         Auth::logout();
         return redirect()->route('login');
     }
+
+    public function showChangePasswordForm()
+    {
+        return view('change-password');
+    }
+
+    public function updateUserPassword(Request $request)
+    {
+
+        $request->validate([
+            'new_password' => 'required|string|min:8|confirmed',
+        ]);
+
+
+        User::whereId(auth()->user()->id)->update([
+            'password' => Hash::make($request->new_password)
+        ]);
+
+
+        return back()->with('success', 'Password changed successfully!');
+    }
 }

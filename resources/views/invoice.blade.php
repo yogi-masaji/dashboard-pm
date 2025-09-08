@@ -117,9 +117,10 @@
 </head>
 
 <body class="invoice">
-    <a href="/location/{{ $project->project_name }}" class="btn btn-secondary back">
+    <a href="{{ route('location.page', ['project_name' => $project->project_name]) }}" class="btn btn-secondary back">
         <i class="bi bi-arrow-left"></i> Kembali
     </a>
+
 
     <!-- Button Group to Switch Invoice Type -->
     <div class="text-center my-4 invoice-type-buttons">
