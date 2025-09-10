@@ -40,7 +40,26 @@ class ProjectController extends Controller
             'model_parkir' => 'nullable|string|max:255',
         ]);
 
+        // START: Logic to generate id_por_ir
+        $today = Carbon::today();
+        $lastProjectToday = Project::whereDate('created_at', $today)
+            ->orderBy('id_por_ir', 'desc')
+            ->first();
+
+        $sequence = 1;
+        if ($lastProjectToday && $lastProjectToday->id_por_ir) {
+            // Extract the sequence number from the last ID
+            $lastSequence = (int) $lastProjectToday->id_por_ir;
+            $sequence = $lastSequence + 1;
+        }
+
+        // Format the new ID with leading zeros
+        $newIdPorIr = str_pad($sequence, 3, '0', STR_PAD_LEFT);
+        // END: Logic to generate id_por_ir
+
+
         $project = Project::create([
+            'id_por_ir' => $newIdPorIr, // Add the generated ID
             'project_name' => $request->project_name,
             'project_code' => $request->project_code,
             'perusahaan' => $request->perusahaan,

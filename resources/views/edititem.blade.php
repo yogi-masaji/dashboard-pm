@@ -140,6 +140,7 @@
                                                     required>
                                             </div>
                                             <div class="col-md-2">
+                                                {{-- [FIXED] Corrected the name attribute to be consistent --}}
                                                 <select class="form-select form-select-sm"
                                                     name="jenis_permintaan_admin[]">
                                                     <option value="IR"

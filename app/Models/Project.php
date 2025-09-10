@@ -15,6 +15,7 @@ class Project extends Model
     protected $keyType = 'string';
 
     protected $fillable = [
+        'id_por_ir',
         'project_name',
         'project_code',
         'perusahaan',

@@ -157,7 +157,8 @@
                 </div>
             </div>
             <!-- Dynamic Document Number Prefix -->
-            <div style="margin-top: 7px; text-align: right;">{{ $type }}.{{ date('Y.m.d') }}-</div>
+            <div style="margin-top: 7px; text-align: right;">
+                {{ $type }}.{{ $project->created_at->format('Y.m.d') }}-{{ $project->id_por_ir }}</div>
         </div>
     </div>
 
@@ -182,7 +183,7 @@
         </div>
 
         <div class="invoiceright">
-            <div>Submission Date : {{ date('d/m/Y') }}</div>
+            <div>Submission Date : {{ $project->created_at->format('d/m/Y') }}</div>
             <div>Expected Date {{ $type }} :</div>
             <div>Status : [Priority]</div>
         </div>

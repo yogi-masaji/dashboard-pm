@@ -145,17 +145,9 @@ class ItemController extends Controller
     {
         $project = Project::where('project_code', $projectCode)->firstOrFail();
 
-        // [NEW FIX] Ensure 'Entry', 'Exit', and 'Admin' kantongs exist for this project
-        // to prevent foreign key constraint violations.
-        Kantong::firstOrCreate(
-            ['project_code' => $projectCode, 'nama_kantong' => 'Entry']
-        );
-        Kantong::firstOrCreate(
-            ['project_code' => $projectCode, 'nama_kantong' => 'Exit']
-        );
-        Kantong::firstOrCreate(
-            ['project_code' => $projectCode, 'nama_kantong' => 'Admin']
-        );
+        Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => 'Entry']);
+        Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => 'Exit']);
+        Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => 'Admin']);
 
         // ---- Process Item Entry ----
         $namaItemEntryList = $request->input("nama_item_entry", []);
@@ -164,17 +156,14 @@ class ItemController extends Controller
 
         if (is_array($namaItemEntryList)) {
             foreach ($namaItemEntryList as $entryIndex => $namaItemEntry) {
-                $quantityEntry = $quantityEntryList[$entryIndex] ?? 0;
-                $jenisPermintaan = $jenisPermintaanEntryList[$entryIndex] ?? 'IR';
-
-                if (!empty($namaItemEntry) && $quantityEntry > 0) {
-                    ItemEntry::create([
-                        'project_code' => $projectCode,
-                        'nama_kantong' => 'Entry', // Simplified kantong name
-                        'nama_item' => $namaItemEntry,
-                        'quantity' => $quantityEntry,
-                        'jenis_permintaan' => $jenisPermintaan,
-                    ]);
+                if (!empty($namaItemEntry) && ($quantityEntryList[$entryIndex] ?? 0) > 0) {
+                    $item = new ItemEntry;
+                    $item->project_code = $projectCode;
+                    $item->nama_kantong = 'Entry';
+                    $item->nama_item = $namaItemEntry;
+                    $item->quantity = $quantityEntryList[$entryIndex];
+                    $item->jenis_permintaan = $jenisPermintaanEntryList[$entryIndex] ?? 'IR';
+                    $item->save();
                 }
             }
         }
@@ -186,17 +175,14 @@ class ItemController extends Controller
 
         if (is_array($namaItemExitList)) {
             foreach ($namaItemExitList as $exitIndex => $namaItemExit) {
-                $quantityExit = $quantityExitList[$exitIndex] ?? 0;
-                $jenisPermintaan = $jenisPermintaanExitList[$exitIndex] ?? 'IR';
-
-                if (!empty($namaItemExit) && $quantityExit > 0) {
-                    ItemExit::create([
-                        'project_code' => $projectCode,
-                        'nama_kantong' => 'Exit', // Simplified kantong name
-                        'nama_item' => $namaItemExit,
-                        'quantity' => $quantityExit,
-                        'jenis_permintaan' => $jenisPermintaan,
-                    ]);
+                if (!empty($namaItemExit) && ($quantityExitList[$exitIndex] ?? 0) > 0) {
+                    $item = new ItemExit;
+                    $item->project_code = $projectCode;
+                    $item->nama_kantong = 'Exit';
+                    $item->nama_item = $namaItemExit;
+                    $item->quantity = $quantityExitList[$exitIndex];
+                    $item->jenis_permintaan = $jenisPermintaanExitList[$exitIndex] ?? 'IR';
+                    $item->save();
                 }
             }
         }
@@ -208,22 +194,47 @@ class ItemController extends Controller
 
         if (is_array($namaItemAdminList)) {
             foreach ($namaItemAdminList as $adminIndex => $namaItemAdmin) {
-                $quantityAdmin = $quantityAdminList[$adminIndex] ?? 0;
-                $jenisPermintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
-
-                if (!empty($namaItemAdmin) && $quantityAdmin > 0) {
-                    ItemAdmin::create([
-                        'project_code' => $projectCode,
-                        'nama_kantong' => 'Admin', // Simplified kantong name
-                        'nama_item' => $namaItemAdmin,
-                        'quantity' => $quantityAdmin,
-                        'jenis_permintaan' => $jenisPermintaan,
-                    ]);
+                if (!empty($namaItemAdmin) && ($quantityAdminList[$adminIndex] ?? 0) > 0) {
+                    $item = new ItemAdmin;
+                    $item->project_code = $projectCode;
+                    $item->nama_kantong = 'Admin';
+                    $item->nama_item = $namaItemAdmin;
+                    $item->quantity = $quantityAdminList[$adminIndex];
+                    $item->jenis_permintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
+                    $item->save();
                 }
             }
         }
 
-        return redirect()->route('invoice', ['project_code' => $projectCode]);
+        // [FIXED] Redirect to the location page for a consistent user experience
+        return redirect()->route('location.page', ['project_name' => $project->project_name])
+            ->with('success', 'Project items added successfully.');
+    }
+
+    public function invoice(Request $request, $projectCode)
+    {
+        $project = Project::where('project_code', $projectCode)->firstOrFail();
+        $type = $request->input('type', 'IR'); // Get type from URL, default to IR
+
+        // Fetch items based on project_code AND jenis_permintaan
+        $itemEntries = ItemEntry::where('project_code', $projectCode)
+            ->where('jenis_permintaan', $type)
+            ->get();
+        $itemExits = ItemExit::where('project_code', $projectCode)
+            ->where('jenis_permintaan', $type)
+            ->get();
+        $itemAdmins = ItemAdmin::where('project_code', $projectCode)
+            ->where('jenis_permintaan', $type)
+            ->get();
+
+        return view('invoice', [
+            'project' => $project,
+            'project_code' => $projectCode,
+            'type' => $type,
+            'itemEntries' => $itemEntries,
+            'itemExits' => $itemExits,
+            'itemAdmins' => $itemAdmins
+        ]);
     }
 
     public function showCurrentProject($project_name)
@@ -521,7 +532,6 @@ class ItemController extends Controller
         ItemExit::where('project_code', $projectCode)->delete();
         ItemAdmin::where('project_code', $projectCode)->delete();
 
-        // Recreate items based on form data, logic is now identical to store()
         // ---- Process Item Entry ----
         $namaItemEntryList = $request->input("nama_item_entry", []);
         $quantityEntryList = $request->input("quantity_entry", []);
@@ -529,17 +539,14 @@ class ItemController extends Controller
 
         if (is_array($namaItemEntryList)) {
             foreach ($namaItemEntryList as $entryIndex => $namaItemEntry) {
-                $quantityEntry = $quantityEntryList[$entryIndex] ?? 0;
-                $jenisPermintaan = $jenisPermintaanEntryList[$entryIndex] ?? 'IR';
-
-                if (!empty($namaItemEntry) && $quantityEntry > 0) {
-                    ItemEntry::create([
-                        'project_code' => $projectCode,
-                        'nama_kantong' => 'Entry', // Hardcoded kantong name
-                        'nama_item' => $namaItemEntry,
-                        'quantity' => $quantityEntry,
-                        'jenis_permintaan' => $jenisPermintaan,
-                    ]);
+                if (!empty($namaItemEntry) && ($quantityEntryList[$entryIndex] ?? 0) > 0) {
+                    $item = new ItemEntry;
+                    $item->project_code = $projectCode;
+                    $item->nama_kantong = 'Entry';
+                    $item->nama_item = $namaItemEntry;
+                    $item->quantity = $quantityEntryList[$entryIndex];
+                    $item->jenis_permintaan = $jenisPermintaanEntryList[$entryIndex] ?? 'IR';
+                    $item->save();
                 }
             }
         }
@@ -551,17 +558,14 @@ class ItemController extends Controller
 
         if (is_array($namaItemExitList)) {
             foreach ($namaItemExitList as $exitIndex => $namaItemExit) {
-                $quantityExit = $quantityExitList[$exitIndex] ?? 0;
-                $jenisPermintaan = $jenisPermintaanExitList[$exitIndex] ?? 'IR';
-
-                if (!empty($namaItemExit) && $quantityExit > 0) {
-                    ItemExit::create([
-                        'project_code' => $projectCode,
-                        'nama_kantong' => 'Exit', // Hardcoded kantong name
-                        'nama_item' => $namaItemExit,
-                        'quantity' => $quantityExit,
-                        'jenis_permintaan' => $jenisPermintaan,
-                    ]);
+                if (!empty($namaItemExit) && ($quantityExitList[$exitIndex] ?? 0) > 0) {
+                    $item = new ItemExit;
+                    $item->project_code = $projectCode;
+                    $item->nama_kantong = 'Exit';
+                    $item->nama_item = $namaItemExit;
+                    $item->quantity = $quantityExitList[$exitIndex];
+                    $item->jenis_permintaan = $jenisPermintaanExitList[$exitIndex] ?? 'IR';
+                    $item->save();
                 }
             }
         }
@@ -573,17 +577,14 @@ class ItemController extends Controller
 
         if (is_array($namaItemAdminList)) {
             foreach ($namaItemAdminList as $adminIndex => $namaItemAdmin) {
-                $quantityAdmin = $quantityAdminList[$adminIndex] ?? 0;
-                $jenisPermintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
-
-                if (!empty($namaItemAdmin) && $quantityAdmin > 0) {
-                    ItemAdmin::create([
-                        'project_code' => $projectCode,
-                        'nama_kantong' => 'Admin', // Hardcoded kantong name
-                        'nama_item' => $namaItemAdmin,
-                        'quantity' => $quantityAdmin,
-                        'jenis_permintaan' => $jenisPermintaan,
-                    ]);
+                if (!empty($namaItemAdmin) && ($quantityAdminList[$adminIndex] ?? 0) > 0) {
+                    $item = new ItemAdmin;
+                    $item->project_code = $projectCode;
+                    $item->nama_kantong = 'Admin';
+                    $item->nama_item = $namaItemAdmin;
+                    $item->quantity = $quantityAdminList[$adminIndex];
+                    $item->jenis_permintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
+                    $item->save();
                 }
             }
         }

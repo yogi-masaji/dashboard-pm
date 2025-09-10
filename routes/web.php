@@ -17,7 +17,7 @@ Route::get('/', function () {
 });
 
 Route::get('/login', [UserController::class, 'index'])->name('login');
-Route::post('/login', [UserController::class, 'login']);
+Route::post('/login', [UserController::class, 'login'])->name('login.post');
 
 
 Route::middleware(['auth'])->group(function () {
