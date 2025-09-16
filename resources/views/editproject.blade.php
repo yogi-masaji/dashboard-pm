@@ -7,6 +7,8 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Tom Select CSS for creatable dropdowns -->
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,8 +55,13 @@
         }
 
         .input-group-icon .form-control,
-        .input-group-icon .form-select {
+        .input-group-icon .form-select,
+        .input-group-icon .ts-control {
+            /* Style for Tom-Select */
             padding-left: 2.5rem;
+            border-radius: 8px;
+            border-color: #d1d9e2;
+            height: 44px;
         }
 
         .input-group-icon .input-icon {
@@ -64,6 +71,7 @@
             transform: translateY(-50%);
             color: #adb5bd;
             pointer-events: none;
+            z-index: 3;
         }
 
         .form-control,
@@ -76,6 +84,12 @@
 
         .form-control:focus,
         .form-select:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+        }
+
+        /* Tom-Select focus style */
+        .ts-control.focus {
             border-color: #3b82f6;
             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
         }
@@ -143,23 +157,35 @@
                             <label for="perusahaan" class="form-label">Brand</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-building-fill input-icon"></i>
-                                <input id="perusahaan" class="form-control" type="text" name="perusahaan"
-                                    placeholder="Brand" value="{{ old('perusahaan', $project->perusahaan) }}" required>
+                                <select id="perusahaan" name="perusahaan" placeholder="Pilih atau buat brand..." required>
+                                    <option value="PT. Centrepark Citra Corpora"
+                                        {{ old('perusahaan', $project->perusahaan) == 'PT. Centrepark Citra Corpora' ? 'selected' : '' }}>
+                                        PT. Centrepark Citra Corpora</option>
+                                    <option value="Inovasi Parkir Mandiri"
+                                        {{ old('perusahaan', $project->perusahaan) == 'Inovasi Parkir Mandiri' ? 'selected' : '' }}>
+                                        Inovasi Parkir Mandiri</option>
+                                </select>
                             </div>
                         </div>
                         <div class="col-md-4 form-group">
                             <label for="legal" class="form-label">Legal</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-building-fill input-icon"></i>
-                                <input id="legal" class="form-control" type="text" name="legal" placeholder="Legal"
-                                    value="{{ old('legal', $project->legal) }}" required>
+                                <select id="legal" name="legal" placeholder="Pilih atau buat legal..." required>
+                                    <option value="PT. Centrepark Citra Corpora"
+                                        {{ old('legal', $project->legal) == 'PT. Centrepark Citra Corpora' ? 'selected' : '' }}>
+                                        PT. Centrepark Citra Corpora</option>
+                                    <option value="Inovasi Parkir Mandiri"
+                                        {{ old('legal', $project->legal) == 'Inovasi Parkir Mandiri' ? 'selected' : '' }}>
+                                        Inovasi Parkir Mandiri</option>
+                                </select>
                             </div>
                         </div>
                         <div class="col-md-4 form-group">
                             <label for="bidangUsaha" class="form-label">Bidang Usaha</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-pie-chart-fill input-icon"></i>
-                                <select class="form-select" id="bidangUsaha" name="bidang_usaha" required>
+                                <select id="bidangUsaha" name="bidang_usaha" required>
                                     <option value="Mall"
                                         {{ old('bidang_usaha', $project->bidang_usaha) == 'Mall' ? 'selected' : '' }}>Mall
                                     </option>
@@ -169,9 +195,12 @@
                                     <option value="Pelabuhan"
                                         {{ old('bidang_usaha', $project->bidang_usaha) == 'Pelabuhan' ? 'selected' : '' }}>
                                         Pelabuhan</option>
-                                    <option value="Retail"
-                                        {{ old('bidang_usaha', $project->bidang_usaha) == 'Retail' ? 'selected' : '' }}>
-                                        Retail</option>
+                                    <option value="Hotel"
+                                        {{ old('bidang_usaha', $project->bidang_usaha) == 'Hotel' ? 'selected' : '' }}>
+                                        Hotel</option>
+                                    <option value="Apartemen"
+                                        {{ old('bidang_usaha', $project->bidang_usaha) == 'Apartemen' ? 'selected' : '' }}>
+                                        Apartemen</option>
                                     <option value="Bandara"
                                         {{ old('bidang_usaha', $project->bidang_usaha) == 'Bandara' ? 'selected' : '' }}>
                                         Bandara</option>
@@ -203,9 +232,15 @@
                             <label for="sistemOperasional" class="form-label">Sistem Operasional</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-gear-fill input-icon"></i>
-                                <input id="sistemOperasional" class="form-control" type="text"
-                                    name="sistem_operasional" placeholder="Sistem Operasional"
-                                    value="{{ old('sistem_operasional', $project->sistem_operasional) }}" required>
+                                <select id="sistemOperasional" name="sistem_operasional"
+                                    placeholder="Pilih atau buat sistem..." required>
+                                    <option value="ezitama"
+                                        {{ old('sistem_operasional', $project->sistem_operasional) == 'ezitama' ? 'selected' : '' }}>
+                                        Ezitama</option>
+                                    <option value="parkee"
+                                        {{ old('sistem_operasional', $project->sistem_operasional) == 'parkee' ? 'selected' : '' }}>
+                                        Parkee</option>
+                                </select>
                             </div>
                         </div>
                     </div>
@@ -213,9 +248,15 @@
                         <div class="col-md-6 form-group">
                             <label for="cashflow" class="form-label">Cashflow</label>
                             <div class="input-group-icon">
-                                <i class="bi bi-cash-stack input-icon"></i>
-                                <input id="cashflow" class="form-control" type="text" name="cashflow"
-                                    placeholder="Cashflow" value="{{ old('cashflow', $project->cashflow) }}" required>
+                                <i class="bi bi-tags-fill input-icon"></i>
+                                <select id="cashflow" name="cashflow" placeholder="Pilih cashflow..." required>
+                                    <option value="PT. Centrepark Citra Corpora"
+                                        {{ old('cashflow', $project->cashflow) == 'PT. Centrepark Citra Corpora' ? 'selected' : '' }}>
+                                        PT. Centrepark Citra Corpora</option>
+                                    <option value="Inovasi Parkir Mandiri"
+                                        {{ old('cashflow', $project->cashflow) == 'Inovasi Parkir Mandiri' ? 'selected' : '' }}>
+                                        Inovasi Parkir Mandiri</option>
+                                </select>
                             </div>
                         </div>
                         <div class="col-md-6 form-group">
@@ -230,7 +271,7 @@
                     </div>
 
                     <div class="row">
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label for="statusAsset" class="form-label">Status Asset</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-box-seam-fill input-icon"></i>
@@ -239,11 +280,11 @@
                                     required>
                             </div>
                         </div>
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label for="projectCategory" class="form-label">Project Category</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-tags-fill input-icon"></i>
-                                <select class="form-select" id="projectCategory" name="project_category" required>
+                                <select id="projectCategory" name="project_category" required>
                                     <option value="Silver"
                                         {{ old('project_category', $project->project_category) == 'Silver' ? 'selected' : '' }}>
                                         Silver</option>
@@ -256,6 +297,23 @@
                                     <option value="Diamond B"
                                         {{ old('project_category', $project->project_category) == 'Diamond B' ? 'selected' : '' }}>
                                         Diamond B</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label for="ModelParkir" class="form-label">Model Parkir</label>
+                            <div class="input-group-icon">
+                                <i class="bi bi-tags-fill input-icon"></i>
+                                <select class="form-select" id="ModelParkir" name="model_parkir" required>
+                                    <option value="Semi Manless"
+                                        {{ old('model_parkir', $project->model_parkir) == 'Semi Manless' ? 'selected' : '' }}>
+                                        Semi Manless</option>
+                                    <option value="Self Cashier"
+                                        {{ old('model_parkir', $project->model_parkir) == 'Self Cashier' ? 'selected' : '' }}>
+                                        Self Cashier</option>
+                                    <option value="TITO"
+                                        {{ old('model_parkir', $project->model_parkir) == 'TITO' ? 'selected' : '' }}>TITO
+                                    </option>
                                 </select>
                             </div>
                         </div>
@@ -296,4 +354,45 @@
             </main>
         </div>
     @endsection
+
+    <!-- Tom Select JS for creatable dropdowns -->
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Function to initialize TomSelect and set the value
+            function initializeTomSelect(elementId, options, value) {
+                const select = new TomSelect(elementId, options);
+                // Set the initial value from the project data
+                if (value) {
+                    // If the value doesn't exist as an option, add it
+                    if (!select.options[value]) {
+                        select.addOption({
+                            value: value,
+                            text: value
+                        });
+                    }
+                    select.setValue(value);
+                }
+            }
+
+            const createOptions = {
+                create: true,
+                sortField: {
+                    field: "text",
+                    direction: "asc"
+                }
+            };
+
+            // Initialize Creatable Selects
+            initializeTomSelect('#perusahaan', createOptions, @json(old('perusahaan', $project->perusahaan)));
+            initializeTomSelect('#legal', createOptions, @json(old('legal', $project->legal)));
+            initializeTomSelect('#sistemOperasional', createOptions, @json(old('sistem_operasional', $project->sistem_operasional)));
+            initializeTomSelect('#bidangUsaha', createOptions, @json(old('bidang_usaha', $project->bidang_usaha)));
+            initializeTomSelect('#cashflow', createOptions, @json(old('cashflow', $project->cashflow)));
+
+            // Initialize Standard Selects with search
+            new TomSelect('#projectCategory', {});
+            new TomSelect('#ModelParkir', {});
+        });
+    </script>
 </body>

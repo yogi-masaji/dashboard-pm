@@ -13,9 +13,13 @@
     <style>
         /* Custom styles for the new layout */
         .status-cell {
-            cursor: pointer;
             text-align: center;
             vertical-align: middle;
+        }
+
+        /* Hanya tambahkan cursor pointer jika pengguna berwenang */
+        .status-cell.authorized {
+            cursor: pointer;
         }
 
         .status-cell .badge {
@@ -43,6 +47,16 @@
 <body class="locationpage">
     @extends('Layouts.app')
     @section('content')
+
+        {{-- Menentukan otorisasi di awal untuk penggunaan berulang --}}
+        @php
+            $isAuthorized =
+                auth()->check() &&
+                ((auth()->user()->role == 'Staff' && auth()->user()->division == 'IT') ||
+                    auth()->user()->role == 'Manajer');
+            $isOperation = auth()->check() && auth()->user()->role == 'Operation';
+        @endphp
+
 
         <div class="homeheader mb-3">
             <h4 class="bolder">Location {{ $project_name }}</h4>
@@ -131,11 +145,13 @@
                 <div class="flex-grow-1">
                     {{-- Cek berdasarkan $task_v2 yang baru --}}
                     @if ($task_v2->isEmpty())
-                        <!-- Jika belum ada task, tampilkan tombol untuk membuat task baru -->
-                        <a href="{{ route('tasks.v2.create.step1', ['project_code' => $project_code]) }}"
-                            class="btn btn-primary w-100 w-md-auto">
-                            <i class="bi bi-plus-circle-fill me-1"></i> Create Tasks
-                        </a>
+                        <!-- Jika belum ada task, tampilkan tombol untuk membuat task baru hanya untuk pengguna yang berwenang -->
+                        @if ($isAuthorized)
+                            <a href="{{ route('tasks.v2.create.step1', ['project_code' => $project_code]) }}"
+                                class="btn btn-primary w-100 w-md-auto">
+                                <i class="bi bi-plus-circle-fill me-1"></i> Create Tasks
+                            </a>
+                        @endif
                     @else
                         <!-- Jika sudah ada task, tampilkan progress bar -->
                         <div>
@@ -240,30 +256,31 @@
                                             {{ $nama_kantong }}
                                         </td>
                                     @endif
-                                    {{-- START: Make PC Name and IP editable --}}
-                                    <td class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal"
+                                    {{-- PC Name dan IP hanya bisa diedit oleh pengguna yang berwenang --}}
+                                    <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal" @endif
                                         data-nama-gate="{{ $nama_gate }}" data-ip-address="{{ $firstTask->ip ?? '' }}">
                                         {{ $nama_gate }}
                                     </td>
-                                    <td class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal"
+                                    <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal" @endif
                                         data-nama-gate="{{ $nama_gate }}" data-ip-address="{{ $firstTask->ip ?? '' }}">
                                         {{ $firstTask->ip ?? '-' }}
                                     </td>
-                                    {{-- END: Make PC Name and IP editable --}}
                                     <td><span class="badge bg-info">{{ $firstTask->tipe_gate }}</span></td>
                                     @foreach ($taskColumns as $taskName)
                                         @php $currentTask = $tasksMap->get($taskName); @endphp
-                                        <td class="status-cell"
+                                        {{-- Sel status akan membuka modal hanya untuk pengguna yang berwenang atau R&D --}}
+                                        <td class="status-cell {{ $isAuthorized || $isOperation ? 'authorized' : '' }}"
                                             @if ($currentTask) data-bs-toggle="modal"
                                                 data-bs-target="#UpdateTaskModal"
                                                 data-id-task="{{ $currentTask->id_task }}"
                                                 data-task="{{ $currentTask->task }}"
                                                 data-nama-gate="{{ $currentTask->nama_gate }}"
                                                 data-status="{{ $currentTask->status }}"
+                                                data-executor="{{ $currentTask->executor ?? '' }}"
                                                 data-notes="{{ $currentTask->notes }}"
                                                 data-outstanding="{{ $currentTask->outstanding }}"
                                                 data-bukti-pekerjaan="{{ $currentTask->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan) : '' }}" @endif>
-                                            {{-- Badge logic remains the same --}}
+                                            {{-- Logika badge tetap sama --}}
                                             @if ($currentTask && $currentTask->status)
                                                 @php
                                                     $badgeClass = 'bg-dark'; // Default
@@ -307,7 +324,6 @@
         <!-- =============================================================================== -->
         <!-- Card untuk PERAKITAN ASSET PK -->
         <!-- =============================================================================== -->
-        {{-- Logic for PK table is similar to PM table --}}
         <div class="card rounded-4 p-4 mb-4">
             <h3 class="ms-3 text-danger"><strong>PERAKITAN ASSET PK</strong></h3><br>
             <div class="table-responsive">
@@ -341,22 +357,21 @@
                                             {{ $nama_kantong }}
                                         </td>
                                     @endif
-                                    {{-- START: Make PC Name and IP editable --}}
-                                    <td class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal"
+                                    {{-- PC Name dan IP hanya bisa diedit oleh pengguna yang berwenang --}}
+                                    <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal" @endif
                                         data-nama-gate="{{ $nama_gate }}"
                                         data-ip-address="{{ $firstTask->ip ?? '' }}">
                                         {{ $nama_gate }}
                                     </td>
-                                    <td class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal"
+                                    <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal" @endif
                                         data-nama-gate="{{ $nama_gate }}"
                                         data-ip-address="{{ $firstTask->ip ?? '' }}">
                                         {{ $firstTask->ip ?? '-' }}
                                     </td>
-                                    {{-- END: Make PC Name and IP editable --}}
                                     <td><span class="badge bg-warning">{{ $firstTask->tipe_gate }}</span></td>
                                     @foreach ($taskColumns as $taskName)
                                         @php $currentTask = $tasksMap->get($taskName); @endphp
-                                        <td class="status-cell"
+                                        <td class="status-cell {{ $isAuthorized || $isOperation ? 'authorized' : '' }}"
                                             @if ($currentTask) data-bs-toggle="modal"
                                                 data-bs-target="#UpdateTaskModal"
                                                 data-id-task="{{ $currentTask->id_task }}"
@@ -367,7 +382,7 @@
                                                 data-notes="{{ $currentTask->notes }}"
                                                 data-outstanding="{{ $currentTask->outstanding }}"
                                                 data-bukti-pekerjaan="{{ $currentTask->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan) : '' }}" @endif>
-                                            {{-- Badge logic remains the same --}}
+                                            {{-- Logika badge tetap sama --}}
                                             @if ($currentTask && $currentTask->status)
                                                 @php
                                                     $badgeClass = 'bg-dark'; // Default
@@ -412,39 +427,45 @@
         <!-- Card untuk PERAKITAN ASSET OFFICE -->
         <!-- =============================================================================== -->
         <div class="card rounded-4 p-4 mb-4">
-            <div class="card shadow-sm border-0 mb-4">
+            @if ($isAuthorized)
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header text-success">
+                        <h4 class="mb-0"><i class="bi bi-building me-2"></i>Perakitan Asset Office</h4>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="mb-3 text-secondary">Tambah Baris Office Baru</h5>
+                        <form action="{{ route('tasks.v2.office.store', ['project_code' => $project_code]) }}"
+                            method="POST" class="row gy-3 align-items-end">
+                            @csrf
+                            <div class="col-md-5">
+                                <label for="office_name" class="form-label">Nama Office</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+                                    <input type="text" class="form-control" id="office_name" name="nama"
+                                        placeholder="e.g., admin-164" required>
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <label for="office_ip" class="form-label">Alamat IP</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-hdd-network"></i></span>
+                                    <input type="text" class="form-control" id="office_ip" name="ip"
+                                        placeholder="e.g., 10.18.96.51" required>
+                                </div>
+                            </div>
+                            <div class="col-md-2 d-grid">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-floppy-fill me-1"></i> Simpan
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            @else
                 <div class="card-header text-success">
                     <h4 class="mb-0"><i class="bi bi-building me-2"></i>Perakitan Asset Office</h4>
                 </div>
-                <div class="card-body">
-                    <h5 class="mb-3 text-secondary">Tambah Baris Office Baru</h5>
-                    <form action="{{ route('tasks.v2.office.store', ['project_code' => $project_code]) }}" method="POST"
-                        class="row gy-3 align-items-end">
-                        @csrf
-                        <div class="col-md-5">
-                            <label for="office_name" class="form-label">Nama Office</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
-                                <input type="text" class="form-control" id="office_name" name="nama"
-                                    placeholder="e.g., admin-164" required>
-                            </div>
-                        </div>
-                        <div class="col-md-5">
-                            <label for="office_ip" class="form-label">Alamat IP</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="bi bi-hdd-network"></i></span>
-                                <input type="text" class="form-control" id="office_ip" name="ip"
-                                    placeholder="e.g., 10.18.96.51" required>
-                            </div>
-                        </div>
-                        <div class="col-md-2 d-grid">
-                            <button type="submit" class="btn btn-success">
-                                <i class="bi bi-floppy-fill me-1"></i> Simpan
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
+            @endif
 
             <div class="table-responsive">
                 <table class="table table-bordered table-hover">
@@ -455,7 +476,7 @@
                             @foreach ($officeTaskColumns as $col)
                                 <th>{{ $col }}</th>
                             @endforeach
-                            @if (auth()->check() && (auth()->user()->role == 'Admin' || auth()->user()->role == 'Manajer'))
+                            @if ($isAuthorized)
                                 <th>Action</th>
                             @endif
                         </tr>
@@ -467,17 +488,17 @@
                                 $tasksMap = $tasksInOffice->keyBy('task');
                             @endphp
                             <tr>
-                                <td class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditOfficeInfoModal"
+                                <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditOfficeInfoModal" @endif
                                     data-nama="{{ $nama_office }}" data-ip="{{ $ip_office }}">
                                     {{ $nama_office }}
                                 </td>
-                                <td class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditOfficeInfoModal"
+                                <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditOfficeInfoModal" @endif
                                     data-nama="{{ $nama_office }}" data-ip="{{ $ip_office }}">
                                     {{ $ip_office }}
                                 </td>
                                 @foreach ($officeTaskColumns as $taskName)
                                     @php $currentTask = $tasksMap->get($taskName); @endphp
-                                    <td class="status-cell"
+                                    <td class="status-cell {{ $isAuthorized || $isOperation ? 'authorized' : '' }}"
                                         @if ($currentTask) data-bs-toggle="modal"
                                             data-bs-target="#UpdateTaskModal"
                                             data-id-task="{{ $currentTask->id_task }}"
@@ -488,7 +509,7 @@
                                             data-notes="{{ $currentTask->notes }}"
                                             data-outstanding="{{ $currentTask->outstanding }}"
                                             data-bukti-pekerjaan="{{ $currentTask->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan) : '' }}" @endif>
-                                        {{-- Badge logic remains the same --}}
+                                        {{-- Logika badge tetap sama --}}
                                         @if ($currentTask && $currentTask->status)
                                             @php
                                                 $badgeClass = 'bg-dark'; // Default
@@ -516,8 +537,8 @@
                                         @endif
                                     </td>
                                 @endforeach
-                                {{-- START: Tombol Delete menggunakan Modal --}}
-                                @if (auth()->check() && (auth()->user()->role == 'Admin' || auth()->user()->role == 'Manajer'))
+                                {{-- Tombol Hapus hanya untuk pengguna yang berwenang --}}
+                                @if ($isAuthorized)
                                     <td class="text-center align-middle">
                                         <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal"
                                             data-bs-target="#DeleteOfficeModal" data-nama-office="{{ $nama_office }}">
@@ -525,20 +546,17 @@
                                         </button>
                                     </td>
                                 @endif
-                                {{-- END: Tombol Delete menggunakan Modal --}}
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ count($officeTaskColumns) + 3 }}" class="text-center text-muted">Belum
-                                    ada data tugas untuk Asset Office.</td>
+                                <td colspan="{{ $isAuthorized ? count($officeTaskColumns) + 3 : count($officeTaskColumns) + 2 }}"
+                                    class="text-center text-muted">Belum ada data tugas untuk Asset Office.</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
             <hr>
-            {{-- Form untuk menambah baris baru tetap sama --}}
-
         </div>
 
         {{-- =============================================================================== --}}
@@ -548,23 +566,30 @@
             {{-- Loop untuk menampilkan custom tasks yang sudah ada dari database --}}
             @if (isset($customTasks))
                 @foreach ($customTasks as $customTask)
-                    @include('_custom_task_card', ['customTask' => $customTask])
+                    {{-- Sertakan variabel isAuthorized ke partial view --}}
+                    @include('_custom_task_card', [
+                        'customTask' => $customTask,
+                        'isAuthorized' => $isAuthorized,
+                    ])
                 @endforeach
             @endif
         </div>
 
-        {{-- Tombol untuk memunculkan modal pembuatan task baru --}}
-        <div class="d-grid gap-2 mt-4">
-            <button class="btn btn-lg btn-outline-primary" id="create-custom-task-btn" data-bs-toggle="modal"
-                data-bs-target="#createCustomTaskModal">
-                <i class="bi bi-plus-circle-dotted"></i> Create Custom Task
-            </button>
-        </div>
+        {{-- Tombol untuk memunculkan modal pembuatan task baru hanya untuk pengguna yang berwenang --}}
+        @if ($isAuthorized)
+            <div class="d-grid gap-2 mt-4">
+                <button class="btn btn-lg btn-outline-primary" id="create-custom-task-btn" data-bs-toggle="modal"
+                    data-bs-target="#createCustomTaskModal">
+                    <i class="bi bi-plus-circle-dotted"></i> Create Custom Task
+                </button>
+            </div>
+        @endif
 
         {{-- Template Kartu Baru (disembunyikan, untuk di-clone oleh JavaScript) --}}
         <div id="custom-task-template" style="display: none;">
-            @include('_custom_task_card', ['customTask' => null])
+            @include('_custom_task_card', ['customTask' => null, 'isAuthorized' => $isAuthorized])
         </div>
+
 
         {{-- MODALS SECTION --}}
 
@@ -629,15 +654,13 @@
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">Update Task Progress</h5>
+                        <h5 class="modal-title" id="updateTaskModalTitle">Update Task Progress</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    {{-- Point form action to the new update route for TaskV2 --}}
                     <form method="POST" action="{{ route('tasks.v2.update') }}" enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
                         <div class="modal-body">
-                            {{-- Hidden input for task ID --}}
                             <input type="hidden" name="id_task" id="modal_id_task">
 
                             <div class="mb-3">
@@ -676,7 +699,7 @@
                                 <textarea class="form-control" id="modal_outstanding" name="outstanding" rows="3"></textarea>
                             </div>
 
-                            <div class="mb-3">
+                            <div class="mb-3" id="upload-bukti-section">
                                 <label for="modal_bukti_pekerjaan" class="form-label">Upload Bukti Baru:</label>
                                 <input type="file" class="form-control" name="bukti_pekerjaan"
                                     id="modal_bukti_pekerjaan">
@@ -694,7 +717,7 @@
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                            <button type="submit" class="btn btn-primary">Submit</button>
+                            <button type="submit" class="btn btn-primary" id="submit-task-update-btn">Submit</button>
                         </div>
                     </form>
                 </div>
@@ -773,7 +796,8 @@
                                         @foreach ($tasks as $task)
                                             <div class="d-none">
                                                 {{-- These hidden inputs store metadata for each task record. --}}
-                                                <input type="text" name="project_code[]" value="{{ $project_code }}">
+                                                <input type="text" name="project_code[]"
+                                                    value="{{ $project_code }}">
                                                 <input type="text" name="nama_kantong[]"
                                                     value="{{ $kantong->nama_kantong }}">
                                                 <input type="text" name="nama_access[]"
@@ -835,7 +859,6 @@
                                     <th>No</th>
                                     <th>Item</th>
                                     <th>Qty</th>
-                                    {{-- Kolom Kategori dihapus --}}
                                     <th>Bukti</th>
                                     <th>Action</th>
                                 </tr>
@@ -858,15 +881,20 @@
                                             @endif
                                         </td>
                                         <td>
-                                            {{-- Tombol update baru yang menargetkan modal grup --}}
-                                            <button type="button" class="btn btn-primary btn-sm edit-item-group-btn"
-                                                data-bs-toggle="modal" data-bs-target="#UpdateItemGroupModal"
-                                                data-item-name="{{ $item->nama_item }}"
-                                                data-quantity="{{ $item->quantity }}"
-                                                data-status="{{ $item->status }}"
-                                                data-original-items="{{ $item->original_items }}">
-                                                <i class="bi bi-pencil me-1"></i>Update
-                                            </button>
+                                            {{-- Logika terbalik: Operation bisa update, yang lain lihat --}}
+                                            @if ($isOperation || $isAuthorized)
+                                                <button type="button" class="btn btn-primary btn-sm edit-item-group-btn"
+                                                    data-bs-toggle="modal" data-bs-target="#UpdateItemGroupModal"
+                                                    data-item-name="{{ $item->nama_item }}"
+                                                    data-quantity="{{ $item->quantity }}"
+                                                    data-status="{{ $item->status }}"
+                                                    data-original-items="{{ $item->original_items }}">
+                                                    <i class="bi bi-pencil me-1"></i>
+                                                    {{ $isOperation ? 'Update' : 'Lihat' }}
+                                                </button>
+                                            @else
+                                                -
+                                            @endif
                                         </td>
                                     </tr>
                                 @empty
@@ -889,15 +917,13 @@
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">Edit Item Group</h5>
+                        <h5 class="modal-title" id="updateItemGroupModalTitle">Edit Item Group</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    {{-- Pastikan route 'update.item.group' sudah didefinisikan di web.php --}}
                     <form method="POST" action="{{ route('update.item.group') }}" enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
                         <div class="modal-body">
-                            {{-- Input tersembunyi untuk data JSON item asli --}}
                             <input type="hidden" id="group_original_items" name="original_items">
 
                             <div class="mb-3">
@@ -909,7 +935,7 @@
                                 <label for="group_quantity" class="form-label">Total Quantity:</label>
                                 <input type="number" class="form-control" id="group_quantity" name="quantity" readonly>
                             </div>
-                            <div class="mb-3">
+                            <div class="mb-3" id="group_bukti_section">
                                 <label for="group_bukti" class="form-label">Upload Bukti Baru (Opsional):</label>
                                 <input type="file" class="form-control" id="group_bukti" name="bukti_foto">
                                 <small class="form-text text-muted">Jika tidak diisi, bukti foto lama tidak akan
@@ -925,7 +951,8 @@
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                            <button type="submit" class="btn btn-primary" id="saveItemGroupChangesBtn">Save
+                                Changes</button>
                         </div>
                     </form>
                 </div>
@@ -1218,43 +1245,75 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // New script for handling modal pop-up from status cells
+            // Definisikan variabel otorisasi di JavaScript untuk akses mudah
+            const isAuthorized = {{ $isAuthorized ? 'true' : 'false' }};
+            const isOperation = {{ $isOperation ? 'true' : 'false' }};
+
             const updateTaskModal = document.getElementById('UpdateTaskModal');
             const projectHistoryModalEl = document.getElementById('ProjectHistoryModal');
+
             if (updateTaskModal) {
                 updateTaskModal.addEventListener('show.bs.modal', function(event) {
                     const cell = event.relatedTarget;
+                    const modal = this;
 
+                    // Ambil semua data dari atribut data-*
                     const idTask = cell.getAttribute('data-id-task');
                     const task = cell.getAttribute('data-task');
                     const namaGate = cell.getAttribute('data-nama-gate');
                     const status = cell.getAttribute('data-status');
                     const executor = cell.getAttribute('data-executor');
-                    // START: Ambil data notes dan outstanding
                     const notes = cell.getAttribute('data-notes');
                     const outstanding = cell.getAttribute('data-outstanding');
-                    // END: Ambil data notes dan outstanding
                     const buktiPekerjaan = cell.getAttribute('data-bukti-pekerjaan');
 
-                    const modal = this;
+                    // Isi field modal dengan data
                     modal.querySelector('#modal_id_task').value = idTask;
                     modal.querySelector('#modal_task').value = task;
                     modal.querySelector('#modal_nama_gate').value = namaGate;
                     modal.querySelector('#modal_status').value = status;
                     modal.querySelector('#modal_executor').value = executor || '';
-                    // START: Isi field notes dan outstanding di modal
                     modal.querySelector('#modal_notes').value = notes || '';
                     modal.querySelector('#modal_outstanding').value = outstanding || '';
-                    // END: Isi field notes dan outstanding di modal
                     modal.querySelector('#modal_bukti_pekerjaan').value = '';
 
+                    // Atur visibilitas dan status elemen berdasarkan peran pengguna
+                    const modalTitle = modal.querySelector('#updateTaskModalTitle');
+                    const statusSelect = modal.querySelector('#modal_status');
+                    const executorInput = modal.querySelector('#modal_executor');
+                    const notesTextarea = modal.querySelector('#modal_notes');
+                    const outstandingTextarea = modal.querySelector('#modal_outstanding');
+                    const uploadSection = modal.querySelector('#upload-bukti-section');
+                    const submitButton = modal.querySelector('#submit-task-update-btn');
                     const viewBuktiContainer = modal.querySelector('#view-bukti-container');
                     const viewBuktiLink = modal.querySelector('#view-bukti-link');
+
+                    // Logika untuk menampilkan/menyembunyikan link bukti
                     if (buktiPekerjaan) {
                         viewBuktiLink.setAttribute('href', buktiPekerjaan);
                         viewBuktiContainer.style.display = 'block';
                     } else {
                         viewBuktiContainer.style.display = 'none';
+                    }
+
+                    if (isAuthorized) {
+                        // Pengguna yang berwenang: fungsionalitas penuh
+                        modalTitle.textContent = 'Update Task Progress';
+                        statusSelect.disabled = false;
+                        executorInput.disabled = false;
+                        notesTextarea.disabled = false;
+                        outstandingTextarea.disabled = false;
+                        uploadSection.style.display = 'block';
+                        submitButton.style.display = 'block';
+                    } else {
+                        // Pengguna tidak berwenang (termasuk Operation): mode hanya lihat
+                        modalTitle.textContent = 'Lihat Progress Tugas';
+                        statusSelect.disabled = true;
+                        executorInput.disabled = true;
+                        notesTextarea.disabled = true;
+                        outstandingTextarea.disabled = true;
+                        uploadSection.style.display = 'none';
+                        submitButton.style.display = 'none';
                     }
                 });
             }
@@ -1272,7 +1331,6 @@
                 });
             }
 
-            // START: SCRIPT BARU UNTUK MODAL EDIT INFO OFFICE
             const editOfficeInfoModal = document.getElementById('EditOfficeInfoModal');
             if (editOfficeInfoModal) {
                 editOfficeInfoModal.addEventListener('show.bs.modal', function(event) {
@@ -1286,9 +1344,7 @@
                     modal.querySelector('#edit_office_ip').value = ip;
                 });
             }
-            // END: SCRIPT BARU UNTUK MODAL EDIT INFO OFFICE
 
-            // START: SCRIPT BARU UNTUK MODAL EDIT INFO GATE
             const editGateInfoModal = document.getElementById('EditGateInfoModal');
             if (editGateInfoModal) {
                 editGateInfoModal.addEventListener('show.bs.modal', function(event) {
@@ -1307,15 +1363,12 @@
                 const historyTableBody = document.getElementById('project_history_table_body');
                 const projectCode = '{{ $project_code }}';
 
-                // Tampilkan status loading
                 historyTableBody.innerHTML =
                     `<tr><td colspan="6" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
 
-                // --- MODIFIED: Using route() helper for history URL ---
                 let historyUrl = "{{ route('project.history', ['project_code' => ':projectCode']) }}";
                 historyUrl = historyUrl.replace(':projectCode', projectCode);
 
-                // Ambil data riwayat proyek
                 fetch(historyUrl)
                     .then(response => {
                         if (!response.ok) {
@@ -1324,7 +1377,7 @@
                         return response.json();
                     })
                     .then(data => {
-                        historyTableBody.innerHTML = ''; // Hapus status loading
+                        historyTableBody.innerHTML = '';
                         if (data.length > 0) {
                             data.forEach(history => {
                                 const row = `
@@ -1399,13 +1452,15 @@
 
 
     <script>
-        // Script untuk modal checklist yang baru
         document.addEventListener('DOMContentLoaded', function() {
-            // [BARU] Script untuk modal update grup item
+            const isAuthorized = {{ $isAuthorized ? 'true' : 'false' }};
+            const isOperation = {{ $isOperation ? 'true' : 'false' }};
+
             const updateItemGroupModal = document.getElementById('UpdateItemGroupModal');
             if (updateItemGroupModal) {
                 updateItemGroupModal.addEventListener('show.bs.modal', function(event) {
-                    const button = event.relatedTarget; // Tombol yang memicu modal
+                    const button = event.relatedTarget;
+                    const modal = this;
 
                     // Ekstrak informasi dari atribut data-*
                     const itemName = button.getAttribute('data-item-name');
@@ -1414,14 +1469,30 @@
                     const originalItems = button.getAttribute('data-original-items');
 
                     // Perbarui konten modal
-                    const modal = this;
                     modal.querySelector('#group_nama_item').value = itemName;
                     modal.querySelector('#group_quantity').value = quantity;
                     modal.querySelector('#group_status').value = status;
                     modal.querySelector('#group_original_items').value = originalItems;
-
-                    // Kosongkan input file
                     modal.querySelector('#group_bukti').value = '';
+
+                    // Ambil elemen modal untuk dimanipulasi
+                    const modalTitle = modal.querySelector('#updateItemGroupModalTitle');
+                    const buktiSection = modal.querySelector('#group_bukti_section');
+                    const statusSelect = modal.querySelector('#group_status');
+                    const saveButton = modal.querySelector('#saveItemGroupChangesBtn');
+
+                    // Atur modal berdasarkan peran (LOGIKA DIPERBAIKI)
+                    if (isOperation) {
+                        modalTitle.textContent = 'Update Item Group';
+                        buktiSection.style.display = 'block';
+                        statusSelect.disabled = false;
+                        saveButton.style.display = 'block';
+                    } else if (isAuthorized) {
+                        modalTitle.textContent = 'Lihat Item Group';
+                        buktiSection.style.display = 'none'; // Sembunyikan opsi upload
+                        statusSelect.disabled = true; // Nonaktifkan pilihan status
+                        saveButton.style.display = 'none'; // Sembunyikan tombol simpan
+                    }
                 });
             }
         });
@@ -1432,176 +1503,185 @@
             // =======================================================================
             // SCRIPT UNTUK CUSTOM TASK (LOGIKA BARU)
             // =======================================================================
+            const isAuthorizedForCustomTask = {{ $isAuthorized ? 'true' : 'false' }};
+
             const customTasksContainer = document.getElementById('custom-tasks-container');
             const createCustomTaskBtn = document.getElementById('create-custom-task-btn');
             const templateCard = document.getElementById('custom-task-template');
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
-            // Elemen-elemen Modal Pembuatan Task
-            const createTaskModalEl = document.getElementById('createCustomTaskModal');
-            const createTaskModal = new bootstrap.Modal(createTaskModalEl);
-            const confirmCreateBtn = document.getElementById('confirm_create_task_btn');
-            const addNewColumnFieldBtn = document.getElementById('add_new_column_field_btn');
-            const columnsContainer = document.getElementById('new_task_columns_container');
-            const newTaskTitleInput = document.getElementById('new_task_title');
+            // Elemen-elemen Modal Pembuatan Task (Hanya jika pengguna berwenang)
+            if (isAuthorizedForCustomTask) {
+                const createTaskModalEl = document.getElementById('createCustomTaskModal');
+                const createTaskModal = new bootstrap.Modal(createTaskModalEl);
+                const confirmCreateBtn = document.getElementById('confirm_create_task_btn');
+                const addNewColumnFieldBtn = document.getElementById('add_new_column_field_btn');
+                const columnsContainer = document.getElementById('new_task_columns_container');
+                const newTaskTitleInput = document.getElementById('new_task_title');
 
-            // Fungsi untuk menambahkan field input kolom di dalam modal
-            function addColumnField(value = '') {
-                const colDiv = document.createElement('div');
-                colDiv.className = 'input-group mb-2';
-                colDiv.innerHTML = `
+                function addColumnField(value = '') {
+                    const colDiv = document.createElement('div');
+                    colDiv.className = 'input-group mb-2';
+                    colDiv.innerHTML = `
                 <input type="text" class="form-control new-column-name" placeholder="Nama Kolom" value="${value}">
                 <button class="btn btn-outline-danger remove-column-field-btn" type="button"><i class="bi bi-trash"></i></button>
             `;
-                colDiv.querySelector('.remove-column-field-btn').addEventListener('click', () => colDiv.remove());
-                columnsContainer.appendChild(colDiv);
-            }
-
-            // 1. Reset dan siapkan modal saat akan ditampilkan
-            createTaskModalEl.addEventListener('show.bs.modal', function() {
-                columnsContainer.innerHTML = '';
-                newTaskTitleInput.value = 'Judul Kustom Baru';
-                addColumnField(); // Tambahkan satu field kolom kosong sebagai permulaan
-            });
-
-            // Tambah field kolom baru di dalam modal
-            addNewColumnFieldBtn.addEventListener('click', () => addColumnField());
-
-            // 2. Buat kartu baru saat tombol "Buat Kartu" di modal diklik
-            confirmCreateBtn.addEventListener('click', () => {
-                const title = newTaskTitleInput.value.trim();
-                const headers = Array.from(columnsContainer.querySelectorAll('.new-column-name'))
-                    .map(input => input.value.trim())
-                    .filter(name => name !== ''); // Abaikan kolom yang namanya kosong
-
-                if (!title) {
-                    alert('Judul task tidak boleh kosong.');
-                    return;
+                    colDiv.querySelector('.remove-column-field-btn').addEventListener('click', () => colDiv
+                        .remove());
+                    columnsContainer.appendChild(colDiv);
                 }
 
-                // Clone template kartu
-                const newCard = templateCard.firstElementChild.cloneNode(true);
-                newCard.setAttribute('data-task-id', '');
-                newCard.querySelector('.card-title-display').textContent = title;
-                newCard.querySelector('.card-title-input').value = title;
-
-                // Bangun tabel secara dinamis berdasarkan input dari modal
-                const table = newCard.querySelector('.custom-task-table');
-                const theadTr = table.querySelector('thead tr');
-                const tbody = table.querySelector('tbody');
-
-                // Kosongkan isi template default
-                theadTr.innerHTML = '';
-                tbody.innerHTML = '';
-
-                // Tambahkan header baru
-                headers.forEach(headerText => {
-                    const th = document.createElement('th');
-                    th.innerHTML =
-                        `<span class="header-text">${headerText}</span><input type="text" class="form-control d-none header-input" value="${headerText}">`;
-                    theadTr.appendChild(th);
+                createTaskModalEl.addEventListener('show.bs.modal', function() {
+                    columnsContainer.innerHTML = '';
+                    newTaskTitleInput.value = 'Judul Kustom Baru';
+                    addColumnField();
                 });
 
-                // Tambahkan satu baris data kosong jika ada header
-                if (headers.length > 0) {
-                    const tr = tbody.insertRow();
-                    headers.forEach(() => {
-                        const td = tr.insertCell();
-                        td.innerHTML = '<input type="text" class="form-control" value="">';
+                addNewColumnFieldBtn.addEventListener('click', () => addColumnField());
+
+                confirmCreateBtn.addEventListener('click', () => {
+                    const title = newTaskTitleInput.value.trim();
+                    const headers = Array.from(columnsContainer.querySelectorAll('.new-column-name'))
+                        .map(input => input.value.trim())
+                        .filter(name => name !== '');
+
+                    if (!title) {
+                        alert('Judul task tidak boleh kosong.');
+                        return;
+                    }
+
+                    const newCard = templateCard.firstElementChild.cloneNode(true);
+                    newCard.setAttribute('data-task-id', '');
+                    newCard.querySelector('.card-title-display').textContent = title;
+                    newCard.querySelector('.card-title-input').value = title;
+
+                    const table = newCard.querySelector('.custom-task-table');
+                    const theadTr = table.querySelector('thead tr');
+                    const tbody = table.querySelector('tbody');
+
+                    theadTr.innerHTML = '';
+                    tbody.innerHTML = '';
+
+                    headers.forEach(headerText => {
+                        const th = document.createElement('th');
+                        th.innerHTML =
+                            `<span class="header-text">${headerText}</span><input type="text" class="form-control d-none header-input" value="${headerText}">`;
+                        theadTr.appendChild(th);
+                    });
+
+                    if (headers.length > 0) {
+                        const tr = tbody.insertRow();
+                        headers.forEach(() => {
+                            const td = tr.insertCell();
+                            td.innerHTML = '<input type="text" class="form-control" value="">';
+                        });
+                    }
+
+                    customTasksContainer.appendChild(newCard);
+                    initializeCardEventListeners(newCard);
+                    createTaskModal.hide();
+                });
+            }
+
+
+            function initializeCardEventListeners(card) {
+                if (!isAuthorizedForCustomTask) return; // Hentikan jika tidak berwenang
+
+                card.querySelector('.save-btn')?.addEventListener('click', () => saveOrUpdateTask(card));
+                card.querySelector('.delete-card-btn')?.addEventListener('click', () => deleteTask(card));
+                card.querySelector('.edit-title-btn')?.addEventListener('click', () => toggleTitleEdit(card));
+
+                const addRowBtn = card.querySelector('.add-row-btn');
+                if (addRowBtn) {
+                    addRowBtn.addEventListener('click', () => {
+                        const table = card.querySelector('.custom-task-table');
+                        const tbody = table.querySelector('tbody');
+                        if (tbody.rows.length > 0) {
+                            const newRow = tbody.rows[tbody.rows.length - 1].cloneNode(true);
+                            newRow.querySelectorAll('input').forEach(input => input.value = '');
+                            tbody.appendChild(newRow);
+                        } else {
+                            const headers = table.querySelectorAll('thead th');
+                            if (headers.length > 0) {
+                                const newRow = tbody.insertRow();
+                                for (let i = 0; i < headers.length; i++) {
+                                    const newCell = newRow.insertCell();
+                                    newCell.innerHTML =
+                                        '<input type="text" class="form-control" value="">';
+                                }
+                            }
+                        }
                     });
                 }
 
-                // Tambahkan kartu baru ke halaman dan inisialisasi event listener-nya
-                customTasksContainer.appendChild(newCard);
-                initializeCardEventListeners(newCard);
-
-                // Tutup modal
-                createTaskModal.hide();
-            });
-
-            // 3. Inisialisasi semua event listener pada sebuah kartu
-            function initializeCardEventListeners(card) {
-                card.querySelector('.save-btn').addEventListener('click', () => saveOrUpdateTask(card));
-                card.querySelector('.delete-card-btn').addEventListener('click', () => deleteTask(card));
-                card.querySelector('.edit-title-btn').addEventListener('click', () => toggleTitleEdit(card));
-
-                card.querySelector('.add-row-btn').addEventListener('click', () => {
-                    const table = card.querySelector('.custom-task-table');
-                    const tbody = table.querySelector('tbody');
-                    if (tbody.rows.length > 0) {
-                        const newRow = tbody.rows[tbody.rows.length - 1].cloneNode(true);
-                        newRow.querySelectorAll('input').forEach(input => input.value = '');
-                        tbody.appendChild(newRow);
-                    } else {
-                        const headers = table.querySelectorAll('thead th');
-                        if (headers.length > 0) {
-                            const newRow = tbody.insertRow();
-                            for (let i = 0; i < headers.length; i++) {
-                                const newCell = newRow.insertCell();
-                                newCell.innerHTML = '<input type="text" class="form-control" value="">';
-                            }
+                const removeRowBtn = card.querySelector('.remove-row-btn');
+                if (removeRowBtn) {
+                    removeRowBtn.addEventListener('click', () => {
+                        const table = card.querySelector('.custom-task-table');
+                        const rows = table.querySelectorAll('tbody tr');
+                        if (rows.length > 1) {
+                            rows[rows.length - 1].remove();
                         }
-                    }
-                });
+                    });
+                }
 
-                card.querySelector('.remove-row-btn').addEventListener('click', () => {
-                    const table = card.querySelector('.custom-task-table');
-                    const rows = table.querySelectorAll('tbody tr');
-                    if (rows.length > 1) {
-                        rows[rows.length - 1].remove();
-                    }
-                });
 
-                card.querySelector('.add-col-btn').addEventListener('click', () => {
-                    const table = card.querySelector('.custom-task-table');
-                    const newHeaderName = prompt("Masukkan nama header kolom baru:", `Kolom Baru`);
-                    if (newHeaderName) {
-                        const newTh = document.createElement('th');
-                        newTh.innerHTML =
-                            `<span class="header-text">${newHeaderName}</span><input type="text" class="form-control d-none header-input" value="${newHeaderName}">`;
-                        table.querySelector('thead tr').appendChild(newTh);
+                const addColBtn = card.querySelector('.add-col-btn');
+                if (addColBtn) {
+                    addColBtn.addEventListener('click', () => {
+                        const table = card.querySelector('.custom-task-table');
+                        const newHeaderName = prompt("Masukkan nama header kolom baru:", `Kolom Baru`);
+                        if (newHeaderName) {
+                            const newTh = document.createElement('th');
+                            newTh.innerHTML =
+                                `<span class="header-text">${newHeaderName}</span><input type="text" class="form-control d-none header-input" value="${newHeaderName}">`;
+                            table.querySelector('thead tr').appendChild(newTh);
 
-                        table.querySelectorAll('tbody tr').forEach(row => {
-                            const newTd = document.createElement('td');
-                            newTd.innerHTML = '<input type="text" class="form-control" value="">';
-                            row.appendChild(newTd);
-                        });
-                    }
-                });
+                            table.querySelectorAll('tbody tr').forEach(row => {
+                                const newTd = document.createElement('td');
+                                newTd.innerHTML =
+                                    '<input type="text" class="form-control" value="">';
+                                row.appendChild(newTd);
+                            });
+                        }
+                    });
+                }
 
-                card.querySelector('.remove-col-btn').addEventListener('click', () => {
-                    const table = card.querySelector('.custom-task-table');
-                    const headers = table.querySelectorAll('thead th');
-                    if (headers.length > 1) {
-                        headers[headers.length - 1].remove();
-                        table.querySelectorAll('tbody tr').forEach(row => {
-                            const cells = row.querySelectorAll('td');
-                            cells[cells.length - 1].remove();
-                        });
-                    }
-                });
+
+                const removeColBtn = card.querySelector('.remove-col-btn');
+                if (removeColBtn) {
+                    removeColBtn.addEventListener('click', () => {
+                        const table = card.querySelector('.custom-task-table');
+                        const headers = table.querySelectorAll('thead th');
+                        if (headers.length > 1) {
+                            headers[headers.length - 1].remove();
+                            table.querySelectorAll('tbody tr').forEach(row => {
+                                const cells = row.querySelectorAll('td');
+                                cells[cells.length - 1].remove();
+                            });
+                        }
+                    });
+                }
             }
 
-            // 4. Inisialisasi listener untuk kartu yang sudah ada saat halaman dimuat
             document.querySelectorAll('.custom-task-card').forEach(card => {
                 initializeCardEventListeners(card);
             });
 
-            // 5. [FIX] Fungsi untuk toggle edit judul dengan UX yang lebih baik
             function toggleTitleEdit(card) {
                 const display = card.querySelector('.card-title-display');
                 const input = card.querySelector('.card-title-input');
                 const button = card.querySelector('.edit-title-btn');
                 const buttonText = button.querySelector('span');
 
-                if (display.classList.contains('d-none')) { // Dari mode edit kembali ke mode display
+                if (display.classList.contains('d-none')) {
                     display.textContent = input.value;
                     display.classList.remove('d-none');
                     input.classList.add('d-none');
                     buttonText.textContent = 'Edit Judul';
                     button.classList.remove('btn-success');
                     button.classList.add('btn-outline-secondary');
-                } else { // Dari mode display ke mode edit
+                } else {
                     input.value = display.textContent;
                     display.classList.add('d-none');
                     input.classList.remove('d-none');
@@ -1612,12 +1692,10 @@
                 }
             }
 
-            // 6. Fungsi untuk menyimpan atau memperbarui data (logika fetch tetap sama)
             async function saveOrUpdateTask(card) {
                 const taskId = card.getAttribute('data-task-id');
                 const isUpdate = taskId !== '';
 
-                // --- MODIFIED: Using route() helper for custom task URLs ---
                 let url;
                 if (isUpdate) {
                     url = "{{ route('custom-tasks.update', ['customTask' => ':taskId']) }}".replace(':taskId',
@@ -1687,7 +1765,6 @@
                 }
             }
 
-            // 7. Fungsi untuk menghapus kartu (logika tetap sama)
             async function deleteTask(card) {
                 const taskId = card.getAttribute('data-task-id');
                 if (!taskId) {
@@ -1697,7 +1774,6 @@
 
                 if (confirm('Apakah Anda yakin ingin menghapus kartu ini?')) {
                     try {
-                        // --- MODIFIED: Using route() helper for delete URL ---
                         let url = "{{ route('custom-tasks.destroy', ['customTask' => ':taskId']) }}".replace(
                             ':taskId', taskId);
 

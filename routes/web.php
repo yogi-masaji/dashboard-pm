@@ -11,6 +11,7 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskV2Controller;
 use App\Http\Controllers\CustomTaskController;
 use App\Http\Controllers\IncomePaymentController;
+use App\Http\Controllers\KanbanController;
 
 Route::get('/', function () {
     return view('login');
@@ -111,3 +112,5 @@ Route::post('/get-lost-income', [IncomePaymentController::class, 'getLostIncomeP
 Route::get('/project/{project_code}/add-access', [App\Http\Controllers\ProjectController::class, 'addAccess'])->name('project.addaccess')->middleware('auth');
 Route::post('/project/{project_code}/store-access', [App\Http\Controllers\ProjectController::class, 'storeAccess'])->name('project.storeaccess')->middleware('auth');
 Route::post('/get-rekap-income', [IncomePaymentController::class, 'getRekapIncome'])->name('income.recap.get');
+
+Route::get('/kanban', [KanbanController::class, 'KanbanView'])->name('kanban');

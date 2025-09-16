@@ -39,7 +39,7 @@ class ItemController extends Controller
                 'Thermal Printer Epson TM T82II (Incl. Adaptor + Kabel Data)',
                 'Booster',
                 'Speaker + Amply',
-                'IP Camera + Tiang Tinggi + Housing+ Sirine for Vehicle',
+                'IP Camera + Tiang Tinggi + Sirine for Vehicle',
                 'UPS Manless 1400va',
                 'Card Reader STI/MSI Entry',
                 'LED Accessories for Barrier Gate (Optional for Access Pro)',
@@ -50,7 +50,7 @@ class ItemController extends Controller
                 'Barrier Gate MX 80 Including Loop Detector',
                 'Barrier Gate Access Pro',
                 'Computer Workstation',
-                'Monitor LCD + VGA Splitter + Kabel VGA for Fee Display',
+                'Monitor LCD +Kabel VGA for Free Display',
                 'Exit Ticket Printer Epson TM U220D',
                 'QR Barcode Scanner Zebra',
                 'PPDI Interface',
@@ -132,9 +132,65 @@ class ItemController extends Controller
                 'NVIDIA VGA CARD for PC Remote',
             ];
         } else { // Default or TITO
-            $entryItems = ['Barrier Gate GS001 Including Loop Detector', 'Dispenser Cashless with LCD Monitor', 'Cpu Cashless / Industrial Mini PC + PCIO 4 Port', 'Thermal Printer EP-802 (Include Adaptor + Kabel Data)', 'UPS Manless 1200 va', 'Card Reader MSI Entry + Sam Brizzi (SAM disediakan oleh Smartpay)', 'IP Camera + Tiang PK + Housing for Face', 'IP Camera + Tiang PM + Housing for CCTV hardware Surveillance', 'Booster', 'Speaker + Amply', 'Intercom PA 2 Kit + Adaptor', 'VLD Loop Detector for Double Loop (Optional Double Loop)', 'Canopy',];
-            $exitItems = ['Barrier Gate GS001 Including Loop Detector', 'Dispenser Cashless with LCD Monitor', 'Cpu Cashless / Industrial Mini PC + PCIO 4 Port', 'Thermal Printer EP-802 (Include Adaptor + Kabel Data)', 'QR Barcode Scanner Honeywell', 'UPS Manless 1200 va', 'Card Reader STI Out', 'IP Camera + Tiang PK + Housing for Face', 'IP Camera + Tiang PM + Housing for CCTV hardware Surveillance', 'VLD Loop Detector for Double Loop (Optional Double Loop)', 'Booster', 'Speaker + Amply', 'Intercom PA 2 Kit + Adaptor', 'Canopy',];
-            $adminItems = ['PC Server', 'PC Admin', 'CPU Workstation for Remote Server', 'Printer Admin Epson LX - 310', 'QR Barcode Scanner Honeywell', 'Card Reader MSI Entry', 'UPS 2000 VA for Server', 'UPS 1200 VA for Admin', 'UPS 1200 VA for PC Remote Server', 'IP Camera Indoor for Hardware Surveillance', 'NVR 9 Channel', 'Harddisk 4 TB', 'LCD TV 32" + Bracket', 'Mouse Wireless for NVR', 'Kabel HDMI 15 M', 'Keyboard + Mouse Wireless for Remote Server', 'Converter HFMI to VGA Male', 'Fanvil X1 IP Phone', 'Yeaster S20 IP PBX',];
+            $entryItems = [
+                'Barrier Gate MX 80 Including Loop Detector',
+                'Barrier Gate Access Pro',
+                'Dispenser Cashless',
+                'Cpu Cashless + PCIO 4 Port WCH382',
+                'Monitor 15,6"',
+                'IP Camera for Face',
+                'Booster',
+                'Speaker + Amply',
+                'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
+                'UPS Manless 1400va',
+                'Card Reader STI/MSI Entry + Sam Brizi',
+                'Intercome PA 2 Kit',
+                'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                'VLD Loop Detector for Vehicle',
+            ];
+
+            $exitItems = [
+                'Barrier Gate MX 80 Including Loop Detector',
+                'Barrier Gate Access Pro',
+                'Dispenser Cashless',
+                'Cpu Cashless + PCIO 4 Port WCH382',
+                'Monitor 15,6"',
+                'Printer Epson TM-T82ii',
+                'IP Camera for Face',
+                'Booster',
+                'Speaker + Amply',
+                'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
+                'UPS Manless 1400va',
+                'Card Reader STI/MSI (Deduct)',
+                'Intercome PA 2 Kit',
+                'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                'Loop Detector for Vehicle',
+                'Tombol Touchless + Adaptor',
+            ];
+
+            $adminItems = [
+                'PC Server',
+                'PC Admin',
+                'Printer Admin',
+                'Card Reader STI Entry + Sam BRI + Casing',
+                'UPS for Server',
+                'UPS 1400va for Admin',
+                'UPS 1400va for NVR',
+                'UPS 1400va for PC Remote',
+                'IP Camera Indoor',
+                'NVR 9 Channel',
+                'Harddisk 4 TB',
+                'Monitor LCD Zyrex ZM-238T (Touchscreen)',
+                'Mouse Wireless for NVR',
+                'Kabel HDMI 15 M',
+                'PC for Remote',
+                'Keyboard + Mouse Wireless for Server Remote',
+                'Converter HDMI to VGA Male',
+                'Fanvil X1 IP Phone + Headset HT201',
+                'Yeaster S20 IP PBX',
+                'TV LCD 32" + Bracket 32" for NVR & PC Remote',
+                'NVIDIA VGA CARD for PC Remote',
+            ];
         }
 
         return view('additem', compact('project', 'entryItems', 'exitItems', 'adminItems', 'total_pm', 'total_pk'));

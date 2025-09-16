@@ -251,7 +251,7 @@
 
                                     <div class="d-flex justify-content-around mt-auto text-center">
                                         <div class="progress-wrapper">
-                                            <div class="mb-1 small">Checklist</div>
+                                            <div class="mb-1 small">Checklist Items</div>
                                             <div class="progress-container">
                                                 <div class="progress-circle"
                                                     style="--percent: {{ $p->totalprogresItem }};"></div>
