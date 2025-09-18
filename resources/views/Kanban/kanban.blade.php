@@ -4,9 +4,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trello Clone</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Kanban Board</title>
+    {{-- Library & CSS Utama --}}
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/litepicker/dist/litepicker.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/litepicker/dist/css/litepicker.css" />
+
+    {{-- Style dari Trello 9.html yang disesuaikan --}}
     <style>
+        :root {
+            --board-bg: #fff;
+            --column-bg: #f1f2f4;
+            --card-bg: #fff;
+            --text-dark: #172b4d;
+            --text-light: #5e6c84;
+            --border-color: #dfe1e6;
+            --hover-light: #e9ebee;
+            --primary-blue: #0079bf;
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -15,15 +32,14 @@
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #fff;
-            color: #172b4d;
+            background: var(--board-bg);
+            color: var(--text-dark);
             display: flex;
             flex-direction: column;
             height: 100vh;
             overflow: hidden;
         }
 
-        /* --- New Layout Styles --- */
         .top-navbar {
             display: flex;
             align-items: center;
@@ -33,7 +49,6 @@
             border-bottom: 1px solid #3a3a3a;
             color: #fff;
             flex-shrink: 0;
-            z-index: 200;
         }
 
         .navbar-title {
@@ -50,11 +65,9 @@
         .sidebar {
             width: 260px;
             background-color: #f7f8fa;
-            border-right: 1px solid #dfe1e6;
+            border-right: 1px solid var(--border-color);
             padding: 20px;
             flex-shrink: 0;
-            display: flex;
-            flex-direction: column;
         }
 
         .sidebar-header {
@@ -63,19 +76,24 @@
             margin-bottom: 20px;
         }
 
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+        }
+
         .sidebar-nav-item {
             display: block;
             padding: 8px 12px;
             border-radius: 4px;
             text-decoration: none;
-            color: #172b4d;
+            color: var(--text-dark);
             margin-bottom: 4px;
             font-size: 14px;
             cursor: pointer;
         }
 
         .sidebar-nav-item:hover {
-            background-color: #e9ebee;
+            background-color: var(--hover-light);
         }
 
         .sidebar-nav-item.create-board {
@@ -84,8 +102,12 @@
 
         .sidebar-nav-item.active {
             background-color: #e4f0f6;
-            color: #0079bf;
+            color: var(--primary-blue);
             font-weight: bold;
+        }
+
+        .sidebar-nav-item.disabled {
+            display: none;
         }
 
         .content-wrapper {
@@ -106,115 +128,11 @@
         .board-title {
             font-size: 20px;
             font-weight: 600;
-            margin-right: auto;
         }
 
         .main-content {
             flex-grow: 1;
             overflow: auto;
-            /* Enable scrolling for this container */
-            background-color: #fff;
-        }
-
-        /* --- Original Style Adjustments for Light Theme --- */
-        .view-switcher {
-            position: relative;
-            margin-left: 16px;
-        }
-
-        .view-switcher-btn {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background-color: #2a2a2a;
-            border: 1px solid #4a4a4a;
-            border-radius: 6px;
-            padding: 6px 12px;
-            color: #fff;
-            cursor: pointer;
-            font-size: 14px;
-            transition: background-color 0.2s ease;
-        }
-
-        .view-switcher-btn:hover {
-            background-color: #3a3a3a;
-        }
-
-        .view-switcher-btn svg {
-            width: 16px;
-            height: 16px;
-        }
-
-        .view-menu {
-            display: none;
-            position: absolute;
-            top: 100%;
-            left: 0;
-            margin-top: 8px;
-            background-color: #2a2a2a;
-            border: 1px solid #4a4a4a;
-            border-radius: 8px;
-            width: 280px;
-            padding: 8px;
-            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
-            color: #fff;
-        }
-
-        .view-menu.show {
-            display: block;
-        }
-
-        .view-menu-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 4px 8px 12px;
-            border-bottom: 1px solid #4a4a4a;
-            margin-bottom: 8px;
-        }
-
-        .view-menu-title {
-            font-weight: 600;
-            color: #ccc;
-        }
-
-        .view-menu-close {
-            background: none;
-            border: none;
-            color: #888;
-            font-size: 20px;
-            cursor: pointer;
-            padding: 4px;
-        }
-
-        .view-menu-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 10px;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: background-color 0.2s ease;
-            font-size: 14px;
-        }
-
-        .view-menu-item:hover {
-            background-color: #3a3a3a;
-        }
-
-        .view-menu-item.active {
-            background-color: #3b82f6;
-            color: #fff;
-        }
-
-        .view-menu-item svg {
-            width: 20px;
-            height: 20px;
-            color: #ccc;
-        }
-
-        .view-menu-item.active svg {
-            color: #fff;
         }
 
         .main-content::-webkit-scrollbar {
@@ -223,36 +141,39 @@
         }
 
         .main-content::-webkit-scrollbar-track {
-            background: #e9ebee;
+            background: var(--hover-light);
         }
 
         .main-content::-webkit-scrollbar-thumb {
             background-color: #bdc3c7;
             border-radius: 10px;
-            border: 2px solid #e9ebee;
+            border: 2px solid var(--hover-light);
         }
 
-        .main-content::-webkit-scrollbar-thumb:hover {
-            background-color: #95a5a6;
+        .division-header {
+            padding: 10px 15px;
+            background-color: #e9ecef;
+            color: var(--text-light);
+            font-weight: bold;
+            border-radius: 5px;
+            margin: 10px 20px 0;
+            text-transform: uppercase;
+            font-size: 14px;
         }
 
         .kanban-board {
             display: flex;
             gap: 10px;
-            padding: 0 20px 20px 20px;
+            padding: 20px;
             min-height: 100%;
             width: fit-content;
             align-items: flex-start;
         }
 
-        .kanban-board.hidden {
-            display: none;
-        }
-
         .column {
             min-width: 280px;
             width: 280px;
-            background: #f1f2f4;
+            background: var(--column-bg);
             border-radius: 8px;
             padding: 8px;
             display: flex;
@@ -268,126 +189,143 @@
             margin-bottom: 10px;
             font-weight: 600;
             font-size: 14px;
-            color: #172b4d;
+            color: var(--text-dark);
             cursor: grab;
-            position: relative;
         }
 
-        .column-options-btn {
-            background: none;
-            border: none;
-            color: #5e6c84;
-            cursor: pointer;
-            padding: 5px;
-            border-radius: 4px;
-        }
-
-        .column-options-btn:hover {
-            background-color: #dfe1e6;
-            color: #172b4d;
-        }
-
-        .column-options-menu {
-            display: none;
-            position: absolute;
-            top: 100%;
-            right: 0;
-            background-color: #fff;
-            border: 1px solid #dfe1e6;
-            border-radius: 6px;
-            width: 200px;
-            padding: 5px;
-            z-index: 10;
-            box-shadow: 0 4px 12px rgba(9, 30, 66, .15);
-        }
-
-        .column-options-menu.show {
-            display: block;
-        }
-
-        .column-options-menu-item {
-            padding: 8px 12px;
-            cursor: pointer;
-            border-radius: 4px;
-            font-size: 13px;
-        }
-
-        .column-options-menu-item:hover {
-            background-color: #f1f2f4;
+        .column-title-wrapper {
+            flex-grow: 1;
         }
 
         .column-title {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-grow: 1;
-            min-width: 0;
-        }
-
-        .column-name {
             cursor: pointer;
-            padding: 5px;
+            padding: 4px;
             border-radius: 3px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
         }
 
-        .column-name:hover {
+        .column-title:hover {
             background-color: #dfe1e6;
         }
 
-        .column-name-input {
-            background-color: #fff;
-            color: #172b4d;
-            border: 1px solid #0079bf;
-            border-radius: 3px;
-            padding: 5px;
-            font-family: inherit;
-            font-size: 14px;
-            font-weight: 600;
+        .column-title-input {
             display: none;
             width: 100%;
+            padding: 4px;
+            border: 2px solid var(--primary-blue);
+            border-radius: 3px;
+            font-size: 14px;
+            font-weight: 600;
         }
 
         .cards-container {
             flex-grow: 1;
             min-height: 50px;
             overflow-y: auto;
-            /* Enable vertical scroll inside cards container */
-            padding: 0 8px;
-        }
-
-        .cards-container::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        .cards-container::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .cards-container::-webkit-scrollbar-thumb {
-            background-color: #ccc;
-            border-radius: 10px;
-        }
-
-        .cards-container::-webkit-scrollbar-thumb:hover {
-            background-color: #aaa;
+            padding: 0 4px;
         }
 
         .card {
-            background: #fff;
+            background: var(--card-bg);
             border-radius: 6px;
             padding: 12px;
             margin-bottom: 8px;
             cursor: pointer;
             transition: all 0.2s ease;
             box-shadow: 0 1px 1px rgba(9, 30, 66, .25);
-            border: 1px solid #dfe1e6;
+            border: 1px solid var(--border-color);
         }
 
         .card:hover {
-            border-color: #0079bf;
+            border-color: var(--primary-blue);
+        }
+
+        .card-header {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+        }
+
+        .card-title-container {
+            flex-grow: 1;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.4;
+            overflow-wrap: break-word;
+            cursor: text;
+        }
+
+        .card-title-edit {
+            width: 100%;
+            padding: 4px 6px;
+            margin: -4px -6px;
+            border: 2px solid var(--primary-blue);
+            border-radius: 4px;
+            outline: none;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.4;
+            resize: none;
+            overflow: hidden;
+            background-color: var(--card-bg);
+            display: none;
+        }
+
+        .card.completed .card-title {
+            text-decoration: line-through;
+            color: var(--text-light);
+        }
+
+        .card-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: var(--text-light);
+            margin-top: 8px;
+        }
+
+        .card-assignees {
+            display: flex;
+            gap: -8px;
+        }
+
+        .assignee-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #555;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 600;
+            color: #fff;
+            border: 2px solid var(--card-bg);
+        }
+
+        .card-date-range {
+            font-size: 11px;
+            color: var(--text-light);
+            padding: 2px 6px;
+            background-color: var(--column-bg);
+            border-radius: 4px;
+        }
+
+        .card-date-range.overdue {
+            color: #fff;
+            background-color: #ef4444;
+        }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-light);
+            margin-top: 8px;
         }
 
         .add-card {
@@ -395,7 +333,7 @@
             background: transparent;
             border: none;
             border-radius: 6px;
-            color: #5e6c84;
+            color: var(--text-light);
             cursor: pointer;
             text-align: left;
             font-size: 14px;
@@ -405,8 +343,13 @@
         }
 
         .add-card:hover {
-            background-color: #dfe1e6;
-            color: #172b4d;
+            background-color: var(--border-color);
+            color: var(--text-dark);
+        }
+
+        .sortable-ghost {
+            background: #cce5ff;
+            border: 1px dashed var(--primary-blue);
         }
 
         #add-column-container {
@@ -422,95 +365,38 @@
             background: transparent;
             border: none;
             border-radius: 8px;
-            color: #5e6c84;
+            color: var(--text-light);
             font-size: 14px;
             text-align: left;
             cursor: pointer;
-            transition: all 0.2s ease;
         }
 
         #add-column-btn:hover {
             background-color: #dfe1e6;
-            color: #172b4d;
+            color: var(--text-dark);
         }
 
         #add-column-form {
             display: none;
-            background-color: #f1f2f4;
             padding: 8px;
-            border-radius: 8px;
         }
 
         #new-column-name {
             width: 100%;
             padding: 10px;
             margin-bottom: 10px;
-            background: #fff;
-            border: 1px solid #ccc;
+            border: 2px solid var(--primary-blue);
             border-radius: 4px;
-            color: #172b4d;
         }
 
-        #new-column-name:focus {
-            outline: none;
-            border-color: #0079bf;
+        #add-column-form .btn-primary {
+            background: var(--primary-blue);
         }
 
-        #add-column-submit {
-            background: #0079bf;
-            color: white;
-            border: none;
-            padding: 8px 12px;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-
-        #add-column-cancel {
-            background: transparent;
-            color: #5e6c84;
-            border: none;
-            cursor: pointer;
-            margin-left: 8px;
-        }
-
-        /* --- Styles that can remain dark for contrast/modals --- */
-        #timelineView,
-        .modal,
-        .labels-modal,
-        .edit-label-modal {
-            color: #ffffff;
-        }
-
-        #timelineView {
-            background-color: #1a1a1a;
-        }
-
-        /* --- Unchanged/Minor Tweaks from Original --- */
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 8px;
-            gap: 8px;
-        }
-
-        .card-title-container {
-            flex-grow: 1;
-            min-width: 0;
-        }
-
-        .card-title {
-            font-size: 14px;
-            font-weight: 500;
-            line-height: 1.4;
-            overflow-wrap: break-word;
-            word-break: break-word;
-        }
-
-        .card-id {
-            font-size: 11px;
-            color: #5e6c84;
-            margin-left: 8px;
+        #add-column-form .btn-secondary {
+            background: none;
+            color: var(--text-light);
+            padding: 8px;
         }
 
         .card-complete-marker {
@@ -548,299 +434,22 @@
             display: block;
         }
 
-        .card-complete-marker::after {
-            content: attr(data-tooltip);
-            position: absolute;
-            bottom: 125%;
-            left: 50%;
-            transform: translateX(-50%);
-            background-color: #111;
-            color: #fff;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 11px;
-            white-space: nowrap;
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.2s ease, visibility 0.2s ease;
-            pointer-events: none;
-            z-index: 10;
-        }
-
-        .card-complete-marker:hover::after {
-            opacity: 1;
-            visibility: visible;
-        }
-
         .card-labels {
             display: flex;
             gap: 4px;
-            margin-bottom: 8px;
+            margin-top: 8px;
             flex-wrap: wrap;
         }
 
-        .label {
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-size: 10px;
-            font-weight: 500;
-        }
-
-        .card-meta {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+        .label-pill-sm {
+            padding: 2px 8px;
+            border-radius: 4px;
             font-size: 11px;
-            color: #5e6c84;
-        }
-
-        .card-assignees {
-            display: flex;
-            gap: 4px;
-        }
-
-        .assignee-avatar {
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #555;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 8px;
             font-weight: 600;
-            color: #fff;
-        }
-
-        .card-due-date {
-            font-size: 10px;
-            color: #5e6c84;
-            margin-top: 8px;
-            padding: 4px 8px;
-            background-color: #f1f2f4;
-            border-radius: 4px;
-            display: inline-block;
-        }
-
-        .card-due-date.overdue {
-            color: #fff;
-            background-color: #ef4444;
-        }
-
-        /* TIMELINE STYLES (Keep as is) */
-        #timelineView {
-            padding: 20px;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-        }
-
-        #timelineView.hidden {
-            display: none;
-        }
-
-        .timeline-header {
-            display: flex;
-            align-items: center;
-            margin-bottom: 20px;
-            flex-shrink: 0;
-        }
-
-        .timeline-nav button,
-        .timeline-view-toggle button {
-            background-color: #2a2a2a;
-            border: 1px solid #4a4a4a;
-            color: #fff;
-            padding: 6px 12px;
-            cursor: pointer;
-            transition: background-color 0.2s ease;
-        }
-
-        .timeline-nav button:hover,
-        .timeline-view-toggle button:hover {
-            background-color: #3a3a3a;
-        }
-
-        .timeline-nav button:first-child {
-            border-radius: 6px 0 0 6px;
-        }
-
-        .timeline-nav button:last-child {
-            border-radius: 0 6px 6px 0;
-            border-left: none;
-        }
-
-        #todayBtn {
-            border-left: none;
-        }
-
-        #currentMonthYear {
-            font-size: 18px;
-            font-weight: 600;
-            margin: 0 20px;
-            width: 150px;
-            text-align: center;
-        }
-
-        .timeline-view-toggle {
-            margin-left: auto;
-        }
-
-        .timeline-view-toggle button:first-child {
-            border-radius: 6px 0 0 6px;
-        }
-
-        .timeline-view-toggle button:last-child {
-            border-radius: 0 6px 6px 0;
-            border-left: none;
-        }
-
-        .timeline-view-toggle button.active {
-            background-color: #3b82f6;
-            border-color: #3b82f6;
-        }
-
-        .timeline-container {
-            flex-grow: 1;
-            overflow: auto;
-            position: relative;
-            border: 1px solid #3a3a3a;
-            border-radius: 8px;
-        }
-
-        .timeline-grid {
-            display: grid;
-            grid-template-columns: 200px auto;
-        }
-
-        .timeline-sidebar {
-            background-color: #2a2a2a;
-            position: sticky;
-            left: 0;
-            z-index: 2;
-            border-right: 1px solid #3a3a3a;
-        }
-
-        .timeline-sidebar-header {
-            height: 60px;
-            display: flex;
-            align-items: center;
-            padding: 0 15px;
-            font-weight: 600;
-            border-bottom: 1px solid #3a3a3a;
-            position: sticky;
-            top: 0;
-            background-color: #2a2a2a;
-        }
-
-        .timeline-list-row {
-            display: flex;
-            align-items: flex-start;
-            padding: 10px 15px;
-            border-bottom: 1px solid #3a3a3a;
-            font-size: 14px;
-        }
-
-        .timeline-main {
-            position: relative;
-        }
-
-        .timeline-calendar-header {
-            display: grid;
-            position: sticky;
-            top: 0;
-            background-color: #1a1a1a;
-            z-index: 1;
-            border-bottom: 1px solid #3a3a3a;
-        }
-
-        .timeline-day {
-            text-align: center;
-            padding: 8px 0;
-            border-right: 1px solid #3a3a3a;
-        }
-
-        .timeline-day-name {
-            font-size: 10px;
-            color: #888;
-        }
-
-        .timeline-day-number {
-            font-size: 14px;
-            font-weight: 600;
-        }
-
-        .timeline-day.today .timeline-day-number {
-            background-color: #3b82f6;
             color: white;
-            border-radius: 50%;
-            width: 24px;
-            height: 24px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
         }
 
-        .timeline-body {
-            position: relative;
-        }
-
-        .timeline-grid-bg {
-            display: grid;
-            grid-auto-flow: column;
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            z-index: -1;
-        }
-
-        .timeline-grid-col {
-            border-right: 1px solid #3a3a3a;
-        }
-
-        .timeline-grid-row-bg {
-            border-bottom: 1px solid #3a3a3a;
-        }
-
-        .timeline-task {
-            position: absolute;
-            height: 24px;
-            background-color: #3a3a3a;
-            border-radius: 4px;
-            color: white;
-            font-size: 12px;
-            padding: 0 8px;
-            display: flex;
-            align-items: center;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            cursor: pointer;
-            border: 1px solid #555;
-            z-index: 1;
-            touch-action: none;
-            user-select: none;
-        }
-
-        .timeline-task.completed {
-            background: #10b981;
-            text-decoration: line-through;
-        }
-
-        .timeline-task:hover {
-            border-color: #3b82f6;
-            z-index: 5;
-        }
-
-        .timeline-task.dragging {
-            opacity: 0.7;
-            z-index: 10;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-        }
-
-        /* Modal Styles (Keep dark theme) */
+        /* --- MODAL STYLES --- */
         .modal {
             display: none;
             position: fixed;
@@ -852,25 +461,47 @@
             z-index: 1000;
             align-items: center;
             justify-content: center;
+            color: #fff;
         }
 
         .modal-content {
-            position: relative;
-            top: auto;
-            left: auto;
-            transform: none;
             background: #2a2a2a;
             border-radius: 8px;
             width: 90%;
-            max-width: 800px;
-            max-height: 80vh;
-            overflow-y: auto;
+            max-width: 850px;
+            max-height: 90vh;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
         }
 
+        .modal-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid #444;
+            display: flex;
+            align-items: center;
+        }
+
+        .modal-header-title {
+            font-size: 18px;
+            font-weight: 600;
+            flex-grow: 1;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #888;
+        }
+
+        .close-btn:hover {
+            color: #fff;
+        }
+
         .modal-body {
-            padding: 20px;
+            padding: 8px 24px 24px;
             display: flex;
             gap: 30px;
             flex-grow: 1;
@@ -883,49 +514,18 @@
 
         .modal-sidebar {
             flex: 1;
-            min-width: 250px;
-        }
-
-        .modal-header {
-            padding: 20px;
-            border-bottom: 1px solid #444;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .modal-title {
-            font-size: 18px;
-            font-weight: 600;
-        }
-
-        .close-btn {
-            background: none;
-            border: none;
-            color: #888;
-            font-size: 24px;
-            cursor: pointer;
-            padding: 0;
-            width: 30px;
-            height: 30px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .close-btn:hover {
-            color: #fff;
+            min-width: 280px;
         }
 
         .modal-section {
-            margin-bottom: 20px;
+            margin-bottom: 24px;
         }
 
         .section-title {
             font-size: 14px;
             font-weight: 600;
             margin-bottom: 10px;
-            color: #fff;
+            color: #ccc;
         }
 
         .input-field,
@@ -936,7 +536,7 @@
             border: 1px solid #555;
             border-radius: 4px;
             color: #fff;
-            font-size: 13px;
+            font-size: 14px;
         }
 
         .input-field:focus,
@@ -950,258 +550,12 @@
             resize: vertical;
         }
 
-        .drag-over {
-            background: rgba(0, 121, 191, 0.1);
-        }
-
-        .column.drag-over .cards-container {
-            background: rgba(0, 121, 191, 0.1);
-        }
-
-        .dragging {
-            opacity: 0.5;
-        }
-
-        .column.dragging {
-            transform: rotate(3deg);
-            box-shadow: 0 10px 20px rgba(9, 30, 66, .25);
-        }
-
-        /* Other modals (keep as is) */
-        .members-section,
-        .labels-section,
-        .date-section,
-        .modal-actions,
-        .comments-section-header,
-        .activity-item,
-        .comment,
-        .labels-modal,
-        .edit-label-modal,
-        #archivedModal,
-        #confirmModal {
-            /* Existing styles are fine */
-        }
-
-        .members-section {
-            position: relative;
-        }
-
-        .selected-members {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-bottom: 10px;
-        }
-
-        .selected-member {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background: #3a3a3a;
-            border: 1px solid #555;
-            border-radius: 20px;
-            padding: 4px 8px 4px 4px;
-            font-size: 12px;
-        }
-
-        .selected-member-avatar {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 10px;
-            font-weight: 600;
-            flex-shrink: 0;
-        }
-
-        .selected-member-name {
-            color: #fff;
-            font-weight: 500;
-        }
-
-        .remove-member {
-            background: none;
-            border: none;
-            color: #888;
-            cursor: pointer;
-            padding: 2px;
-            margin-left: 4px;
-            border-radius: 2px;
-            width: 16px;
-            height: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-        }
-
-        .remove-member:hover {
-            background: #555;
-            color: #fff;
-        }
-
-        .add-member-btn {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            background: #3b82f6;
-            border: none;
-            color: white;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 16px;
-            font-weight: 600;
-            transition: background 0.2s ease;
-        }
-
-        .add-member-btn:hover {
-            background: #2563eb;
-        }
-
-        .members-dropdown {
-            display: none;
-            position: absolute;
-            top: 100%;
-            left: 0;
-            right: 0;
-            background: #3a3a3a;
-            border: 1px solid #555;
-            border-radius: 4px;
-            z-index: 10;
-            max-height: 200px;
-            overflow-y: auto;
-        }
-
-        .members-dropdown.show {
-            display: block;
-        }
-
-        .members-search {
-            width: 100%;
-            padding: 8px 12px;
-            background: #2a2a2a;
-            border: none;
-            border-bottom: 1px solid #555;
-            color: #fff;
-            font-size: 13px;
-        }
-
-        .members-search:focus {
-            outline: none;
-            background: #1a1a1a;
-        }
-
-        .member-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 10px;
-            cursor: pointer;
-            transition: background 0.2s ease;
-        }
-
-        .member-item:hover {
-            background: #4a4a4a;
-        }
-
-        .member-item.selected {
-            background: rgba(59, 130, 246, 0.2);
-        }
-
-        .member-avatar {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-            font-weight: 600;
-            flex-shrink: 0;
-        }
-
-        .member-info {
-            flex: 1;
-        }
-
-        .member-name {
-            font-size: 13px;
-            font-weight: 500;
-        }
-
-        .member-username {
-            font-size: 11px;
-            color: #888;
-        }
-
-        .labels-section .section-title {
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .labels-section .section-title:hover {
-            color: #3b82f6;
-        }
-
-        .selected-labels {
-            display: flex;
-            gap: 4px;
-            flex-wrap: wrap;
-            margin-bottom: 10px;
-        }
-
-        .selected-label {
-            padding: 4px 8px;
-            border-radius: 3px;
-            font-size: 11px;
-            font-weight: 500;
-            color: white;
-        }
-
-        .date-section {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 10px;
-        }
-
-        .date-label {
-            display: block;
-            font-size: 12px;
-            color: #ccc;
-            margin-bottom: 4px;
-        }
-
-        .date-input {
-            width: 100%;
-            padding: 8px 12px;
-            background: #3a3a3a;
-            border: 1px solid #555;
-            border-radius: 4px;
-            color: #fff;
-            font-size: 13px;
-            cursor: pointer;
-        }
-
-        .date-input:focus {
-            outline: none;
-            border-color: #3b82f6;
-        }
-
         .btn {
             padding: 8px 16px;
             border: none;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 13px;
             font-weight: 500;
-            transition: all 0.2s ease;
         }
 
         .btn-primary {
@@ -1231,115 +585,191 @@
             background: #dc2626;
         }
 
-        .modal-actions {
-            padding: 20px;
-            border-top: 1px solid #444;
+        .pills-container {
             display: flex;
-            gap: 10px;
-            justify-content: flex-end;
-        }
-
-        .comments-section-header {
-            display: flex;
-            justify-content: space-between;
             align-items: center;
-            margin-bottom: 15px;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
-        #toggleDetailsBtn {
-            padding: 4px 8px;
-            font-size: 12px;
-        }
-
-        .activity-item {
+        .member-pill {
             display: flex;
-            gap: 12px;
-            margin-bottom: 15px;
+            align-items: center;
+            gap: 6px;
+            background: #3a3a3a;
+            border: 1px solid #555;
+            border-radius: 20px;
+            padding: 4px 8px 4px 4px;
             font-size: 13px;
         }
 
-        .activity-icon {
-            width: 32px;
-            height: 32px;
+        .member-pill-avatar {
+            width: 24px;
+            height: 24px;
             border-radius: 50%;
-            background: #3a3a3a;
             display: flex;
             align-items: center;
             justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .activity-content {
-            flex: 1;
-            color: #ddd;
-        }
-
-        .activity-content span {
+            font-size: 10px;
             font-weight: 600;
+        }
+
+        .remove-pill-btn {
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            padding: 2px;
+            margin-left: 4px;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            line-height: 1;
+        }
+
+        .remove-pill-btn:hover {
+            background: #555;
             color: #fff;
         }
 
-        .activity-time {
-            font-size: 11px;
-            color: #888;
-            margin-top: 4px;
+        .label-pill {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            color: white;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .add-pill-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #3b82f6;
+            border: none;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background 0.2s ease;
+        }
+
+        .add-pill-btn:hover {
+            background: #2563eb;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background: #3a3a3a;
+            border: 1px solid #555;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+            z-index: 10;
+            width: 300px;
+            max-height: 250px;
+            overflow-y: auto;
+            padding: 8px 0;
+            margin-top: 5px;
+        }
+
+        .dropdown-menu.show {
             display: block;
+        }
+
+        .dropdown-search {
+            width: calc(100% - 16px);
+            margin: 0 8px 8px;
+            padding: 8px;
+            border: 1px solid #555;
+            border-radius: 3px;
+            background: #2a2a2a;
+            color: #fff;
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 12px;
+            cursor: pointer;
         }
 
         .hidden {
             display: none;
         }
 
-        .comment {
+        .dropdown-item:hover {
+            background: #4a4a4a;
+        }
+
+        .sidebar-header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .comment,
+        .activity-item {
             display: flex;
             gap: 12px;
             margin-bottom: 15px;
         }
 
-        .comment-avatar {
+        .comment-avatar,
+        .activity-avatar {
             width: 32px;
             height: 32px;
             border-radius: 50%;
-            background: #555;
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 12px;
-            font-weight: 600;
             flex-shrink: 0;
         }
 
-        .comment-content {
+        .comment-content,
+        .activity-content {
             flex: 1;
         }
 
-        .comment-author {
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 4px;
+        .comment-author,
+        .activity-author {
+            font-weight: 700;
+            font-size: 14px;
         }
 
-        .comment-time {
-            font-size: 11px;
+        .comment-time,
+        .activity-time {
+            font-size: 12px;
             color: #888;
             margin-left: 8px;
         }
 
-        .comment-text {
-            font-size: 13px;
-            line-height: 1.4;
+        .comment-text,
+        .activity-text {
+            font-size: 14px;
+            line-height: 1.5;
             color: #ddd;
+            margin-top: 4px;
         }
 
-        .labels-modal {
+        .activity-container.hidden {
             display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            z-index: 1001;
         }
 
         .labels-modal-content {
@@ -1366,22 +796,6 @@
             padding: 20px;
         }
 
-        .labels-search-input {
-            width: 100%;
-            padding: 10px 12px;
-            background: #3a3a3a;
-            border: 1px solid #3b82f6;
-            border-radius: 4px;
-            color: #fff;
-            font-size: 13px;
-            margin-bottom: 15px;
-        }
-
-        .labels-search-input:focus {
-            outline: none;
-            border-color: #2563eb;
-        }
-
         .labels-list-container {
             margin-bottom: 20px;
         }
@@ -1394,7 +808,6 @@
             margin-bottom: 8px;
             border-radius: 4px;
             cursor: pointer;
-            transition: all 0.2s ease;
         }
 
         .label-item-full:hover {
@@ -1435,7 +848,6 @@
             font-size: 12px;
             font-weight: 500;
             color: white;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
         }
 
         .label-edit-icon {
@@ -1445,18 +857,11 @@
             cursor: pointer;
             padding: 6px;
             border-radius: 4px;
-            transition: all 0.2s ease;
         }
 
         .label-edit-icon:hover {
             color: #fff;
             background: #555;
-        }
-
-        .create-label-section {
-            text-align: center;
-            padding: 15px 0;
-            border-top: 1px solid #444;
         }
 
         .create-label-btn-full {
@@ -1467,23 +872,15 @@
             font-size: 14px;
             padding: 10px;
             border-radius: 4px;
-            transition: all 0.2s ease;
+            width: 100%;
+            margin-top: 10px;
+            border-top: 1px solid #444;
+            padding-top: 15px;
         }
 
         .create-label-btn-full:hover {
             color: #fff;
             background: #3a3a3a;
-        }
-
-        .edit-label-modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            z-index: 1002;
         }
 
         .edit-label-modal-content {
@@ -1493,12 +890,11 @@
             transform: translate(-50%, -50%);
             background: #2a2a2a;
             border-radius: 8px;
-            width: 400px;
-            padding: 0;
+            width: 350px;
         }
 
         .edit-label-header {
-            padding: 20px;
+            padding: 16px;
             border-bottom: 1px solid #444;
             display: flex;
             align-items: center;
@@ -1514,18 +910,15 @@
             padding: 4px;
         }
 
-        .back-btn:hover {
-            color: #fff;
-        }
-
         .edit-label-title {
             font-size: 16px;
             font-weight: 600;
             flex: 1;
+            text-align: center;
         }
 
         .edit-label-body {
-            padding: 20px;
+            padding: 16px;
         }
 
         .label-preview {
@@ -1534,44 +927,25 @@
             border-radius: 4px;
             display: flex;
             align-items: center;
-            padding: 0 12px;
+            justify-content: center;
             font-size: 14px;
             font-weight: 500;
             color: white;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
             margin-bottom: 20px;
-        }
-
-        .label-title-input {
-            width: 100%;
-            padding: 10px 12px;
-            background: #3a3a3a;
-            border: 1px solid #555;
-            border-radius: 4px;
-            color: #fff;
-            font-size: 13px;
-            margin-bottom: 20px;
-        }
-
-        .label-title-input:focus {
-            outline: none;
-            border-color: #3b82f6;
         }
 
         .color-grid {
             display: grid;
-            grid-template-columns: repeat(5, 1fr);
+            grid-template-columns: repeat(6, 1fr);
             gap: 8px;
-            margin-bottom: 20px;
         }
 
         .color-swatch {
-            width: 40px;
-            height: 40px;
+            width: 100%;
+            padding-bottom: 100%;
             border-radius: 4px;
             cursor: pointer;
             border: 3px solid transparent;
-            transition: all 0.2s ease;
         }
 
         .color-swatch.selected {
@@ -1579,1897 +953,1233 @@
             transform: scale(0.9);
         }
 
-        .remove-color-section {
-            text-align: center;
-            padding: 15px 0;
-            border-top: 1px solid #444;
-            margin-bottom: 20px;
-        }
-
-        .remove-color-btn {
-            background: none;
-            border: none;
-            color: #888;
-            cursor: pointer;
-            font-size: 13px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin: 0 auto;
-        }
-
-        .remove-color-btn:hover {
-            color: #fff;
-        }
-
         .edit-label-actions {
-            padding: 20px;
+            padding: 16px;
             border-top: 1px solid #444;
             display: flex;
             gap: 10px;
             justify-content: space-between;
-        }
-
-        #archivedModal .modal-content {
-            max-width: 600px;
-        }
-
-        .archived-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px;
-            border-bottom: 1px solid #444;
-        }
-
-        .archived-item:last-child {
-            border-bottom: none;
-        }
-
-        .archived-item-name {
-            font-weight: 500;
-        }
-
-        .archived-item-actions button {
-            margin-left: 10px;
-        }
-
-        #confirmModal .modal-content {
-            max-width: 400px;
-            text-align: center;
-        }
-
-        #confirmModal .modal-body {
-            display: block;
-        }
-
-        #confirmMessage {
-            margin-bottom: 20px;
-            font-size: 14px;
-            line-height: 1.5;
         }
     </style>
 </head>
 
 <body>
     <div class="top-navbar">
-        <h1 class="navbar-title">Board</h1>
-        <div class="view-switcher">
-            <button class="view-switcher-btn" id="view-switcher-btn">
-                <svg id="viewIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round">
-                    <rect x="3" y="3" width="7" height="7"></rect>
-                    <rect x="14" y="3" width="7" height="7"></rect>
-                    <rect x="14" y="14" width="7" height="7"></rect>
-                    <rect x="3" y="14" width="7" height="7"></rect>
-                </svg>
-                <span id="viewName">Board</span>
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-            </button>
-            <div class="view-menu" id="view-menu">
-                <div class="view-menu-header">
-                    <span class="view-menu-title">Views</span>
-                    <button class="view-menu-close" id="view-menu-close">&times;</button>
-                </div>
-                <div class="view-menu-item active" data-view="board">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <rect x="3" y="3" width="7" height="7"></rect>
-                        <rect x="14" y="3" width="7" height="7"></rect>
-                        <rect x="14" y="14" width="7" height="7"></rect>
-                        <rect x="3" y="14" width="7" height="7"></rect>
-                    </svg>
-                    <span>Board</span>
-                </div>
-                <div class="view-menu-item" data-view="timeline">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
-                    </svg>
-                    <span>Timeline</span>
-                </div>
-                <div class="view-menu-item" id="openArchivedBtn">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                        <polyline points="7 10 12 15 17 10" />
-                        <line x1="12" y1="15" x2="12" y2="3" />
-                    </svg>
-                    <span>Archived items</span>
-                </div>
-            </div>
-        </div>
+        <h1 class="navbar-title">Kanban</h1>
     </div>
     <div class="app-container">
         <div class="sidebar">
-            <h2 class="sidebar-header">Board</h2>
-            <nav class="sidebar-nav">
+            <h2 class="sidebar-header">Boards</h2>
+            <nav class="sidebar-nav" id="sidebar-nav">
                 <a href="#" class="sidebar-nav-item create-board">+ Create Board</a>
-                <a href="#" class="sidebar-nav-item active">Board 1</a>
-                <a href="#" class="sidebar-nav-item">Board 2</a>
             </nav>
         </div>
         <div class="content-wrapper">
             <div class="content-header">
-                <h2 class="board-title">Board 1</h2>
-                <!-- Add Column -->
-                <div id="add-column-container">
-                    <button id="add-column-btn">+ Add another list</button>
-                    <div id="add-column-form">
-                        <input type="text" id="new-column-name" placeholder="Enter list title...">
-                        <button id="add-column-submit">Add list</button>
-                        <button id="add-column-cancel">✕</button>
-                    </div>
-                </div>
+                <h2 class="board-title" id="board-title">Loading...</h2>
             </div>
             <div class="main-content">
-                <div class="kanban-board" id="kanbanBoard">
-                    <!-- Columns will be dynamically added here -->
-                </div>
-
-                <!-- TIMELINE VIEW -->
-                <div id="timelineView" class="hidden">
-                    <div class="timeline-header">
-                        <div class="timeline-nav">
-                            <button id="prevMonthBtn">&lt;</button>
-                            <button id="todayBtn">Today</button>
-                            <button id="nextMonthBtn">&gt;</button>
+                <div class="kanban-board" id="kanban-board">
+                    <!-- Columns will be populated here by JS -->
+                    <div id="add-column-container">
+                        <button id="add-column-btn">+ Add another list</button>
+                        <div id="add-column-form">
+                            <input type="text" id="new-column-name" placeholder="Enter list title...">
+                            <div>
+                                <button class="btn btn-primary" id="add-column-submit">Add list</button>
+                                <button class="btn btn-secondary" id="add-column-cancel">✕</button>
+                            </div>
                         </div>
-                        <div id="currentMonthYear"></div>
-                        <div class="timeline-view-toggle">
-                            <button id="monthViewBtn" class="active">Month</button>
-                            <button id="listViewBtn">List</button>
-                        </div>
-                    </div>
-                    <div class="timeline-container" id="timelineContainer">
-                        <!-- Timeline will be rendered here by JavaScript -->
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- Create Board Modal -->
+    <div id="createBoardModal" class="modal">
+        <div class="modal-content" style="max-width: 400px; background: #f4f5f7; color: var(--text-dark);">
+            <div class="modal-header" style="border-bottom: 1px solid var(--border-color);">
+                <h3 class="modal-header-title">Create Board</h3>
+                <button class="close-btn" style="color: #42526e;"
+                    onclick="closeModal('createBoardModal')">&times;</button>
+            </div>
+            <div class="modal-body" style="display:block;">
+                <input type="text" class="input-field" id="newBoardName" placeholder="Enter board title..."
+                    style="background: #fafbfc; border-color: var(--border-color); color: var(--text-dark);">
+            </div>
+            <div class="modal-actions"
+                style="background: #f4f5f7; padding: 10px 16px; border-top: 1px solid var(--border-color);">
+                <button class="btn btn-secondary" onclick="closeModal('createBoardModal')">Cancel</button>
+                <button class="btn btn-primary" id="createBoardSubmitBtn">Create</button>
+            </div>
+        </div>
+    </div>
 
-    <!-- Enhanced Card Details Modal -->
+    <!-- Card Details Modal -->
     <div id="cardModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
-                <div class="modal-title" id="modalTitle">Card Details</div>
+                <div id="modalCardTitle" class="modal-header-title">Loading card...</div>
                 <button class="close-btn" onclick="closeModal('cardModal')">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="modal-main-content">
                     <div class="modal-section">
                         <div class="section-title">Title</div>
-                        <input type="text" class="input-field" id="cardTitle" placeholder="Enter card title">
+                        <input type="text" class="input-field" id="cardTitle">
                     </div>
                     <div class="modal-section">
                         <div class="section-title">Description</div>
-                        <textarea class="textarea-field" id="cardDescription" placeholder="Add a description..."></textarea>
+                        <textarea class="textarea-field" id="cardDescription" placeholder="Add a more detailed description..."></textarea>
                     </div>
-
-                    <!-- Enhanced Members Section -->
-                    <div class="modal-section members-section">
+                    <div class="modal-section members-section" style="position: relative;">
                         <div class="section-title">Members</div>
-                        <div class="selected-members" id="selectedMembersDisplay">
-                            <button class="add-member-btn" onclick="toggleMembersDropdown()">+</button>
-                        </div>
-                        <div class="members-dropdown" id="membersDropdown">
-                            <input type="text" class="members-search" id="membersSearch"
+                        <div class="pills-container" id="selectedMembersDisplay"></div>
+                        <div class="dropdown-menu" id="membersDropdown">
+                            <input type="text" class="dropdown-search" id="membersSearch"
                                 placeholder="Search members...">
-                            <div id="membersList">
-                                <!-- Members will be populated by JavaScript -->
-                            </div>
+                            <div id="membersListContainer"></div>
                         </div>
                     </div>
-
-                    <!-- Enhanced Labels Section -->
-                    <div class="modal-section labels-section">
-                        <div class="section-title" onclick="openLabelsModal()">🏷️ Labels</div>
-                        <div class="selected-labels" id="selectedLabelsDisplay">
-                            <!-- Selected labels will be displayed here -->
-                        </div>
+                    <div class="modal-section labels-section" style="position: relative;">
+                        <div class="section-title">Labels</div>
+                        <div class="pills-container" id="selectedLabelsDisplay"></div>
                     </div>
-
-                    <!-- Due Date Section -->
                     <div class="modal-section">
                         <div class="section-title">Dates</div>
-                        <div class="date-section">
-                            <div>
-                                <label for="dateRangePicker" class="date-label">Start Date - End Date</label>
-                                <input type="text" class="date-input" id="dateRangePicker"
-                                    placeholder="Select date range">
-                            </div>
-                        </div>
+                        <input type="text" class="input-field" id="dateRangePicker"
+                            placeholder="Select start - end date">
+                    </div>
+                    <div class="modal-section">
+                        <button class="btn btn-secondary" id="markAsCompleteBtn">
+                            <span id="markAsCompleteBtnIcon">✓</span> Mark as complete
+                        </button>
                     </div>
                 </div>
                 <div class="modal-sidebar">
-                    <div class="comments-section-header">
-                        <div class="section-title">Comments and Activity</div>
-                        <button id="toggleDetailsBtn" class="btn btn-secondary">Hide details</button>
+                    <div class="section-title" style="margin-top: 20px;">Comments</div>
+                    <div class="comment-input-area">
+                        <textarea class="textarea-field" id="newCommentText" placeholder="Write a comment..." style="margin-bottom: 10px;"></textarea>
+                        <button class="btn btn-primary" id="addCommentBtn">Comment</button>
                     </div>
+                    <div id="commentsContainer" style="margin-top: 20px;"></div>
+                    <div class="sidebar-header-container">
+                        <div class="section-title">Activity</div>
+                        <button class="btn btn-secondary" id="toggleDetailsBtn"
+                            style="padding: 4px 8px; font-size: 12px;">Hide details</button>
+                    </div>
+                    <div id="activityContainer" class="activity-container hidden" style="margin-top: 20px;"></div>
 
-                    <div style="margin-bottom: 15px;">
-                        <textarea class="textarea-field" id="newComment" placeholder="Write a comment..." style="margin-bottom: 10px;"></textarea>
-                        <button class="btn btn-primary" onclick="addComment()">Comment</button>
-                    </div>
 
-                    <div id="commentsContainer">
-                        <!-- Comments will be populated here -->
-                    </div>
-                    <div id="activityLog">
-                        <!-- Activity items will be populated here -->
-                    </div>
                 </div>
-            </div>
-            <div class="modal-actions">
-                <button class="btn btn-secondary" onclick="closeModal('cardModal')">Cancel</button>
-                <button class="btn btn-primary" id="createCardBtn">Create Card</button>
             </div>
         </div>
     </div>
 
     <!-- Labels Management Modal -->
-    <div id="labelsModal" class="labels-modal">
+    <div id="labelsModal" class="modal">
         <div class="labels-modal-content">
             <div class="labels-modal-header">
                 <h3>Labels</h3>
-                <button class="close-btn" onclick="closeLabelsModal()">&times;</button>
+                <button class="close-btn" onclick="closeModal('labelsModal')">&times;</button>
             </div>
             <div class="labels-modal-body">
-                <input type="text" class="labels-search-input" id="labelsSearchInput"
-                    placeholder="Search labels...">
                 <div class="labels-list-container">
-                    <div class="section-title" style="margin-bottom: 10px;">Labels</div>
-                    <div id="labelsListFull">
-                        <!-- Labels will be populated here -->
-                    </div>
+                    <div id="labelsListFull"></div>
                 </div>
-
-                <div class="create-label-section">
-                    <button class="create-label-btn-full" onclick="createNewLabel()">Create a new label</button>
-                </div>
+                <button class="create-label-btn-full" onclick="openEditLabelModal(null)">Create a new label</button>
             </div>
         </div>
     </div>
 
-    <!-- Edit Label Modal -->
-    <div id="editLabelModal" class="edit-label-modal">
+    <!-- Edit/Create Label Modal -->
+    <div id="editLabelModal" class="modal">
         <div class="edit-label-modal-content">
             <div class="edit-label-header">
-                <button class="back-btn" onclick="backToLabels()">‹</button>
-                <div class="edit-label-title">Edit label</div>
-                <button class="close-btn" onclick="closeEditLabelModal()">&times;</button>
+                <button class="back-btn" onclick="backToLabels()">&lt;</button>
+                <div class="edit-label-title" id="editLabelTitle">Create label</div>
+                <button class="close-btn" onclick="closeModal('editLabelModal')">&times;</button>
             </div>
             <div class="edit-label-body">
-                <div class="label-preview" id="labelPreview">testt</div>
-                <div style="margin-bottom: 15px;">
-                    <label style="display: block; margin-bottom: 5px; font-size: 13px; color: #ccc;">Title</label>
-                    <input type="text" class="label-title-input" id="labelTitleInput" placeholder="Label name">
-                </div>
-
-                <div style="margin-bottom: 15px;">
-                    <label style="display: block; margin-bottom: 10px; font-size: 13px; color: #ccc;">Select a
-                        color</label>
-                    <div class="color-grid" id="colorGrid">
-                        <!-- Color swatches will be populated here -->
-                    </div>
-                </div>
-
-                <div class="remove-color-section">
-                    <button class="remove-color-btn">
-                        ✕ Remove color
-                    </button>
-                </div>
+                <div class="section-title">Preview</div>
+                <div class="label-preview" id="labelPreview">Label preview</div>
+                <div class="section-title">Title</div>
+                <input type="text" class="input-field" id="labelTitleInput">
+                <div class="section-title" style="margin-top: 20px;">Colors</div>
+                <div class="color-grid" id="colorGrid"></div>
             </div>
             <div class="edit-label-actions">
-                <button class="btn btn-primary" onclick="saveLabelChanges()">Save</button>
-                <button class="btn btn-danger" onclick="deleteLabel()">Delete</button>
+                <button class="btn btn-primary" id="saveLabelBtn">Save</button>
+                <button class="btn btn-danger" id="deleteLabelBtn" style="display: none;">Delete</button>
             </div>
         </div>
     </div>
 
-    <!-- Archived Items Modal -->
-    <div id="archivedModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3 class="modal-title">Archived Items</h3>
-                <button class="close-btn" onclick="closeModal('archivedModal')">&times;</button>
-            </div>
-            <div class="modal-body" style="display:block;">
-                <div id="archivedListsContainer">
-                    <!-- Archived lists will be populated here -->
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Confirmation Modal -->
-    <div id="confirmModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3 class="modal-title">Confirm Deletion</h3>
-            </div>
-            <div class="modal-body">
-                <p id="confirmMessage">Are you sure you want to permanently delete this list? This action cannot be
-                    undone.</p>
-            </div>
-            <div class="modal-actions">
-                <button class="btn btn-secondary" id="confirmCancelBtn">Cancel</button>
-                <button class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
-            </div>
-        </div>
-    </div>
-    <script src="https://cdn.jsdelivr.net/npm/litepicker/dist/litepicker.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
     <script>
-        // ALL JAVASCRIPT LOGIC IS PRESERVED AS REQUESTED
-        let currentCard = null;
-        let currentColumn = null;
-        let selectedLabels = [];
-        let selectedMembers = [];
-        let cardCounter = 1007;
-        let editingLabelId = null;
-        let datePicker = null;
-        let archivedColumns = [];
+        // --- GLOBAL STATE & CONFIG ---
+        const USER = {
+            role: '{{ Auth::user()->role }}',
+            division: '{{ Auth::user()->division }}',
+            name: '{{ Auth::user()->name }}'
+        };
 
-        let currentView = 'board';
-        let timelineDate = new Date();
-        const DAY_WIDTH = 50;
+        let appState = {
+            boards: [],
+            activeBoard: null,
+            activeBoardId: null,
+            allMembers: {},
+            currentCard: null,
+            datePicker: null,
+            editingLabelId: null,
+            availableLabels: [], // Labels will be loaded from board data
+            colorPalette: [
+                '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#f59e0b', '#ec4899',
+                '#06b6d4', '#6b7280', '#d946ef', '#f97316', '#84cc16', '#22c55e'
+            ]
+        };
 
-        let cardData = {};
-
-        const boardMembers = [{
-                id: 'ym',
-                name: 'Yogi Masaji',
-                username: 'yogi-masaji',
-                avatar: '#3b82f6'
-            },
-            {
-                id: 'jd',
-                name: 'John Doe',
-                username: 'johndoe',
-                avatar: '#ef4444'
-            },
-            {
-                id: 'am',
-                name: 'Alice Miller',
-                username: 'alicemiller',
-                avatar: '#10b981'
-            },
-            {
-                id: 'sm',
-                name: 'Sarah Mitchell',
-                username: 'sarahmitchell',
-                avatar: '#8b5cf6'
-            },
-            {
-                id: 'ks',
-                name: 'Kevin Smith',
-                username: 'kevinsmith',
-                avatar: '#06b6d4'
-            },
-            {
-                id: 'rb',
-                name: 'Rachel Brown',
-                username: 'rachelbrown',
-                avatar: '#ec4899'
-            },
-            {
-                id: 'th',
-                name: 'Tom Harris',
-                username: 'tomharris',
-                avatar: '#10b981'
-            }
-        ];
-
-        let boardLabels = [{
-                id: 'bug',
-                name: 'Bug',
-                color: '#ef4444'
-            },
-            {
-                id: 'feature',
-                name: 'Feature',
-                color: '#10b981'
-            },
-            {
-                id: 'enhancement',
-                name: 'Enhancement',
-                color: '#3b82f6'
-            },
-            {
-                id: 'docs',
-                name: 'Documentation',
-                color: '#8b5cf6'
-            }
-        ];
-
-        const colorPalette = [
-            '#10b981', '#B8860B', '#D2691E', '#DC143C', '#8A2BE2',
-            '#059669', '#92400e', '#ea580c', '#b91c1c', '#7c3aed',
-            '#34d399', '#fbbf24', '#fb923c', '#f87171', '#a78bfa',
-            '#1E90FF', '#20B2AA', '#228B22', '#CD5C5C', '#DDA0DD',
-            '#4682B4', '#5F9EA0', '#2E8B57', '#B22222', '#9370DB',
-            '#87CEEB', '#48D1CC', '#90EE90', '#F08080', '#DDA0DD',
-            '#6B7280', '#4B5563', '#374151', '#1F2937', '#111827'
-        ];
-
-        document.addEventListener('DOMContentLoaded', function() {
-            initializeBoard();
-            initializeSearch();
-            populateMembers();
-            setupMembersDropdown();
-            setupAddColumn();
-            initializeDatePicker();
-            initializeNavbar();
-            initializeTimeline();
-            document.getElementById('toggleDetailsBtn').addEventListener('click', toggleActivityDetails);
-            document.getElementById('openArchivedBtn').addEventListener('click', openArchiveModal);
-
-        });
-
-        function initializeDatePicker() {
-            const datePickerEl = document.getElementById('dateRangePicker');
-            datePicker = new Litepicker({
-                element: datePickerEl,
-                singleMode: false,
-                allowRepick: true,
-                format: 'YYYY-MM-DD',
-                setup: (picker) => {
-                    picker.on('selected', (date1, date2) => {
-                        if (currentCard) {
-                            updateCardDataAndRender();
-                        }
-                    });
+        // --- API HELPER ---
+        const api = {
+            async request(method, url, data = null) {
+                const options = {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute(
+                            'content')
+                    }
+                };
+                if (data) {
+                    options.body = JSON.stringify(data);
                 }
-            });
+                const response = await fetch(url, options);
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    console.error('API Error:', errorData);
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            },
+            get(url) {
+                return this.request('GET', url);
+            },
+            post(url, data) {
+                return this.request('POST', url, data);
+            },
+            put(url, data) {
+                return this.request('PUT', url, data);
+            }
+        };
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', initializeApp);
+
+        async function initializeApp() {
+            setupEventListeners();
+            if (USER.role !== 'Manajer') {
+                document.querySelector('.create-board').classList.add('disabled');
+            }
+            try {
+                await loadInitialData();
+                const lastBoardId = localStorage.getItem('lastActiveBoardId') || (appState.boards[0]?.id);
+                if (lastBoardId) {
+                    await switchBoard(lastBoardId);
+                } else {
+                    renderEmptyState();
+                }
+            } catch (error) {
+                console.error("Initialization failed:", error);
+                document.getElementById('board-title').textContent = "Error loading data.";
+            }
         }
 
-        function initializeNavbar() {
-            const viewBtn = document.getElementById('view-switcher-btn');
-            const viewMenu = document.getElementById('view-menu');
-            const closeMenuBtn = document.getElementById('view-menu-close');
+        async function loadInitialData() {
+            const [boards, members] = await Promise.all([
+                api.get('/api/boards'),
+                api.get('/api/users-by-division')
+            ]);
+            appState.boards = boards;
+            appState.allMembers = members;
+            renderSidebar();
+        }
 
-            viewBtn.addEventListener('click', () => viewMenu.classList.toggle('show'));
-            closeMenuBtn.addEventListener('click', () => viewMenu.classList.remove('show'));
+        // --- EVENT LISTENERS ---
+        function setupEventListeners() {
+            document.querySelector('.create-board').addEventListener('click', () => openModal('createBoardModal'));
+            document.getElementById('createBoardSubmitBtn').addEventListener('click', handleCreateBoard);
+
+            const debounce = (func, delay) => {
+                let timeout;
+                return (...args) => {
+                    clearTimeout(timeout);
+                    timeout = setTimeout(() => func.apply(this, args), delay);
+                };
+            };
+            document.getElementById('cardTitle').addEventListener('input', debounce(() => saveCardDetails({
+                title: document.getElementById('cardTitle').value
+            }), 500));
+            document.getElementById('cardDescription').addEventListener('input', debounce(() => saveCardDetails({
+                description: document.getElementById('cardDescription').value
+            }), 500));
+            document.getElementById('addCommentBtn').addEventListener('click', handleAddComment);
+            document.getElementById('membersSearch').addEventListener('input', (e) => filterMembersDropdown(e.target
+                .value));
+            document.getElementById('markAsCompleteBtn').addEventListener('click', () => toggleCardComplete(null, appState
+                .currentCard.id));
+            document.getElementById('toggleDetailsBtn').addEventListener('click', (e) => {
+                const container = document.getElementById('activityContainer');
+                container.classList.toggle('hidden');
+                e.target.textContent = container.classList.contains('hidden') ? 'Show details' : 'Hide details';
+            });
+            document.getElementById('saveLabelBtn').addEventListener('click', saveLabelChanges);
+            document.getElementById('deleteLabelBtn').addEventListener('click', deleteLabel);
+
+            // Add column listeners
+            document.getElementById('add-column-btn').addEventListener('click', showAddColumnForm);
+            document.getElementById('add-column-cancel').addEventListener('click', hideAddColumnForm);
+            document.getElementById('add-column-submit').addEventListener('click', handleAddColumn);
+
 
             window.addEventListener('click', (e) => {
-                if (!viewBtn.contains(e.target) && !viewMenu.contains(e.target)) {
-                    viewMenu.classList.remove('show');
+                if (e.target.classList.contains('modal')) {
+                    closeModal(e.target.id);
+                }
+                const membersDropdown = document.getElementById('membersDropdown');
+                if (membersDropdown && !membersDropdown.contains(e.target) && !e.target.closest(
+                        '.members-section')) {
+                    membersDropdown.classList.remove('show');
                 }
             });
+        }
 
-            document.querySelectorAll('.view-menu-item[data-view]').forEach(item => {
-                item.addEventListener('click', () => {
-                    switchView(item.dataset.view);
-                    viewMenu.classList.remove('show');
+        // --- BOARD & RENDERING ---
+        async function switchBoard(boardId) {
+            if (!appState.boards.find(b => b.id == boardId)) {
+                boardId = appState.boards[0]?.id;
+            }
+            if (!boardId) {
+                renderEmptyState();
+                return;
+            }
+            appState.activeBoardId = boardId;
+            localStorage.setItem('lastActiveBoardId', boardId);
+            try {
+                appState.activeBoard = await api.get(`/api/boards/${boardId}`);
+
+                // Load labels from board data, with a fallback for older boards
+                appState.availableLabels = appState.activeBoard.data.labels || [{
+                        id: 'enhancement',
+                        name: 'Enhancement',
+                        color: '#3b82f6'
+                    },
+                    {
+                        id: 'documentation',
+                        name: 'Documentation',
+                        color: '#8b5cf6'
+                    },
+                    {
+                        id: 'bug',
+                        name: 'Bug',
+                        color: '#ef4444'
+                    },
+                    {
+                        id: 'feature',
+                        name: 'Feature',
+                        color: '#10b981'
+                    }
+                ];
+
+                renderActiveBoard();
+                renderSidebar();
+            } catch (error) {
+                console.error(`Failed to load board ${boardId}:`, error);
+                alert('Could not load the selected board.');
+            }
+        }
+
+        function renderSidebar() {
+            const nav = document.getElementById('sidebar-nav');
+            nav.querySelectorAll('.sidebar-nav-item:not(.create-board)').forEach(el => el.remove());
+            appState.boards.forEach(board => {
+                const link = document.createElement('a');
+                link.className = `sidebar-nav-item ${board.id == appState.activeBoardId ? 'active' : ''}`;
+                link.textContent = board.name;
+                link.onclick = () => switchBoard(board.id);
+                nav.appendChild(link);
+            });
+        }
+
+        function renderEmptyState() {
+            document.getElementById('board-title').textContent = "No Boards Found";
+            const container = document.getElementById('kanban-board');
+            container.innerHTML = `<p style="text-align:center; padding: 20px;">Create a new board to get started.</p>`;
+        }
+
+        async function handleCreateBoard() {
+            const boardName = document.getElementById('newBoardName').value.trim();
+            if (!boardName) return;
+            try {
+                const newBoard = await api.post('/api/boards', {
+                    name: boardName
+                });
+                closeModal('createBoardModal');
+                document.getElementById('newBoardName').value = '';
+                appState.boards.push(newBoard);
+                await switchBoard(newBoard.id);
+            } catch (error) {
+                alert('Could not create board.');
+            }
+        }
+
+        function renderActiveBoard() {
+            if (!appState.activeBoard) return;
+            document.getElementById('board-title').textContent = appState.activeBoard.name;
+            const boardEl = document.getElementById('kanban-board');
+
+            // Remove only columns, not the add-column-container
+            boardEl.querySelectorAll('.column').forEach(col => col.remove());
+            const addColumnContainer = document.getElementById('add-column-container');
+
+            appState.activeBoard.data.divisions.forEach(division => {
+                if (USER.role === 'Manajer') {
+                    const divisionHeader = document.createElement('div');
+                    divisionHeader.className = 'division-header';
+                    divisionHeader.textContent = `Division: ${division.division}`;
+                    document.querySelector('.main-content').querySelectorAll('.division-header').forEach(h => h
+                        .remove());
+                    document.querySelector('.main-content').prepend(divisionHeader);
+                }
+                division.lists.forEach(list => {
+                    const columnEl = createColumnElement(list, division);
+                    boardEl.insertBefore(columnEl, addColumnContainer);
                 });
             });
+            initializeDragAndDrop();
         }
 
-
-        function initializeBoard() {
-            document.querySelectorAll('.column').forEach(reinitializeColumn);
-            document.querySelectorAll('.add-card').forEach(btn => {
-                btn.addEventListener('click', (e) => openNewCardModal(e.target.closest('.column')));
-            });
-            document.getElementById('createCardBtn').addEventListener('click', createCard);
-        }
-
-        function reinitializeColumn(column) {
-            addDnDToColumn(column);
-            column.querySelectorAll('.card').forEach(addDnDToCard);
-
-            const addCardBtn = column.querySelector('.add-card');
-            if (addCardBtn) addCardBtn.addEventListener('click', (e) => openNewCardModal(e.target.closest('.column')));
-
-            const colName = column.querySelector('.column-name');
-            if (colName) colName.addEventListener('click', handleColumnNameClick);
-
-            const optionsBtn = column.querySelector('.column-options-btn');
-            if (optionsBtn) optionsBtn.addEventListener('click', toggleColumnOptions);
-
-            const archiveBtn = column.querySelector('.archive-list');
-            if (archiveBtn) archiveBtn.addEventListener('click', archiveColumn);
-        }
-
-        function addDnDToCard(card) {
-            card.addEventListener('dragstart', handleCardDragStart);
-            card.addEventListener('dragend', handleCardDragEnd);
-            card.addEventListener('click', function(e) {
-                if (e.target.closest('.card-complete-marker')) {
-                    return;
-                }
-                openCardModal(card);
-            });
-            const marker = card.querySelector('.card-complete-marker');
-            if (marker) {
-                marker.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    toggleCardComplete(e);
-                });
-            }
-        }
-
-        function toggleCardComplete(e) {
-            const marker = e.currentTarget;
-            const card = marker.closest('.card');
-            const cardId = card.dataset.cardId;
-
-            card.classList.toggle('completed');
-            cardData[cardId].isCompleted = card.classList.contains('completed');
-
-            if (cardData[cardId].isCompleted) {
-                marker.dataset.tooltip = 'Mark incomplete';
-            } else {
-                marker.dataset.tooltip = 'Mark complete';
-            }
-            if (currentView === 'timeline') {
-                renderTimeline();
-            }
-        }
-
-        function addDnDToColumn(column) {
-            const columnHeader = column.querySelector('.column-header');
-
-            column.addEventListener('dragstart', handleColumnDragStart);
-            column.addEventListener('dragend', handleColumnDragEnd);
-            column.addEventListener('dragover', handleColumnDragOver);
-            column.addEventListener('dragenter', (e) => e.preventDefault());
-            column.addEventListener('dragleave', handleColumnDragLeave);
-            column.addEventListener('drop', handleColumnDrop);
-
-            const cardsContainer = column.querySelector('.cards-container');
-            cardsContainer.addEventListener('dragover', handleCardDragOver);
-            cardsContainer.addEventListener('drop', handleCardDrop);
-            cardsContainer.addEventListener('dragenter', handleDragEnter);
-            cardsContainer.addEventListener('dragleave', handleDragLeave);
-        }
-
-        function setupMembersDropdown() {
-            document.addEventListener('click', function(e) {
-                const dropdown = document.getElementById('membersDropdown');
-                const addBtn = document.querySelector('.add-member-btn');
-                if (dropdown && addBtn && !dropdown.contains(e.target) && !addBtn.contains(e.target)) {
-                    dropdown.classList.remove('show');
-                }
-            });
-        }
-
-
-        function toggleMembersDropdown() {
-            const dropdown = document.getElementById('membersDropdown');
-            dropdown.classList.toggle('show');
-            if (dropdown.classList.contains('show')) {
-                document.getElementById('membersSearch').focus();
-            }
-        }
-
-        function handleColumnNameClick(e) {
-            const nameSpan = e.target;
-            const input = nameSpan.nextElementSibling;
-
-            nameSpan.style.display = 'none';
-            input.style.display = 'inline-block';
-            input.value = nameSpan.textContent;
-            input.focus();
-
-            input.addEventListener('blur', saveColumnName);
-            input.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    input.blur();
-                } else if (e.key === 'Escape') {
-                    nameSpan.style.display = 'inline-block';
-                    input.style.display = 'none';
-                    input.removeEventListener('blur', saveColumnName);
-                }
-            });
-        }
-
-        function saveColumnName(e) {
-            const input = e.target;
-            const nameSpan = input.previousElementSibling;
-            const newName = input.value.trim();
-
-            if (newName) {
-                nameSpan.textContent = newName;
-            }
-
-            nameSpan.style.display = 'inline-block';
-            input.style.display = 'none';
-            input.removeEventListener('blur', saveColumnName);
-
-            if (currentView === 'timeline') renderTimeline();
-        }
-
-        function setupAddColumn() {
-            const addBtn = document.getElementById('add-column-btn');
-            const addForm = document.getElementById('add-column-form');
-            const cancelBtn = document.getElementById('add-column-cancel');
-            const submitBtn = document.getElementById('add-column-submit');
-            const nameInput = document.getElementById('new-column-name');
-
-            addBtn.addEventListener('click', () => {
-                addForm.style.display = 'block';
-                addBtn.style.display = 'none';
-                nameInput.focus();
-            });
-
-            cancelBtn.addEventListener('click', () => {
-                addForm.style.display = 'none';
-                addBtn.style.display = 'block';
-                nameInput.value = '';
-            });
-
-            submitBtn.addEventListener('click', () => {
-                const name = nameInput.value.trim();
-                if (name) {
-                    createNewColumn(name);
-                    nameInput.value = '';
-                    addForm.style.display = 'none';
-                    addBtn.style.display = 'block';
-                }
-            });
-        }
-
-        function createNewColumn(name) {
+        function createColumnElement(list, division) {
             const column = document.createElement('div');
-            const statusId = name.toLowerCase().replace(/\s+/g, '-');
             column.className = 'column';
-            column.draggable = true;
-            column.dataset.status = statusId;
+            column.dataset.listId = list.id;
+            column.dataset.divisionId = division.id_division;
+            column.dataset.divisionName = division.division;
 
             column.innerHTML = `
                 <div class="column-header">
-                    <div class="column-title">
-                        <span class="column-name">${name.toUpperCase()}</span>
-                        <input type="text" class="column-name-input">
+                    <div class="column-title-wrapper">
+                        <span class="column-title">${list.title.toUpperCase()}</span>
+                        <input type="text" class="column-title-input" value="${list.title.toUpperCase()}">
                     </div>
-                    <span class="card-count">0</span>
-                    <button class="column-options-btn">...</button>
-                    <div class="column-options-menu">
-                        <div class="column-options-menu-item archive-list">Archive this list</div>
-                    </div>
+                    <span class="card-count">${list.cards.length}</span>
                 </div>
                 <div class="cards-container"></div>
                 <div class="add-card">+ Add a card</div>
-             `;
+            `;
+            const cardsContainer = column.querySelector('.cards-container');
+            list.cards.forEach(card => cardsContainer.appendChild(createCardElement(card)));
+            column.querySelector('.add-card').onclick = () => openNewCardModal(column);
 
-            const board = document.getElementById('kanbanBoard');
-            board.appendChild(column); // Append to the board, will be placed before add container by flex order
+            const titleSpan = column.querySelector('.column-title');
+            titleSpan.onclick = () => editListTitle(column);
 
-            reinitializeColumn(column);
-            if (currentView === 'timeline') renderTimeline();
+            return column;
         }
 
-        function toggleColumnOptions(e) {
-            const menu = e.target.nextElementSibling;
-            menu.classList.toggle('show');
-        }
+        function createCardElement(card) {
+            const cardEl = document.createElement('div');
+            cardEl.className = `card ${card.is_completed ? 'completed' : ''}`;
+            cardEl.dataset.cardId = card.id;
 
-        function archiveColumn(e) {
-            const column = e.target.closest('.column');
-            const columnName = column.querySelector('.column-name').textContent;
-            archivedColumns.push({
-                name: columnName,
-                html: column.outerHTML
+            cardEl.onclick = (e) => {
+                if (e.target.closest('.card-complete-marker') || e.target.closest('.card-title-edit')) return;
+                openCardModal(card.id);
+            };
+
+            const labelsHTML = (card.labels || []).map(labelData => {
+                const labelInfo = appState.availableLabels.find(l => l.id === labelData.id) || labelData;
+                return `<div class="label-pill-sm" style="background-color:${labelInfo.color}">${labelInfo.name}</div>`
+            }).join('');
+
+            const assigneesHTML = (card.members || []).map(member =>
+                `<div class="assignee-avatar" style="background-color: ${stringToColor(member.name)}" title="${member.name}">${getInitials(member.name)}</div>`
+            ).join('');
+
+            const startDate = card.start_date ? new Date(card.start_date) : null;
+            const dueDate = card.due_date ? new Date(card.due_date) : null;
+            const isOverdue = dueDate && new Date(dueDate.toDateString()) < new Date(new Date().toDateString());
+            let dateHTML = '';
+            if (startDate || dueDate) {
+                const startStr = startDate ? startDate.toLocaleDateString('en-GB', {
+                    month: 'short',
+                    day: 'numeric'
+                }) : '';
+                const dueStr = dueDate ? dueDate.toLocaleDateString('en-GB', {
+                    month: 'short',
+                    day: 'numeric'
+                }) : '';
+                const dateText = [startStr, dueStr].filter(Boolean).join(' - ');
+                dateHTML = `<div class="card-date-range ${isOverdue ? 'overdue' : ''}">${dateText}</div>`;
+            }
+
+            const commentsCount = (card.comments || []).length;
+            const commentsHTML = commentsCount > 0 ?
+                `<div class="card-footer"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentColor" d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2z"></path></svg><span>${commentsCount}</span></div>` :
+                '';
+
+            cardEl.innerHTML = `
+                <div class="card-header">
+                    <div class="card-title-container">
+                        <div class="card-title">${card.title}</div>
+                        <div class="card-labels">${labelsHTML}</div>
+                        <textarea class="card-title-edit">${card.title}</textarea>
+                    </div>
+                    <div class="card-complete-marker" onclick="toggleCardComplete(event, '${card.id}')">
+                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                </div>
+                <div class="card-meta">
+                    <div class="card-assignees">${assigneesHTML}</div>
+                    ${dateHTML}
+                </div>
+                ${commentsHTML}
+            `;
+
+            const titleDiv = cardEl.querySelector('.card-title');
+            const titleEdit = cardEl.querySelector('.card-title-edit');
+
+            titleDiv.addEventListener('click', (e) => {
+                e.stopPropagation();
+                editCardTitle(titleDiv, titleEdit);
             });
-            column.remove();
-            if (currentView === 'timeline') renderTimeline();
+
+            return cardEl;
         }
 
-        function updateSelectedMembersDisplay() {
+        // --- LIST/COLUMN MANAGEMENT ---
+        function showAddColumnForm() {
+            document.getElementById('add-column-btn').style.display = 'none';
+            document.getElementById('add-column-form').style.display = 'block';
+            document.getElementById('new-column-name').focus();
+        }
+
+        function hideAddColumnForm() {
+            document.getElementById('add-column-form').style.display = 'none';
+            document.getElementById('add-column-btn').style.display = 'block';
+            document.getElementById('new-column-name').value = '';
+        }
+
+        async function handleAddColumn() {
+            const input = document.getElementById('new-column-name');
+            const newTitle = input.value.trim();
+            if (!newTitle) return;
+
+            const division = appState.activeBoard.data.divisions[0];
+            if (!division) {
+                alert('No division found to add the list to.');
+                return;
+            }
+
+            const newList = {
+                id: `list-${Date.now()}`,
+                title: newTitle,
+                cards: []
+            };
+
+            division.lists.push(newList);
+            await saveBoardState();
+            renderActiveBoard();
+            hideAddColumnForm();
+        }
+
+        function editListTitle(column) {
+            const titleSpan = column.querySelector('.column-title');
+            const titleInput = column.querySelector('.column-title-input');
+
+            titleSpan.style.display = 'none';
+            titleInput.style.display = 'block';
+            titleInput.focus();
+            titleInput.select();
+
+            const save = async () => {
+                const newTitle = titleInput.value.trim();
+                const listId = column.dataset.listId;
+                const divisionId = column.dataset.divisionId;
+
+                const division = appState.activeBoard.data.divisions.find(d => d.id_division == divisionId);
+                const list = division.lists.find(l => l.id == listId);
+
+                if (newTitle && list.title.toUpperCase() !== newTitle.toUpperCase()) {
+                    list.title = newTitle;
+                    await saveBoardState();
+                    titleSpan.textContent = newTitle.toUpperCase();
+                } else {
+                    titleSpan.textContent = list.title.toUpperCase();
+                }
+
+                titleSpan.style.display = 'block';
+                titleInput.style.display = 'none';
+            };
+
+            titleInput.onblur = save;
+            titleInput.onkeydown = (e) => {
+                if (e.key === 'Enter') titleInput.blur();
+                if (e.key === 'Escape') {
+                    titleInput.value = titleSpan.textContent;
+                    titleInput.onblur = null;
+                    titleInput.blur();
+                }
+            };
+        }
+
+
+        // --- DRAG & DROP ---
+        function initializeDragAndDrop() {
+            // Make cards draggable
+            const containers = document.querySelectorAll('.cards-container');
+            containers.forEach(container => {
+                new Sortable(container, {
+                    group: 'kanban',
+                    animation: 150,
+                    ghostClass: 'sortable-ghost',
+                    onEnd: handleCardDrop
+                });
+            });
+
+            // Make columns (lists) draggable
+            const boardEl = document.getElementById('kanban-board');
+            new Sortable(boardEl, {
+                group: 'columns',
+                animation: 150,
+                draggable: '.column', // Only allow .column elements to be dragged
+                handle: '.column-header', // Optional: Use a handle to drag
+                ghostClass: 'sortable-ghost',
+                onEnd: handleColumnDrop
+            });
+        }
+
+        async function handleCardDrop(evt) {
+            const cardId = evt.item.dataset.cardId;
+            const fromListId = evt.from.closest('.column').dataset.listId;
+            const toListId = evt.to.closest('.column').dataset.listId;
+            const fromColumn = evt.from.closest('.column');
+            const toColumn = evt.to.closest('.column');
+            const fromDivisionId = parseInt(fromColumn.dataset.divisionId);
+            const toDivisionId = parseInt(toColumn.dataset.divisionId);
+
+            const {
+                card: cardData,
+                division: sourceDivision,
+                list: fromList
+            } = findCardData(cardId);
+            if (USER.role !== 'Manajer' && USER.division !== sourceDivision.division) {
+                alert('You can only move cards from your own division.');
+                evt.from.appendChild(evt.item);
+                return;
+            }
+            if (USER.role !== 'Manajer' && USER.division !== toColumn.dataset.divisionName) {
+                alert('You can only move cards to your own division.');
+                evt.from.appendChild(evt.item);
+                return;
+            }
+
+            const sourceDiv = appState.activeBoard.data.divisions.find(d => d.id_division === fromDivisionId);
+            const sourceList = sourceDiv.lists.find(l => l.id == fromListId);
+            const cardIndex = sourceList.cards.findIndex(c => c.id === cardId);
+            const [movedCardData] = sourceList.cards.splice(cardIndex, 1);
+
+            const destDiv = appState.activeBoard.data.divisions.find(d => d.id_division === toDivisionId);
+            const destList = destDiv.lists.find(l => l.id == toListId);
+            destList.cards.splice(evt.newDraggableIndex, 0, movedCardData);
+
+            if (fromListId !== toListId) {
+                const activity = {
+                    user: USER.name,
+                    text: `moved this card from <b>${fromList.title}</b> to <b>${destList.title}</b>`,
+                    timestamp: new Date().toISOString()
+                };
+                if (!movedCardData.activities) movedCardData.activities = [];
+                movedCardData.activities.unshift(activity);
+            }
+
+            await saveBoardState();
+            renderActiveBoard();
+        }
+
+        async function handleColumnDrop(evt) {
+            const oldIndex = evt.oldDraggableIndex;
+            const newIndex = evt.newDraggableIndex;
+
+            // As per current app logic, we assume all columns/lists belong to the first division.
+            const division = appState.activeBoard.data.divisions[0];
+            if (!division) {
+                console.error("Cannot reorder columns: no division found in board data.");
+                return;
+            }
+
+            // Move the list item in the data array to reflect the change.
+            const [movedList] = division.lists.splice(oldIndex, 1);
+            division.lists.splice(newIndex, 0, movedList);
+
+            // Save the updated board state and re-render the board to ensure consistency.
+            await saveBoardState();
+            renderActiveBoard();
+        }
+
+
+        async function saveBoardState() {
+            try {
+                await api.put(`/api/boards/${appState.activeBoardId}`, {
+                    data: appState.activeBoard.data
+                });
+            } catch (error) {
+                alert('Could not save changes. Please refresh the page.');
+                await switchBoard(appState.activeBoardId);
+            }
+        }
+
+        // --- MODAL & CARD LOGIC ---
+        function openModal(modalId) {
+            document.getElementById(modalId).style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+            if (modalId === 'cardModal') appState.currentCard = null;
+            if (modalId === 'editLabelModal') backToLabels();
+        }
+
+        async function openNewCardModal(column) {
+            if (USER.role !== 'Manajer' && USER.division !== column.dataset.divisionName) {
+                alert(`You can only add cards to your own division (${USER.division}).`);
+                return;
+            }
+            const title = prompt("Enter new card title:");
+            if (!title?.trim()) return;
+            try {
+                const newCard = await api.post(
+                    `/api/boards/${appState.activeBoardId}/lists/${column.dataset.listId}/cards`, {
+                        title,
+                        division_id: column.dataset.divisionId
+                    });
+                const division = appState.activeBoard.data.divisions.find(d => d.id_division == column.dataset
+                    .divisionId);
+                const list = division.lists.find(l => l.id == column.dataset.listId);
+                list.cards.push(newCard);
+                renderActiveBoard();
+            } catch (error) {
+                alert("Could not create card.");
+            }
+        }
+
+        function openCardModal(cardId) {
+            const {
+                card
+            } = findCardData(cardId);
+            if (!card) return;
+            appState.currentCard = JSON.parse(JSON.stringify(card));
+
+            document.getElementById('modalCardTitle').textContent = appState.currentCard.title || 'Card Details';
+            document.getElementById('cardTitle').value = appState.currentCard.title || '';
+            document.getElementById('cardDescription').value = appState.currentCard.description || '';
+
+            updateMarkAsCompleteButton(appState.currentCard.is_completed);
+            renderSelectedMembers();
+            renderSelectedLabels();
+            renderComments();
+            renderActivityLog();
+            setupDatePicker();
+
+            openModal('cardModal');
+        }
+
+        async function saveCardDetails(updateData) {
+            if (!appState.currentCard) return;
+            const cardId = appState.currentCard.id;
+            const boardId = appState.activeBoardId;
+
+            // Merge changes into the current card state in the modal
+            Object.assign(appState.currentCard, updateData);
+
+            // Find the card in the main board state and update it as well
+            const {
+                card: originalCard
+            } = findCardData(cardId);
+            if (originalCard) {
+                Object.assign(originalCard, appState.currentCard);
+            }
+
+            try {
+                // Send the ENTIRE updated card object to the backend
+                const updatedCardFromServer = await api.put(`/api/boards/${boardId}/cards/${cardId}`, appState
+                    .currentCard);
+
+                // Replace the local card data with the authoritative response from the server
+                if (originalCard) {
+                    Object.assign(originalCard, updatedCardFromServer);
+                }
+
+                renderActiveBoard(); // Re-render the board with the latest data
+                if (updateData.title) {
+                    document.getElementById('modalCardTitle').textContent = updateData.title;
+                }
+            } catch (error) {
+                alert('Failed to save changes.');
+                await switchBoard(boardId); // Reload board state on failure
+            }
+        }
+
+        async function toggleCardComplete(event, cardId) {
+            if (event) event.stopPropagation();
+            const {
+                card
+            } = findCardData(cardId);
+            if (!card) return;
+
+            const newStatus = !card.is_completed;
+            const activityText = newStatus ? 'marked this card as complete' : 'marked this card as incomplete';
+
+            const activity = {
+                user: USER.name,
+                text: activityText,
+                timestamp: new Date().toISOString()
+            };
+            if (!card.activities) card.activities = [];
+            card.activities.unshift(activity);
+
+            card.is_completed = newStatus;
+
+            if (appState.currentCard && appState.currentCard.id === cardId) {
+                appState.currentCard.is_completed = newStatus;
+                updateMarkAsCompleteButton(newStatus);
+                renderActivityLog();
+            }
+            renderActiveBoard();
+            await api.put(`/api/boards/${appState.activeBoardId}/cards/${cardId}`, {
+                is_completed: newStatus,
+                activities: card.activities
+            });
+        }
+
+        function editCardTitle(titleDiv, titleEdit) {
+            titleDiv.style.display = 'none';
+            titleEdit.style.display = 'block';
+            titleEdit.focus();
+            autosizeTextarea(titleEdit);
+            titleEdit.addEventListener('input', () => autosizeTextarea(titleEdit));
+
+            const save = () => {
+                const cardEl = titleEdit.closest('.card');
+                const cardId = cardEl.dataset.cardId;
+                const newTitle = titleEdit.value.trim();
+                const {
+                    card
+                } = findCardData(cardId);
+
+                if (newTitle && newTitle !== card.title) {
+                    saveCardDetails({
+                        title: newTitle
+                    });
+                } else {
+                    titleDiv.textContent = card.title;
+                }
+                titleDiv.style.display = 'block';
+                titleEdit.style.display = 'none';
+            };
+
+            titleEdit.addEventListener('blur', save, {
+                once: true
+            });
+            titleEdit.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    titleEdit.blur();
+                } else if (e.key === 'Escape') {
+                    titleEdit.removeEventListener('blur', save);
+                    titleDiv.style.display = 'block';
+                    titleEdit.style.display = 'none';
+                }
+            });
+        }
+
+        function autosizeTextarea(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = (textarea.scrollHeight) + 'px';
+        }
+
+        function updateMarkAsCompleteButton(isCompleted) {
+            const btn = document.getElementById('markAsCompleteBtn');
+            if (isCompleted) {
+                btn.innerHTML = `<span id="markAsCompleteBtnIcon">✓</span> Marked as complete`;
+                btn.style.backgroundColor = '#10b981';
+            } else {
+                btn.innerHTML = `<span id="markAsCompleteBtnIcon"></span> Mark as complete`;
+                btn.style.backgroundColor = '#6b7280';
+            }
+        }
+
+        // --- Members ---
+        function toggleMembersDropdown() {
+            const dropdown = document.getElementById('membersDropdown');
+            if (dropdown.classList.toggle('show')) {
+                document.getElementById('membersSearch').value = '';
+                filterMembersDropdown('');
+                renderMembersDropdown();
+            }
+        }
+
+        function renderMembersDropdown() {
+            const container = document.getElementById('membersListContainer');
+            container.innerHTML = '';
+            const currentMemberIds = (appState.currentCard.members || []).map(m => String(m.id));
+
+            for (const division in appState.allMembers) {
+                const titleEl = document.createElement('div');
+                titleEl.className = 'section-title';
+                titleEl.style.cssText = 'padding: 4px 12px; color: #ccc;';
+                titleEl.textContent = division;
+                container.appendChild(titleEl);
+
+                appState.allMembers[division].forEach(member => {
+                    if (currentMemberIds.includes(String(member.id))) return;
+                    const item = document.createElement('div');
+                    item.className = 'dropdown-item';
+                    item.dataset.memberName = member.name.toLowerCase();
+                    item.innerHTML =
+                        `<div class="member-pill-avatar" style="background-color: ${stringToColor(member.name)}">${getInitials(member.name)}</div> <div class="member-info">${member.name}</div>`;
+                    item.onclick = () => addMemberToCard(member);
+                    container.appendChild(item);
+                });
+            }
+        }
+
+        function renderSelectedMembers() {
             const container = document.getElementById('selectedMembersDisplay');
-            const addBtn = container.querySelector('.add-member-btn');
             container.innerHTML = '';
-            selectedMembers.forEach(memberId => {
-                const memberData = boardMembers.find(m => m.id === memberId);
-                if (memberData) {
-                    const memberElement = document.createElement('div');
-                    memberElement.className = 'selected-member';
-                    memberElement.innerHTML = `
-                        <div class="selected-member-avatar" style="background: ${memberData.avatar};">
-                            ${memberData.name.split(' ').map(n => n[0]).join('')}
-                        </div>
-                        <span class="selected-member-name">${memberData.name}</span>
-                        <button class="remove-member" onclick="removeMember('${memberId}')">&times;</button>
-                    `;
-                    container.appendChild(memberElement);
-                }
+            (appState.currentCard.members || []).forEach(member => {
+                const pill = document.createElement('div');
+                pill.className = 'member-pill';
+                pill.innerHTML =
+                    `<div class="member-pill-avatar" style="background-color: ${stringToColor(member.name)}">${getInitials(member.name)}</div><span>${member.name}</span><button class="remove-pill-btn" onclick="removeMemberFromCard('${member.id}')">&times;</button>`;
+                container.appendChild(pill);
             });
+            const addBtn = document.createElement('button');
+            addBtn.className = 'add-pill-btn';
+            addBtn.textContent = '+';
+            addBtn.onclick = toggleMembersDropdown;
             container.appendChild(addBtn);
+        }
+        async function addMemberToCard(member) {
+            const members = [...(appState.currentCard.members || [])];
 
-            if (currentCard) updateCardDataAndRender();
+            if (!members.some(m => String(m.id) === String(member.id))) {
+                members.push({
+                    id: member.id,
+                    name: member.name
+                });
+
+                await saveCardDetails({
+                    members
+                });
+                renderSelectedMembers();
+            }
+            document.getElementById('membersDropdown').classList.remove('show');
         }
 
-        function removeMember(memberId) {
-            selectedMembers = selectedMembers.filter(m => m !== memberId);
-            updateSelectedMembersDisplay();
-            updateMembersList();
-        }
+        async function removeMemberFromCard(memberId) {
+            const members = (appState.currentCard.members || []).filter(m => String(m.id) !== String(memberId));
 
-        function updateSelectedLabelsDisplay() {
-            const container = document.getElementById('selectedLabelsDisplay');
-            container.innerHTML = '';
-            selectedLabels.forEach(labelId => {
-                const labelData = boardLabels.find(l => l.id === labelId);
-                if (labelData) {
-                    const labelElement = document.createElement('div');
-                    labelElement.className = 'selected-label';
-                    labelElement.style.background = labelData.color;
-                    labelElement.textContent = labelData.name;
-                    container.appendChild(labelElement);
-                }
+            await saveCardDetails({
+                members
             });
-            if (currentCard) updateCardDataAndRender();
+            renderSelectedMembers();
         }
 
+        function filterMembersDropdown(searchTerm) {
+            document.querySelectorAll('#membersListContainer .dropdown-item').forEach(item => {
+                item.style.display = item.dataset.memberName.includes(searchTerm.toLowerCase()) ? 'flex' : 'none';
+            });
+        }
+
+        // --- Labels ---
         function openLabelsModal() {
-            document.getElementById('labelsModal').style.display = 'block';
             populateLabelsModal();
-            document.getElementById('labelsSearchInput').focus();
-        }
-
-        function closeLabelsModal() {
-            document.getElementById('labelsModal').style.display = 'none';
+            openModal('labelsModal');
         }
 
         function populateLabelsModal() {
             const container = document.getElementById('labelsListFull');
             container.innerHTML = '';
-
-            boardLabels.forEach(label => {
-                const labelItem = document.createElement('div');
-                labelItem.className = 'label-item-full';
-                labelItem.dataset.labelId = label.id;
-                const isSelected = selectedLabels.includes(label.id);
-                labelItem.innerHTML = `
-                    <div class="label-checkbox-full ${isSelected ? 'checked' : ''}" data-label="${label.id}"></div>
-                    <div class="label-display-full" style="background: ${label.color};">${label.name}</div>
-                    <button class="label-edit-icon" onclick="editLabel('${label.id}')">✏️</button>
-                `;
-
-                labelItem.addEventListener('click', function(e) {
-                    if (!e.target.classList.contains('label-edit-icon')) {
-                        toggleLabelSelection(label.id);
-                    }
-                });
-
-                container.appendChild(labelItem);
+            const currentLabelIds = (appState.currentCard.labels || []).map(l => l.id);
+            appState.availableLabels.forEach(label => {
+                const item = document.createElement('div');
+                item.className = 'label-item-full';
+                item.innerHTML = `
+                    <div class="label-checkbox-full ${currentLabelIds.includes(label.id) ? 'checked' : ''}"></div>
+                    <div class="label-display-full" style="background-color:${label.color};">${label.name}</div>
+                    <button class="label-edit-icon" onclick="openEditLabelModal('${label.id}', event)">✏️</button>`;
+                item.onclick = (e) => {
+                    if (e.target.closest('.label-edit-icon')) return;
+                    toggleLabelSelection(label.id);
+                };
+                container.appendChild(item);
             });
         }
+        async function toggleLabelSelection(labelId) {
+            let labels = appState.currentCard.labels || [];
+            const label = appState.availableLabels.find(l => l.id === labelId);
+            const labelIndex = labels.findIndex(l => l.id === labelId);
 
-        function toggleLabelSelection(labelId) {
-            const checkbox = document.querySelector(`[data-label="${labelId}"]`);
-            if (selectedLabels.includes(labelId)) {
-                selectedLabels = selectedLabels.filter(id => id !== labelId);
-                checkbox.classList.remove('checked');
+            if (labelIndex > -1) {
+                labels.splice(labelIndex, 1);
             } else {
-                selectedLabels.push(labelId);
-                checkbox.classList.add('checked');
+                labels.push({
+                    id: label.id,
+                    name: label.name,
+                    color: label.color
+                });
             }
-            updateSelectedLabelsDisplay();
-        }
 
-        function filterLabelsModal(searchTerm) {
-            const labelItems = document.querySelectorAll('.label-item-full');
-            labelItems.forEach(item => {
-                const labelName = item.querySelector('.label-display-full').textContent.toLowerCase();
-                if (labelName.includes(searchTerm.toLowerCase())) {
-                    item.style.display = 'flex';
-                } else {
-                    item.style.display = 'none';
-                }
+            await saveCardDetails({
+                labels
             });
+            renderSelectedLabels();
+            populateLabelsModal(); // Refresh the labels modal to show checkbox change
         }
 
-        function createNewLabel() {
-            editingLabelId = null;
-            openEditLabelModal();
-            document.getElementById('labelTitleInput').value = '';
-            document.getElementById('labelPreview').textContent = 'Label preview';
-            document.getElementById('labelPreview').style.background = colorPalette[0];
-            populateColorGrid();
-            selectColor(colorPalette[0]);
-        }
+        function openEditLabelModal(labelId, event) {
+            if (event) event.stopPropagation();
+            appState.editingLabelId = labelId;
+            const modalTitle = document.getElementById('editLabelTitle');
+            const deleteBtn = document.getElementById('deleteLabelBtn');
+            const titleInput = document.getElementById('labelTitleInput');
+            const preview = document.getElementById('labelPreview');
 
-        function editLabel(labelId) {
-            editingLabelId = labelId;
-            const label = boardLabels.find(l => l.id === labelId);
-            if (label) {
-                openEditLabelModal();
-                document.getElementById('labelTitleInput').value = label.name;
-                document.getElementById('labelPreview').textContent = label.name;
-                document.getElementById('labelPreview').style.background = label.color;
-                populateColorGrid();
-                selectColor(label.color);
+            if (labelId) {
+                const label = appState.availableLabels.find(l => l.id === labelId);
+                modalTitle.textContent = 'Edit label';
+                titleInput.value = label.name;
+                preview.textContent = label.name;
+                preview.style.backgroundColor = label.color;
+                deleteBtn.style.display = 'block';
+            } else {
+                modalTitle.textContent = 'Create label';
+                titleInput.value = '';
+                preview.textContent = 'Label preview';
+                preview.style.backgroundColor = appState.colorPalette[0];
+                deleteBtn.style.display = 'none';
             }
-        }
 
-        function openEditLabelModal() {
-            document.getElementById('labelsModal').style.display = 'none';
-            document.getElementById('editLabelModal').style.display = 'block';
-        }
+            titleInput.oninput = () => {
+                preview.textContent = titleInput.value || 'Label preview';
+            }
 
-        function closeEditLabelModal() {
-            document.getElementById('editLabelModal').style.display = 'none';
-        }
-
-        function backToLabels() {
-            document.getElementById('editLabelModal').style.display = 'none';
-            document.getElementById('labelsModal').style.display = 'block';
-            populateLabelsModal();
+            populateColorGrid();
+            closeModal('labelsModal');
+            openModal('editLabelModal');
         }
 
         function populateColorGrid() {
             const grid = document.getElementById('colorGrid');
             grid.innerHTML = '';
+            const preview = document.getElementById('labelPreview');
+            let selectedColor = preview.style.backgroundColor;
 
-            colorPalette.forEach(color => {
+            appState.colorPalette.forEach(color => {
                 const swatch = document.createElement('div');
                 swatch.className = 'color-swatch';
-                swatch.style.background = color;
-                swatch.dataset.color = color;
-                swatch.addEventListener('click', () => selectColor(color));
+                swatch.style.backgroundColor = color;
+                if (color === selectedColor) {
+                    swatch.classList.add('selected');
+                }
+                swatch.onclick = () => {
+                    preview.style.backgroundColor = color;
+                    grid.querySelector('.selected')?.classList.remove('selected');
+                    swatch.classList.add('selected');
+                };
                 grid.appendChild(swatch);
             });
         }
 
-        function selectColor(color) {
-            document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
-            const swatch = document.querySelector(`[data-color="${color}"]`);
-            if (swatch) {
-                swatch.classList.add('selected');
-            }
-            const preview = document.getElementById('labelPreview');
-            preview.style.background = color;
+        function backToLabels() {
+            closeModal('editLabelModal');
+            openLabelsModal();
         }
 
-        function saveLabelChanges() {
-            const title = document.getElementById('labelTitleInput').value.trim();
-            const color = document.querySelector('.color-swatch.selected')?.dataset.color;
-            if (!title) {
-                alert('Please enter a label name');
-                return;
+        async function saveLabelChanges() {
+            const name = document.getElementById('labelTitleInput').value.trim();
+            const color = document.getElementById('labelPreview').style.backgroundColor;
+            if (!name) return alert('Label name cannot be empty.');
+
+            if (appState.editingLabelId) { // Editing existing label
+                const label = appState.availableLabels.find(l => l.id === appState.editingLabelId);
+                label.name = name;
+                label.color = color;
+            } else { // Creating new label
+                const newLabel = {
+                    id: `label-${Date.now()}`,
+                    name,
+                    color
+                };
+                appState.availableLabels.push(newLabel);
             }
 
-            if (editingLabelId) {
-                const labelIndex = boardLabels.findIndex(l => l.id === editingLabelId);
-                if (labelIndex !== -1) {
-                    boardLabels[labelIndex].name = title;
-                    boardLabels[labelIndex].color = color;
-                }
-            } else {
-                const newLabel = {
-                    id: 'label-' + Date.now(),
-                    name: title,
-                    color: color
-                };
-                boardLabels.push(newLabel);
-            }
+            appState.activeBoard.data.labels = appState.availableLabels;
+            await saveBoardState();
 
             backToLabels();
-            document.querySelectorAll('.card').forEach(renderCard);
-            if (currentView === 'timeline') renderTimeline();
+            renderActiveBoard(); // Re-render board to reflect potential label changes on cards
         }
 
-        function deleteLabel() {
-            if (editingLabelId && confirm('Are you sure you want to delete this label?')) {
-                const labelIdToDelete = editingLabelId;
-                boardLabels = boardLabels.filter(l => l.id !== labelIdToDelete);
-                Object.values(cardData).forEach(data => {
-                    data.labels = data.labels.filter(id => id !== labelIdToDelete);
-                });
-                backToLabels();
-                document.querySelectorAll('.card').forEach(renderCard);
-                if (currentView === 'timeline') renderTimeline();
-            }
+        async function deleteLabel() {
+            if (!appState.editingLabelId || !confirm(
+                    'Are you sure you want to delete this label? This will remove it from all cards.')) return;
+
+            const labelIdToDelete = appState.editingLabelId;
+            appState.availableLabels = appState.availableLabels.filter(l => l.id !== labelIdToDelete);
+
+            // Also remove from all cards
+            appState.activeBoard.data.divisions.forEach(div => div.lists.forEach(list => list.cards.forEach(card => {
+                if (card.labels) card.labels = card.labels.filter(l => l.id !== labelIdToDelete);
+            })));
+
+            appState.activeBoard.data.labels = appState.availableLabels;
+            await saveBoardState();
+
+            backToLabels();
         }
 
-        document.addEventListener('DOMContentLoaded', function() {
-            const labelTitleInput = document.getElementById('labelTitleInput');
-            if (labelTitleInput) {
-                labelTitleInput.addEventListener('input', function(e) {
-                    document.getElementById('labelPreview').textContent = e.target.value || 'Label preview';
-                });
-            }
-
-            const labelsSearchInput = document.getElementById('labelsSearchInput');
-            if (labelsSearchInput) {
-                labelsSearchInput.addEventListener('input', function(e) {
-                    filterLabelsModal(e.target.value);
-                });
-            }
-        });
-
-        function initializeSearch() {
-            const membersSearch = document.getElementById('membersSearch');
-            if (membersSearch) {
-                membersSearch.addEventListener('input', function(e) {
-                    const searchTerm = e.target.value.toLowerCase();
-                    filterMembers(searchTerm);
-                });
-            }
-        }
-
-        function populateMembers() {
-            const membersList = document.getElementById('membersList');
-            if (!membersList) return;
-            membersList.innerHTML = '';
-
-            boardMembers.forEach(member => {
-                const memberItem = document.createElement('div');
-                memberItem.className = 'member-item';
-                memberItem.dataset.memberId = member.id;
-                memberItem.innerHTML = `
-                    <div class="member-avatar" style="background: ${member.avatar};">
-                        ${member.name.split(' ').map(n => n[0]).join('')}
-                    </div>
-                    <div class="member-info">
-                        <div class="member-name">${member.name}</div>
-                        <div class="member-username">@${member.username}</div>
-                    </div>
-                `;
-
-                memberItem.addEventListener('click', function() {
-                    const memberId = this.dataset.memberId;
-                    if (!selectedMembers.includes(memberId)) {
-                        selectedMembers.push(memberId);
-                        updateSelectedMembersDisplay();
-                        updateMembersList();
-                        document.getElementById('membersDropdown').classList.remove('show');
-                    }
-                });
-
-                membersList.appendChild(memberItem);
+        function renderSelectedLabels() {
+            const container = document.getElementById('selectedLabelsDisplay');
+            container.innerHTML = '';
+            (appState.currentCard.labels || []).forEach(label => {
+                const pill = document.createElement('div');
+                pill.className = 'label-pill';
+                pill.style.backgroundColor = label.color;
+                pill.innerHTML = `<span>${label.name}</span>`;
+                container.appendChild(pill);
             });
+            const addBtn = document.createElement('button');
+            addBtn.className = 'add-pill-btn';
+            addBtn.textContent = '...';
+            addBtn.onclick = openLabelsModal;
+            container.appendChild(addBtn);
         }
 
-        function updateMembersList() {
-            const memberItems = document.querySelectorAll('.member-item');
-            memberItems.forEach(item => {
-                const memberId = item.dataset.memberId;
-                if (selectedMembers.includes(memberId)) {
-                    item.classList.add('selected');
-                    item.style.display = 'none';
-                } else {
-                    item.classList.remove('selected');
-                    item.style.display = 'flex';
-                }
-            });
-        }
-
-        function filterMembers(searchTerm) {
-            const memberItems = document.querySelectorAll('.member-item');
-            memberItems.forEach(item => {
-                const name = item.querySelector('.member-name').textContent.toLowerCase();
-                const username = item.querySelector('.member-username').textContent.toLowerCase();
-                const isSelected = selectedMembers.includes(item.dataset.memberId);
-                if (!isSelected && (name.includes(searchTerm) || username.includes(searchTerm))) {
-                    item.style.display = 'flex';
-                } else if (isSelected) {
-                    item.style.display = 'none';
-                } else {
-                    item.style.display = 'none';
-                }
-            });
-        }
-
-        let draggedCard = null;
-        let draggedColumn = null;
-        let sourceColumnStatus = null;
-
-        function handleCardDragStart(e) {
-            draggedCard = this;
-            sourceColumnStatus = this.closest('.column').dataset.status;
-            setTimeout(() => {
-                this.classList.add('dragging');
-            }, 0);
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', this.dataset.cardId);
-        }
-
-        function handleCardDragEnd(e) {
-            this.classList.remove('dragging');
-            draggedCard = null;
-            sourceColumnStatus = null;
-        }
-
-        function handleCardDragOver(e) {
-            e.preventDefault();
-        }
-
-        function handleDragEnter(e) {
-            e.preventDefault();
-            this.closest('.column').classList.add('drag-over');
-        }
-
-        function handleDragLeave(e) {
-            this.closest('.column').classList.remove('drag-over');
-        }
-
-        function getDragAfterElement(container, y) {
-            const draggableElements = [...container.querySelectorAll('.card:not(.dragging)')];
-
-            return draggableElements.reduce((closest, child) => {
-                const box = child.getBoundingClientRect();
-                const offset = y - box.top - box.height / 2;
-                if (offset < 0 && offset > closest.offset) {
-                    return {
-                        offset: offset,
-                        element: child
-                    };
-                } else {
-                    return closest;
-                }
-            }, {
-                offset: Number.NEGATIVE_INFINITY
-            }).element;
-        }
-
-
-        function handleCardDrop(e) {
-            e.preventDefault();
-            e.stopPropagation();
-
-            const dropZone = e.target.closest('.cards-container');
-            const destColumn = e.target.closest('.column');
-
-            if (dropZone && draggedCard && destColumn) {
-                const afterElement = getDragAfterElement(dropZone, e.clientY);
-                if (afterElement == null) {
-                    dropZone.appendChild(draggedCard);
-                } else {
-                    dropZone.insertBefore(draggedCard, afterElement);
-                }
-
-                if (sourceColumnStatus !== destColumn.dataset.status) {
-                    const cardId = draggedCard.dataset.cardId;
-                    const sourceColumnName = document.querySelector(`[data-status="${sourceColumnStatus}"] .column-name`)
-                        .textContent;
-                    const destColumnName = destColumn.querySelector('.column-name').textContent;
-
-                    if (!cardData[cardId].activities) cardData[cardId].activities = [];
-                    cardData[cardId].activities.push({
-                        type: 'move',
-                        user: 'Yogi Masaji',
-                        text: `memindahkan kartu ini dari ${sourceColumnName} ke ${destColumnName}`,
-                        timestamp: new Date()
+        // --- Dates (Easepick) ---
+        function setupDatePicker() {
+            if (appState.datePicker) appState.datePicker.destroy();
+            appState.datePicker = new Litepicker({
+                element: document.getElementById('dateRangePicker'),
+                singleMode: false,
+                allowRepick: true,
+                format: 'DD MMM YYYY',
+                setup: (picker) => {
+                    picker.on('selected', (date1, date2) => {
+                        saveCardDetails({
+                            start_date: date1 ? date1.toJSDate().toISOString().slice(0, 10) :
+                                null,
+                            due_date: date2 ? date2.toJSDate().toISOString().slice(0, 10) : null
+                        });
                     });
                 }
-                updateColumnCounts();
-                if (currentView === 'timeline') renderTimeline();
-            }
-            document.querySelectorAll('.column').forEach(c => c.classList.remove('drag-over'));
-        }
-
-        function handleColumnDragStart(e) {
-            if (e.target.classList.contains('column')) {
-                draggedColumn = this;
-                this.classList.add('dragging');
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', this.dataset.status);
-            }
-        }
-
-        function handleColumnDragEnd(e) {
-            if (draggedColumn) {
-                draggedColumn.classList.remove('dragging');
-                draggedColumn = null;
-                if (currentView === 'timeline') renderTimeline();
-            }
-        }
-
-        function handleColumnDragOver(e) {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
-            const targetColumn = e.target.closest('.column');
-            if (targetColumn && draggedColumn && targetColumn !== draggedColumn) {
-                const board = document.getElementById('kanbanBoard');
-                const rect = targetColumn.getBoundingClientRect();
-                const midX = rect.left + rect.width / 2;
-
-                if (e.clientX < midX) {
-                    board.insertBefore(draggedColumn, targetColumn);
-                } else {
-                    board.insertBefore(draggedColumn, targetColumn.nextSibling);
-                }
-            }
-        }
-
-        function handleColumnDragLeave(e) {}
-
-        function handleColumnDrop(e) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-
-
-        function updateColumnCounts() {
-            document.querySelectorAll('.column').forEach(column => {
-                const cardCount = column.querySelectorAll('.card').length;
-                const countSpan = column.querySelector('.card-count');
-                if (countSpan) countSpan.textContent = cardCount;
             });
-        }
-
-        function attachAutoSaveListeners() {
-            document.getElementById('cardTitle').addEventListener('input', updateCardDataAndRender);
-            document.getElementById('cardDescription').addEventListener('input', updateCardDataAndRender);
-        }
-
-        function detachAutoSaveListeners() {
-            document.getElementById('cardTitle').removeEventListener('input', updateCardDataAndRender);
-            document.getElementById('cardDescription').removeEventListener('input', updateCardDataAndRender);
-        }
-
-        function openCardModal(card) {
-            currentCard = card;
-            const cardId = card.dataset.cardId;
-            const data = cardData[cardId];
-            const modal = document.getElementById('cardModal');
-
-            modal.querySelector('.modal-actions').style.display = 'none';
-
-            document.getElementById('modalTitle').textContent = data.title;
-            document.getElementById('cardTitle').value = data.title;
-            document.getElementById('cardDescription').value = data.description;
-
-            if (data.startDate && data.endDate) {
-                datePicker.setDateRange(data.startDate, data.endDate);
-            } else if (data.endDate) {
-                datePicker.setDate(data.endDate);
+            if (appState.currentCard.start_date || appState.currentCard.due_date) {
+                appState.datePicker.setDateRange(appState.currentCard.start_date, appState.currentCard.due_date);
             } else {
-                datePicker.clearSelection();
-            }
-
-            selectedLabels = [...data.labels];
-            selectedMembers = [...data.members];
-
-            updateSelectedMembersDisplay();
-            updateSelectedLabelsDisplay();
-            updateMembersList();
-            renderCommentsAndActivities(cardId);
-
-            attachAutoSaveListeners();
-            modal.style.display = 'flex';
-        }
-
-        function openNewCardModal(column) {
-            currentCard = null;
-            currentColumn = column;
-            const modal = document.getElementById('cardModal');
-
-            modal.querySelector('.modal-actions').style.display = 'flex';
-
-            document.getElementById('modalTitle').textContent = 'New Card';
-            document.getElementById('cardTitle').value = '';
-            document.getElementById('cardDescription').value = '';
-            datePicker.clearSelection();
-
-            selectedLabels = [];
-            selectedMembers = [];
-            document.getElementById('commentsContainer').innerHTML = '';
-            document.getElementById('activityLog').innerHTML = '';
-
-            updateSelectedMembersDisplay();
-            updateSelectedLabelsDisplay();
-            updateMembersList();
-
-            modal.style.display = 'flex';
-        }
-
-        function closeModal(modalId) {
-            if (modalId === 'cardModal' && currentCard) {
-                detachAutoSaveListeners();
-                currentCard = null;
-            }
-            document.getElementById(modalId).style.display = 'none';
-        }
-
-        function createCard() {
-            const title = document.getElementById('cardTitle').value;
-            if (!title.trim()) {
-                return;
-            }
-
-            const cardsContainer = currentColumn.querySelector('.cards-container');
-            const card = document.createElement('div');
-            card.className = 'card';
-            card.draggable = true;
-            const newCardId = `card-${cardCounter++}`;
-            card.dataset.cardId = newCardId;
-
-            const columnName = currentColumn.querySelector('.column-name').textContent;
-
-            const startDate = datePicker.getStartDate() ? datePicker.getStartDate().format('YYYY-MM-DD') : null;
-            const endDate = datePicker.getEndDate() ? datePicker.getEndDate().format('YYYY-MM-DD') : null;
-
-            cardData[newCardId] = {
-                title: title,
-                description: document.getElementById('cardDescription').value,
-                labels: [...selectedLabels],
-                members: [...selectedMembers],
-                startDate: startDate,
-                endDate: endDate,
-                isCompleted: false,
-                comments: [],
-                activities: [{
-                    type: 'create',
-                    user: 'Yogi Masaji',
-                    text: `menambahkan kartu ini ke ${columnName}`,
-                    timestamp: new Date()
-                }]
-            };
-
-            card.innerHTML = `
-                 <div class="card-header">
-                    <div class="card-complete-marker" data-tooltip="Mark complete">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    </div>
-                    <div class="card-title-container">
-                        <div class="card-title">${title}</div>
-                    </div>
-                    <div class="card-id">#${newCardId.split('-')[1]}</div>
-                </div>
-                <div class="card-labels"></div>
-                <div class="card-meta">
-                    <div class="card-assignees"></div>
-                    <span>Just now</span>
-                </div>
-                <div class="card-due-date" style="display: none;"></div>
-            `;
-
-            addDnDToCard(card);
-            renderCard(card);
-            cardsContainer.appendChild(card);
-            updateColumnCounts();
-            closeModal('cardModal');
-            if (currentView === 'timeline') renderTimeline();
-        }
-
-        function updateCardDataAndRender() {
-            if (!currentCard) return;
-            const cardId = currentCard.dataset.cardId;
-            const data = cardData[cardId];
-
-            data.title = document.getElementById('cardTitle').value;
-            data.description = document.getElementById('cardDescription').value;
-            data.labels = [...selectedLabels];
-            data.members = [...selectedMembers];
-            data.startDate = datePicker.getStartDate() ? datePicker.getStartDate().format('YYYY-MM-DD') : null;
-            data.endDate = datePicker.getEndDate() ? datePicker.getEndDate().format('YYYY-MM-DD') : null;
-
-            document.getElementById('modalTitle').textContent = data.title;
-            renderCard(currentCard);
-            if (currentView === 'timeline') {
-                renderTimeline();
+                appState.datePicker.clearSelection();
             }
         }
 
-        function renderCard(cardElement) {
-            const cardId = cardElement.dataset.cardId;
-            const data = cardData[cardId];
-            if (!data) return;
-
-            cardElement.querySelector('.card-title').textContent = data.title;
-
-            const labelsContainer = cardElement.querySelector('.card-labels');
-            labelsContainer.innerHTML = '';
-            data.labels.forEach(labelId => {
-                const labelData = boardLabels.find(l => l.id === labelId);
-                if (labelData) {
-                    const label = document.createElement('span');
-                    label.className = 'label';
-                    label.style.background = labelData.color;
-                    label.textContent = labelData.name;
-                    labelsContainer.appendChild(label);
+        // --- Comments & Activity ---
+        async function handleAddComment() {
+            const text = document.getElementById('newCommentText').value.trim();
+            if (!text) return;
+            try {
+                const newComment = await api.post(
+                    `/api/boards/${appState.activeBoardId}/cards/${appState.currentCard.id}/comments`, {
+                        text
+                    });
+                if (!appState.currentCard.comments) appState.currentCard.comments = [];
+                appState.currentCard.comments.unshift(newComment);
+                document.getElementById('newCommentText').value = '';
+                renderComments(); // Only re-render comments
+                const {
+                    card
+                } = findCardData(appState.currentCard.id);
+                if (card) {
+                    card.comments = appState.currentCard.comments;
+                    renderActiveBoard();
                 }
-            });
-
-            const assigneesContainer = cardElement.querySelector('.card-assignees');
-            assigneesContainer.innerHTML = '';
-            data.members.forEach(memberId => {
-                const memberData = boardMembers.find(m => m.id === memberId);
-                if (memberData) {
-                    const avatar = document.createElement('div');
-                    avatar.className = 'assignee-avatar';
-                    avatar.style.background = memberData.avatar;
-                    avatar.textContent = memberData.name.split(' ').map(n => n[0]).join('');
-                    assigneesContainer.appendChild(avatar);
-                }
-            });
-
-            const dueDateElement = cardElement.querySelector('.card-due-date');
-            if (data.startDate || data.endDate) {
-                const formatDate = (dateString) => new Date(dateString + 'T00:00:00').toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric'
-                });
-
-                let dateText = '';
-                if (data.startDate && data.endDate) {
-                    if (data.startDate === data.endDate) {
-                        dateText = `Due: ${formatDate(data.endDate)}`;
-                    } else {
-                        dateText = `${formatDate(data.startDate)} - ${formatDate(data.endDate)}`;
-                    }
-                } else if (data.endDate) {
-                    dateText = `Due: ${formatDate(data.endDate)}`;
-                } else if (data.startDate) {
-                    dateText = `Starts: ${formatDate(data.startDate)}`;
-                }
-
-                dueDateElement.textContent = dateText;
-                dueDateElement.style.display = 'inline-block';
-
-                const now = new Date();
-                now.setHours(0, 0, 0, 0);
-                const endDate = data.endDate ? new Date(data.endDate + 'T00:00:00') : null;
-                const isOverdue = endDate && endDate < now;
-                dueDateElement.className = `card-due-date ${isOverdue ? 'overdue' : ''}`;
-            } else {
-                dueDateElement.style.display = 'none';
+            } catch (error) {
+                alert('Failed to add comment.');
             }
         }
 
-
-        function addComment() {
-            const commentText = document.getElementById('newComment').value.trim();
-            if (!commentText || !currentCard) return;
-
-            const cardId = currentCard.dataset.cardId;
-            const commentData = {
-                user: 'Yogi Masaji',
-                text: commentText,
-                timestamp: new Date()
-            };
-
-            if (!cardData[cardId].comments) cardData[cardId].comments = [];
-            cardData[cardId].comments.push(commentData);
-
-            renderCommentsAndActivities(cardId);
-            document.getElementById('newComment').value = '';
-        }
-
-        function renderCommentsAndActivities(cardId) {
-            const commentsContainer = document.getElementById('commentsContainer');
-            const activityLog = document.getElementById('activityLog');
-            commentsContainer.innerHTML = '';
-            activityLog.innerHTML = '';
-
-            const data = cardData[cardId];
-            if (!data) return;
-
-            (data.comments || []).slice().reverse().forEach(comment => {
-                const member = boardMembers.find(m => m.name === comment.user);
-                const avatarInitial = member ? member.name.split(' ').map(n => n[0]).join('') : 'YM';
-                const avatarColor = member ? member.avatar : '#3b82f6';
-
-                const commentEl = document.createElement('div');
-                commentEl.className = 'comment';
-                commentEl.innerHTML = `
-                    <div class="comment-avatar" style="background: ${avatarColor};">${avatarInitial}</div>
+        function renderComments() {
+            const container = document.getElementById('commentsContainer');
+            container.innerHTML = '';
+            (appState.currentCard.comments || []).forEach(item => {
+                const itemEl = document.createElement('div');
+                itemEl.className = 'comment';
+                itemEl.innerHTML = `
+                    <div class="comment-avatar" style="background-color: ${stringToColor(item.user)}">${getInitials(item.user)}</div>
                     <div class="comment-content">
-                        <div class="comment-author">
-                            ${comment.user}
-                            <span class="comment-time">${formatTimestamp(comment.timestamp)}</span>
-                        </div>
-                        <div class="comment-text">${comment.text}</div>
-                    </div>
-                `;
-                commentsContainer.appendChild(commentEl);
+                        <div><span class="comment-author">${item.user}</span><span class="comment-time">${new Date(item.timestamp).toLocaleString('id-ID', {dateStyle: 'medium', timeStyle: 'short'})}</span></div>
+                        <div class="comment-text">${item.text.replace(/\n/g, '<br>')}</div>
+                    </div>`;
+                container.appendChild(itemEl);
             });
+        }
 
-            (data.activities || []).slice().reverse().forEach(activity => {
-                const member = boardMembers.find(m => m.name === activity.user);
-                const avatarInitial = member ? member.name.split(' ').map(n => n[0]).join('') : 'YM';
-                const avatarColor = member ? member.avatar : '#3b82f6';
+        function renderActivityLog() {
+            const container = document.getElementById('activityContainer');
+            container.innerHTML = '';
+            const activities = appState.currentCard.activities || [];
 
-                const activityEl = document.createElement('div');
-                activityEl.className = 'activity-item';
-                activityEl.innerHTML = `
-                    <div class="activity-icon" style="background-color: ${avatarColor}">${avatarInitial}</div>
+            activities.forEach(item => {
+                const itemEl = document.createElement('div');
+                itemEl.className = 'activity-item';
+                itemEl.innerHTML = `
+                    <div class="activity-avatar" style="background-color: ${stringToColor(item.user)}">${getInitials(item.user)}</div>
                     <div class="activity-content">
-                        <span>${activity.user}</span> ${activity.text}
-                        <span class="activity-time">${formatTimestamp(activity.timestamp)}</span>
-                    </div>
-                 `;
-                activityLog.appendChild(activityEl);
+                        <div class="activity-text"><b>${item.user}</b> ${item.text}</div>
+                        <div class="activity-time">${new Date(item.timestamp).toLocaleString('id-ID', {dateStyle: 'medium', timeStyle: 'short'})}</div>
+                    </div>`;
+                container.appendChild(itemEl);
             });
         }
 
-
-        function formatTimestamp(date) {
-            return new Intl.DateTimeFormat('id-ID', {
-                dateStyle: 'medium',
-                timeStyle: 'short'
-            }).format(new Date(date));
-        }
-
-        function toggleActivityDetails() {
-            const logContainer = document.getElementById('activityLog');
-            const btn = document.getElementById('toggleDetailsBtn');
-            logContainer.classList.toggle('hidden');
-
-            if (logContainer.classList.contains('hidden')) {
-                btn.textContent = 'Show details';
-            } else {
-                btn.textContent = 'Hide details';
-            }
-        }
-
-        function openArchiveModal() {
-            const container = document.getElementById('archivedListsContainer');
-            container.innerHTML = '';
-
-            if (archivedColumns.length === 0) {
-                container.innerHTML = '<p style="text-align:center; color: #888;">No archived lists.</p>';
-            } else {
-                archivedColumns.forEach((col, index) => {
-                    const item = document.createElement('div');
-                    item.className = 'archived-item';
-                    item.innerHTML = `
-                        <span class="archived-item-name">${col.name}</span>
-                        <div class="archived-item-actions">
-                            <button class="btn btn-secondary" onclick="restoreColumn(${index})">Restore</button>
-                            <button class="btn btn-danger" onclick="confirmDeleteColumn(${index})">Delete</button>
-                        </div>
-                    `;
-                    container.appendChild(item);
-                });
-            }
-
-            document.getElementById('archivedModal').style.display = 'flex';
-        }
-
-        function restoreColumn(index) {
-            const columnData = archivedColumns.splice(index, 1)[0];
-            const board = document.getElementById('kanbanBoard');
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = columnData.html;
-            const restoredColumn = tempDiv.firstElementChild;
-
-            board.appendChild(restoredColumn);
-            reinitializeColumn(restoredColumn);
-            openArchiveModal(); // Refresh the modal
-            if (currentView === 'timeline') renderTimeline();
-        }
-
-        function confirmDeleteColumn(index) {
-            const confirmModal = document.getElementById('confirmModal');
-            confirmModal.style.display = 'flex';
-
-            const cancelBtn = document.getElementById('confirmCancelBtn');
-            const deleteBtn = document.getElementById('confirmDeleteBtn');
-
-            const newDeleteBtn = deleteBtn.cloneNode(true);
-            deleteBtn.parentNode.replaceChild(newDeleteBtn, deleteBtn);
-
-            newDeleteBtn.addEventListener('click', () => {
-                deleteColumn(index);
-                closeModal('confirmModal');
-            });
-
-            cancelBtn.onclick = () => closeModal('confirmModal');
-        }
-
-        function deleteColumn(index) {
-            archivedColumns.splice(index, 1)[0];
-            openArchiveModal(); // Refresh the modal
-            if (currentView === 'timeline') renderTimeline();
-        }
-
-        window.addEventListener('click', function(e) {
-            document.querySelectorAll('.column-options-menu').forEach(menu => {
-                if (!menu.previousElementSibling.contains(e.target) && !menu.contains(e.target)) {
-                    menu.classList.remove('show');
+        // --- UTILITY ---
+        function findCardData(cardId) {
+            for (const division of appState.activeBoard.data.divisions) {
+                for (const list of division.lists) {
+                    const card = list.cards.find(c => c.id === cardId);
+                    if (card) return {
+                        card,
+                        list,
+                        division
+                    };
                 }
-            });
-
-            if (e.target.matches('.modal')) {
-                closeModal(e.target.id);
             }
-        });
-
-        // --- TIMELINE LOGIC ---
-
-        function initializeTimeline() {
-            document.getElementById('prevMonthBtn').addEventListener('click', () => {
-                timelineDate.setMonth(timelineDate.getMonth() - 1);
-                renderTimeline();
-            });
-            document.getElementById('nextMonthBtn').addEventListener('click', () => {
-                timelineDate.setMonth(timelineDate.getMonth() + 1);
-                renderTimeline();
-            });
-            document.getElementById('todayBtn').addEventListener('click', () => {
-                timelineDate = new Date();
-                renderTimeline();
-            });
+            return {};
         }
 
-        function switchView(view) {
-            currentView = view;
-            const boardView = document.getElementById('kanbanBoard');
-            const timelineView = document.getElementById('timelineView');
-            const viewName = document.getElementById('viewName');
-            const viewIcon = document.getElementById('viewIcon');
-
-            document.querySelectorAll('.view-menu-item').forEach(item => item.classList.remove('active'));
-            document.querySelector(`.view-menu-item[data-view="${view}"]`).classList.add('active');
-
-            if (view === 'board') {
-                boardView.classList.remove('hidden');
-                timelineView.classList.add('hidden');
-                viewName.textContent = 'Board';
-                viewIcon.innerHTML =
-                    `<rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>`;
-            } else {
-                boardView.classList.add('hidden');
-                timelineView.classList.remove('hidden');
-                viewName.textContent = 'Timeline';
-                viewIcon.innerHTML = `<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>`;
-                renderTimeline();
-            }
+        function getInitials(name) {
+            return name ? name.split(' ').map(n => n[0]).join('').toUpperCase() : '';
         }
 
-        function getDaysInMonth(year, month) {
-            return new Date(year, month + 1, 0).getDate();
-        }
-
-        function addDays(date, days) {
-            const result = new Date(date);
-            result.setDate(result.getDate() + days);
-            return result;
-        }
-
-        function renderTimeline() {
-            const container = document.getElementById('timelineContainer');
-            container.innerHTML = '';
-
-            const year = timelineDate.getFullYear();
-            const month = timelineDate.getMonth();
-            const daysInMonth = getDaysInMonth(year, month);
-
-            document.getElementById('currentMonthYear').textContent = timelineDate.toLocaleDateString('en-US', {
-                month: 'long',
-                year: 'numeric'
-            });
-
-            const columns = Array.from(document.querySelectorAll('#kanbanBoard .column'));
-            const columnCount = columns.length;
-
-            const rowLayouts = [];
-            const maxLanesByRow = [];
-            for (let i = 0; i < columnCount; i++) {
-                rowLayouts.push([]);
-                maxLanesByRow.push(-1);
+        function stringToColor(str) {
+            if (!str) return '#CCCCCC';
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
+            let color = '#';
+            for (let i = 0; i < 3; i++) {
+                let value = (hash >> (i * 8)) & 0xFF;
+                color += ('00' + value.toString(16)).substr(-2);
             }
-            const tasksToRender = [];
-
-            columns.forEach((col, rowIndex) => {
-                col.querySelectorAll('.card').forEach(card => {
-                    const cardId = card.dataset.cardId;
-                    const data = cardData[cardId];
-
-                    if (!data.startDate || !data.endDate) return;
-
-                    const startDate = new Date(data.startDate + 'T00:00:00');
-                    const endDate = new Date(data.endDate + 'T00:00:00');
-
-                    if (startDate.getFullYear() > year || (startDate.getFullYear() === year && startDate
-                            .getMonth() > month)) return;
-                    if (endDate.getFullYear() < year || (endDate.getFullYear() === year && endDate
-                        .getMonth() < month)) return;
-
-                    let startDay = 1;
-                    if (startDate.getMonth() === month && startDate.getFullYear() === year) {
-                        startDay = startDate.getDate();
-                    }
-
-                    let endDay = daysInMonth;
-                    if (endDate.getMonth() === month && endDate.getFullYear() === year) {
-                        endDay = endDate.getDate();
-                    }
-
-                    const durationDays = (endDay - startDay) + 1;
-                    if (durationDays <= 0) return;
-
-                    let lane = 0;
-                    while (true) {
-                        const hasOverlap = rowLayouts[rowIndex].some(placedTask =>
-                            placedTask.lane === lane && !(endDay < placedTask.startDay || startDay >
-                                placedTask.endDay)
-                        );
-                        if (hasOverlap) {
-                            lane++;
-                        } else {
-                            break;
-                        }
-                    }
-                    rowLayouts[rowIndex].push({
-                        startDay,
-                        endDay,
-                        lane
-                    });
-                    if (lane > maxLanesByRow[rowIndex]) {
-                        maxLanesByRow[rowIndex] = lane;
-                    }
-
-                    tasksToRender.push({
-                        cardId: card.dataset.cardId,
-                        data: data,
-                        rowIndex: rowIndex,
-                        lane: lane,
-                        startDay: startDay,
-                        durationDays: durationDays
-                    });
-                });
-            });
-
-            const BASE_ROW_HEIGHT = 60;
-            const TASK_HEIGHT = 24;
-            const TASK_V_MARGIN = 4;
-            const rowHeights = [];
-            const rowTopOffsets = [];
-            let totalHeight = 0;
-
-            for (let i = 0; i < columnCount; i++) {
-                const lanesUsed = maxLanesByRow[i] + 1;
-                const contentHeight = (lanesUsed * (TASK_HEIGHT + TASK_V_MARGIN)) + (TASK_V_MARGIN * 2);
-                const height = Math.max(BASE_ROW_HEIGHT, contentHeight);
-
-                rowHeights.push(height);
-                rowTopOffsets.push(totalHeight);
-                totalHeight += height;
-            }
-
-            const grid = document.createElement('div');
-            grid.className = 'timeline-grid';
-            container.appendChild(grid);
-
-            const sidebar = document.createElement('div');
-            sidebar.className = 'timeline-sidebar';
-            sidebar.innerHTML = `<div class="timeline-sidebar-header"></div>`;
-            columns.forEach((col, rowIndex) => {
-                const row = document.createElement('div');
-                row.className = 'timeline-list-row';
-                row.textContent = col.querySelector('.column-name').textContent;
-                row.style.height = `${rowHeights[rowIndex]}px`;
-                sidebar.appendChild(row);
-            });
-            grid.appendChild(sidebar);
-
-            const main = document.createElement('div');
-            main.className = 'timeline-main';
-            grid.appendChild(main);
-
-            const calendarHeader = document.createElement('div');
-            calendarHeader.className = 'timeline-calendar-header';
-            calendarHeader.style.gridTemplateColumns = `repeat(${daysInMonth}, ${DAY_WIDTH}px)`;
-
-            const today = new Date();
-            const todayDate = today.getDate();
-            const todayMonth = today.getMonth();
-            const todayYear = today.getFullYear();
-
-            for (let i = 1; i <= daysInMonth; i++) {
-                const day = document.createElement('div');
-                day.className = 'timeline-day';
-                const date = new Date(year, month, i);
-                const isToday = i === todayDate && month === todayMonth && year === todayYear;
-                if (isToday) day.classList.add('today');
-
-                day.innerHTML = `
-                    <div class="timeline-day-name">${date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</div>
-                    <div class="timeline-day-number">${i}</div>
-                `;
-                calendarHeader.appendChild(day);
-            }
-            main.appendChild(calendarHeader);
-
-            const body = document.createElement('div');
-            body.className = 'timeline-body';
-            body.style.height = `${totalHeight}px`;
-
-            const bg = document.createElement('div');
-            bg.className = 'timeline-grid-bg';
-            bg.style.gridTemplateColumns = `repeat(${daysInMonth}, ${DAY_WIDTH}px)`;
-
-            for (let i = 0; i < daysInMonth; i++) {
-                const colBg = document.createElement('div');
-                colBg.className = 'timeline-grid-col';
-
-                let rowHtml = '';
-                for (let j = 0; j < columnCount; j++) {
-                    rowHtml += `<div class="timeline-grid-row-bg" style="height: ${rowHeights[j]}px"></div>`;
-                }
-                colBg.innerHTML = rowHtml;
-                bg.appendChild(colBg);
-            }
-            body.appendChild(bg);
-
-            tasksToRender.forEach(taskInfo => {
-                const taskEl = document.createElement('div');
-                taskEl.className = 'timeline-task';
-                if (taskInfo.data.isCompleted) taskEl.classList.add('completed');
-                taskEl.textContent = taskInfo.data.title;
-                taskEl.dataset.cardId = taskInfo.cardId;
-
-                taskEl.style.width = `${taskInfo.durationDays * DAY_WIDTH}px`;
-                taskEl.style.height = `${TASK_HEIGHT}px`;
-                taskEl.style.top =
-                    `${rowTopOffsets[taskInfo.rowIndex] + 5 + (taskInfo.lane * (TASK_HEIGHT + TASK_V_MARGIN))}px`;
-                taskEl.style.left = `${(taskInfo.startDay - 1) * DAY_WIDTH}px`;
-
-                taskEl.addEventListener('click', () => {
-                    const boardCard = document.querySelector(`.card[data-card-id="${taskInfo.cardId}"]`);
-                    if (boardCard) openCardModal(boardCard);
-                });
-
-                body.appendChild(taskEl);
-            });
-
-            main.appendChild(body);
-            setupTimelineInteraction();
-        }
-
-        function setupTimelineInteraction() {
-            interact('.timeline-task')
-                .resizable({
-                    edges: {
-                        left: true,
-                        right: true
-                    },
-                    listeners: {
-                        start(event) {
-                            event.target.classList.add('dragging');
-                        },
-                        move(event) {
-                            let target = event.target;
-                            let x = (parseFloat(target.getAttribute('data-x')) || 0);
-
-                            target.style.width = event.rect.width + 'px';
-                            x += event.deltaRect.left;
-
-                            target.style.transform = 'translate(' + x + 'px)';
-                            target.setAttribute('data-x', x);
-                        },
-                        end(event) {
-                            const target = event.target;
-                            target.classList.remove('dragging');
-                            const cardId = target.dataset.cardId;
-                            const data = cardData[cardId];
-
-                            const transformX = parseFloat(target.getAttribute('data-x')) || 0;
-                            const finalWidth = parseFloat(target.style.width);
-
-                            if (transformX !== 0) {
-                                const startDaysMoved = Math.round(transformX / DAY_WIDTH);
-                                const oldStartDate = new Date(data.startDate + 'T00:00:00');
-                                const newStartDate = addDays(oldStartDate, startDaysMoved);
-
-                                if (newStartDate > new Date(data.endDate + 'T00:00:00')) {
-                                    data.startDate = data.endDate;
-                                } else {
-                                    data.startDate = newStartDate.toISOString().split('T')[0];
-                                }
-                            } else {
-                                const newDuration = Math.max(1, Math.round(finalWidth / DAY_WIDTH));
-                                const currentStartDate = new Date(data.startDate + 'T00:00:00');
-                                data.endDate = addDays(currentStartDate, newDuration - 1).toISOString().split('T')[0];
-                            }
-
-                            target.style.transform = '';
-                            target.removeAttribute('data-x');
-
-                            const boardCard = document.querySelector(`.card[data-card-id="${cardId}"]`);
-                            if (boardCard) renderCard(boardCard);
-
-                            renderTimeline();
-                        }
-                    },
-                    modifiers: [
-                        interact.modifiers.restrictSize({
-                            min: {
-                                width: DAY_WIDTH
-                            }
-                        }),
-                        interact.modifiers.snap({
-                            targets: [interact.snappers.grid({
-                                x: DAY_WIDTH
-                            })],
-                            range: Infinity,
-                            relativePoints: [{
-                                x: 0,
-                                y: 0
-                            }]
-                        })
-                    ],
-                    inertia: false
-                })
-                .draggable({
-                    listeners: {
-                        start(event) {
-                            event.target.classList.add('dragging');
-                        },
-                        move(event) {
-                            var target = event.target
-                            var x = (parseFloat(target.getAttribute('data-x')) || 0) + event.dx
-                            target.style.transform = 'translate(' + x + 'px)'
-                            target.setAttribute('data-x', x)
-                        },
-                        end(event) {
-                            const target = event.target;
-                            target.classList.remove('dragging');
-                            const cardId = target.dataset.cardId;
-                            const data = cardData[cardId];
-
-                            const transformX = parseFloat(target.getAttribute('data-x')) || 0;
-                            const totalDaysMoved = Math.round(transformX / DAY_WIDTH);
-
-                            if (totalDaysMoved !== 0) {
-                                data.startDate = addDays(new Date(data.startDate + 'T00:00:00'), totalDaysMoved)
-                                    .toISOString().split('T')[0];
-                                data.endDate = addDays(new Date(data.endDate + 'T00:00:00'), totalDaysMoved)
-                                    .toISOString().split('T')[0];
-                            }
-
-                            target.style.transform = '';
-                            target.removeAttribute('data-x');
-
-                            const boardCard = document.querySelector(`.card[data-card-id="${cardId}"]`);
-                            if (boardCard) renderCard(boardCard);
-                            renderTimeline();
-                        }
-                    },
-                    modifiers: [
-                        interact.modifiers.snap({
-                            targets: [interact.snappers.grid({
-                                x: DAY_WIDTH
-                            })],
-                            range: Infinity,
-                            relativePoints: [{
-                                x: 0,
-                                y: 0
-                            }]
-                        }),
-                        interact.modifiers.restrictRect({
-                            restriction: 'parent'
-                        })
-                    ],
-                    inertia: false
-                });
+            return color;
         }
     </script>
 </body>

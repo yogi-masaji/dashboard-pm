@@ -12,6 +12,9 @@ use App\Http\Controllers\TaskV2Controller;
 use App\Http\Controllers\CustomTaskController;
 use App\Http\Controllers\IncomePaymentController;
 use App\Http\Controllers\KanbanController;
+use App\Http\Controllers\BoardController;
+use App\Models\User;
+
 
 Route::get('/', function () {
     return view('login');
@@ -23,7 +26,6 @@ Route::post('/login', [UserController::class, 'login'])->name('login.post');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/register', [UserController::class, 'regist'])->name('register')->middleware('role:Manajer');
-    // --- MODIFIED: Added name to the POST route for registration ---
     Route::post('/register', [UserController::class, 'register'])->name('register.store')->middleware('role:Manajer');
     Route::get('/change-password', [UserController::class, 'showChangePasswordForm'])->name('password.change');
     Route::post('/change-password', [UserController::class, 'updateUserPassword'])->name('password.update');
@@ -35,9 +37,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/project/{project_code}/tasks-v2/store-step1', 'storeStep1')->name('tasks.v2.store.step1');
         Route::get('/project/{project_code}/tasks-v2/create-step2', 'createStep2')->name('tasks.v2.create.step2');
         Route::post('/project/{project_code}/tasks-v2/store-tasks', 'storeTasks')->name('tasks.v2.store.tasks');
-        // START: ROUTE BARU UNTUK MENYIMPAN OFFICE ASSET
         Route::post('/project/{project_code}/tasks-v2/office/store', 'storeOfficeTask')->name('tasks.v2.office.store');
-        // END: ROUTE BARU UNTUK MENYIMPAN OFFICE ASSET
         Route::put('/project/{project_code}/tasks-v2/office/update', 'updateOfficeInfo')->name('tasks.v2.office.update');
         Route::put('/project/{project_code}/tasks-v2/gate/update', 'updateGateInfo')->name('tasks.v2.gate.update');
         Route::delete('/project/{project_code}/tasks-v2/office/destroy', 'destroyOfficeTask')->name('tasks.v2.office.destroy');
@@ -81,10 +81,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/project/{project_code}/edit-item', [ItemController::class, 'edit'])->name('edititem');
     Route::put('/project/{project_code}/edit-item', [ItemController::class, 'update'])->name('edititem.update');
 
-    // Route untuk MELIHAT halaman invoice
     Route::get('/invoice/{project_code}', [InvoiceController::class, 'show'])->name('invoice');
-
-    // Route untuk MENGUNDUH PDF
     Route::get('/invoice/{project_code}/pdf/{type}', [InvoiceController::class, 'generatePDF'])->name('invoice.pdf');
 
 
@@ -105,6 +102,27 @@ Route::middleware(['auth'])->group(function () {
         ->name('update.task');
     Route::put('/update-item-group', [ItemController::class, 'updateItemGroup'])->name('update.item.group');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    Route::get('/kanban', function () {
+        return view('Kanban.kanban');
+    })->name('kanban.view');
+
+    // API routes for Kanban functionality
+    Route::prefix('api')->name('api.')->group(function () {
+        Route::get('/users-by-division', [BoardController::class, 'getUsersByDivision'])->name('users.by_division');
+
+        Route::get('/boards', [BoardController::class, 'index'])->name('boards.index');
+        Route::post('/boards', [BoardController::class, 'store'])->name('boards.store')->middleware('role:Manajer');
+        Route::get('/boards/{id}', [BoardController::class, 'show'])->name('boards.show');
+        Route::put('/boards/{id}', [BoardController::class, 'update'])->name('boards.update'); // For full board updates (like D&D)
+
+        Route::post('/boards/{board}/lists/{listId}/cards', [BoardController::class, 'storeCard'])->name('boards.lists.cards.store');
+
+        // --- FIX: Consolidated duplicate routes into one for updating a card ---
+        // This single route handles all updates for a specific card (title, members, dates, etc.)
+        Route::put('/boards/{board}/cards/{cardId}', [BoardController::class, 'updateCard'])->name('boards.cards.update');
+
+        Route::post('/boards/{board}/cards/{cardId}/comments', [BoardController::class, 'storeComment'])->name('boards.cards.comments.store');
+    });
 });
 Route::get('/income-payment', [IncomePaymentController::class, 'index'])->name('income.index');
 Route::post('/get-income-payment', [IncomePaymentController::class, 'getIncomePayment'])->name('income.get');
@@ -112,5 +130,3 @@ Route::post('/get-lost-income', [IncomePaymentController::class, 'getLostIncomeP
 Route::get('/project/{project_code}/add-access', [App\Http\Controllers\ProjectController::class, 'addAccess'])->name('project.addaccess')->middleware('auth');
 Route::post('/project/{project_code}/store-access', [App\Http\Controllers\ProjectController::class, 'storeAccess'])->name('project.storeaccess')->middleware('auth');
 Route::post('/get-rekap-income', [IncomePaymentController::class, 'getRekapIncome'])->name('income.recap.get');
-
-Route::get('/kanban', [KanbanController::class, 'KanbanView'])->name('kanban');
