@@ -102,28 +102,33 @@ Route::middleware(['auth'])->group(function () {
         ->name('update.task');
     Route::put('/update-item-group', [ItemController::class, 'updateItemGroup'])->name('update.item.group');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+
+    // Route untuk Kanban dan Timeline
     Route::get('/kanban', function () {
-        return view('Kanban.kanban');
+        return view('Kanban.kanban'); // Pastikan nama view adalah 'kanban.blade.php'
     })->name('kanban.view');
 
-    // API routes for Kanban functionality
+    Route::get('/timeline', function () {
+        return view('Kanban.timeline'); // [BARU] Route untuk view timeline
+    })->name('timeline.view');
+
+
+    // API routes for Kanban & Timeline functionality
     Route::prefix('api')->name('api.')->group(function () {
         Route::get('/users-by-division', [BoardController::class, 'getUsersByDivision'])->name('users.by_division');
 
         Route::get('/boards', [BoardController::class, 'index'])->name('boards.index');
         Route::post('/boards', [BoardController::class, 'store'])->name('boards.store')->middleware('role:Manajer');
         Route::get('/boards/{id}', [BoardController::class, 'show'])->name('boards.show');
-        Route::put('/boards/{id}', [BoardController::class, 'update'])->name('boards.update'); // For full board updates (like D&D)
+        Route::put('/boards/{id}', [BoardController::class, 'update'])->name('boards.update');
+        Route::get('/boards/{id}/full', [BoardController::class, 'showFull'])->name('boards.show.full'); // [BARU] Route API untuk Gantt
 
         Route::post('/boards/{board}/lists/{listId}/cards', [BoardController::class, 'storeCard'])->name('boards.lists.cards.store');
-
-        // --- FIX: Consolidated duplicate routes into one for updating a card ---
-        // This single route handles all updates for a specific card (title, members, dates, etc.)
         Route::put('/boards/{board}/cards/{cardId}', [BoardController::class, 'updateCard'])->name('boards.cards.update');
-
         Route::post('/boards/{board}/cards/{cardId}/comments', [BoardController::class, 'storeComment'])->name('boards.cards.comments.store');
     });
 });
+
 Route::get('/income-payment', [IncomePaymentController::class, 'index'])->name('income.index');
 Route::post('/get-income-payment', [IncomePaymentController::class, 'getIncomePayment'])->name('income.get');
 Route::post('/get-lost-income', [IncomePaymentController::class, 'getLostIncomePayment'])->name('income.lost.get');

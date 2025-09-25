@@ -10,6 +10,9 @@
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/litepicker/dist/litepicker.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/litepicker/dist/css/litepicker.css" />
+    {{-- Frappe Gantt Library --}}
+    <script src="https://cdn.jsdelivr.net/npm/frappe-gantt/dist/frappe-gantt.umd.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt/dist/frappe-gantt.css">
 
     {{-- Style dari Trello 9.html yang disesuaikan --}}
     <style>
@@ -124,6 +127,22 @@
             height: 60px;
             flex-shrink: 0;
         }
+
+        .content-header .btn-toggle-view {
+            margin-left: auto;
+            background-color: #f1f2f4;
+            color: var(--text-dark);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            font-size: 14px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .content-header .btn-toggle-view:hover {
+            background-color: #dfe1e6;
+        }
+
 
         .board-title {
             font-size: 20px;
@@ -960,6 +979,41 @@
             gap: 10px;
             justify-content: space-between;
         }
+
+        /* --- Gantt Styles --- */
+        #gantt-view-container {
+            padding: 20px;
+            background-color: var(--board-bg);
+        }
+
+        .gantt .bar-wrapper.overdue .bar {
+            fill: #ef4444;
+            /* Red for overdue tasks */
+        }
+
+        .gantt-popup {
+            padding: 15px;
+            min-width: 250px;
+            color: var(--text-dark);
+            background: var(--card-bg);
+            border-radius: 6px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+            font-size: 13px;
+        }
+
+        .gantt-popup h4 {
+            margin: 0 0 10px 0;
+            font-size: 15px;
+        }
+
+        .gantt-popup p {
+            margin: 0 0 5px 0;
+            color: var(--text-light);
+        }
+
+        .gantt-popup p strong {
+            color: var(--text-dark);
+        }
     </style>
 </head>
 
@@ -977,8 +1031,9 @@
         <div class="content-wrapper">
             <div class="content-header">
                 <h2 class="board-title" id="board-title">Loading...</h2>
+                <button id="view-toggle-btn" class="btn-toggle-view">View Timeline</button>
             </div>
-            <div class="main-content">
+            <div class="main-content" id="kanban-view-container">
                 <div class="kanban-board" id="kanban-board">
                     <!-- Columns will be populated here by JS -->
                     <div id="add-column-container">
@@ -992,6 +1047,9 @@
                         </div>
                     </div>
                 </div>
+            </div>
+            <div class="main-content" id="gantt-view-container" style="display: none;">
+                <svg id="gantt-chart"></svg>
             </div>
         </div>
     </div>
@@ -1034,7 +1092,7 @@
                         <textarea class="textarea-field" id="cardDescription" placeholder="Add a more detailed description..."></textarea>
                     </div>
                     <div class="modal-section members-section" style="position: relative;">
-                        <div class="section-title">Members</div>
+                        <div class="section-title">PIC</div>
                         <div class="pills-container" id="selectedMembersDisplay"></div>
                         <div class="dropdown-menu" id="membersDropdown">
                             <input type="text" class="dropdown-search" id="membersSearch"
@@ -1132,11 +1190,14 @@
             currentCard: null,
             datePicker: null,
             editingLabelId: null,
-            availableLabels: [], // Labels will be loaded from board data
+            availableLabels: [],
             colorPalette: [
                 '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#f59e0b', '#ec4899',
                 '#06b6d4', '#6b7280', '#d946ef', '#f97316', '#84cc16', '#22c55e'
-            ]
+            ],
+            // New state for timeline view
+            ganttInstance: null,
+            currentView: 'kanban' // 'kanban' or 'timeline'
         };
 
         // --- API HELPER ---
@@ -1209,6 +1270,8 @@
         function setupEventListeners() {
             document.querySelector('.create-board').addEventListener('click', () => openModal('createBoardModal'));
             document.getElementById('createBoardSubmitBtn').addEventListener('click', handleCreateBoard);
+            document.getElementById('view-toggle-btn').addEventListener('click', toggleBoardView);
+
 
             const debounce = (func, delay) => {
                 let timeout;
@@ -1235,13 +1298,9 @@
             });
             document.getElementById('saveLabelBtn').addEventListener('click', saveLabelChanges);
             document.getElementById('deleteLabelBtn').addEventListener('click', deleteLabel);
-
-            // Add column listeners
             document.getElementById('add-column-btn').addEventListener('click', showAddColumnForm);
             document.getElementById('add-column-cancel').addEventListener('click', hideAddColumnForm);
             document.getElementById('add-column-submit').addEventListener('click', handleAddColumn);
-
-
             window.addEventListener('click', (e) => {
                 if (e.target.classList.contains('modal')) {
                     closeModal(e.target.id);
@@ -1266,31 +1325,9 @@
             appState.activeBoardId = boardId;
             localStorage.setItem('lastActiveBoardId', boardId);
             try {
+                switchToKanbanView(); // Always switch to Kanban view first
                 appState.activeBoard = await api.get(`/api/boards/${boardId}`);
-
-                // Load labels from board data, with a fallback for older boards
-                appState.availableLabels = appState.activeBoard.data.labels || [{
-                        id: 'enhancement',
-                        name: 'Enhancement',
-                        color: '#3b82f6'
-                    },
-                    {
-                        id: 'documentation',
-                        name: 'Documentation',
-                        color: '#8b5cf6'
-                    },
-                    {
-                        id: 'bug',
-                        name: 'Bug',
-                        color: '#ef4444'
-                    },
-                    {
-                        id: 'feature',
-                        name: 'Feature',
-                        color: '#10b981'
-                    }
-                ];
-
+                appState.availableLabels = appState.activeBoard.data.labels || [];
                 renderActiveBoard();
                 renderSidebar();
             } catch (error) {
@@ -1337,19 +1374,18 @@
             if (!appState.activeBoard) return;
             document.getElementById('board-title').textContent = appState.activeBoard.name;
             const boardEl = document.getElementById('kanban-board');
-
-            // Remove only columns, not the add-column-container
-            boardEl.querySelectorAll('.column').forEach(col => col.remove());
+            boardEl.querySelectorAll('.column, .division-header').forEach(el => el.remove());
             const addColumnContainer = document.getElementById('add-column-container');
+
+            const mainContent = document.getElementById('kanban-view-container');
+            mainContent.querySelectorAll('.division-header').forEach(h => h.remove());
 
             appState.activeBoard.data.divisions.forEach(division => {
                 if (USER.role === 'Manajer') {
                     const divisionHeader = document.createElement('div');
                     divisionHeader.className = 'division-header';
                     divisionHeader.textContent = `Division: ${division.division}`;
-                    document.querySelector('.main-content').querySelectorAll('.division-header').forEach(h => h
-                        .remove());
-                    document.querySelector('.main-content').prepend(divisionHeader);
+                    mainContent.prepend(divisionHeader);
                 }
                 division.lists.forEach(list => {
                     const columnEl = createColumnElement(list, division);
@@ -1358,6 +1394,132 @@
             });
             initializeDragAndDrop();
         }
+
+        // --- VIEW TOGGLING & GANTT CHART ---
+        function toggleBoardView() {
+            if (appState.currentView === 'kanban') {
+                switchToTimelineView();
+            } else {
+                switchToKanbanView();
+            }
+        }
+
+        function switchToKanbanView() {
+            document.getElementById('gantt-view-container').style.display = 'none';
+            document.getElementById('kanban-view-container').style.display = 'block';
+            document.getElementById('add-column-container').style.display = 'block';
+            const btn = document.getElementById('view-toggle-btn');
+            btn.textContent = 'View Timeline';
+            appState.currentView = 'kanban';
+            if (appState.ganttInstance) {
+                appState.ganttInstance.clear();
+                appState.ganttInstance = null;
+                document.getElementById('gantt-chart').innerHTML = '';
+            }
+        }
+
+        async function switchToTimelineView() {
+            if (!appState.activeBoardId) return;
+            document.getElementById('kanban-view-container').style.display = 'none';
+            document.getElementById('gantt-view-container').style.display = 'block';
+            document.getElementById('add-column-container').style.display = 'none';
+
+            const btn = document.getElementById('view-toggle-btn');
+            btn.textContent = 'View Board';
+            appState.currentView = 'timeline';
+
+            try {
+                const fullBoard = await api.get(`/api/boards/${appState.activeBoardId}/full`);
+                const {
+                    tasks,
+                    fullCardData
+                } = transformDataForGantt(fullBoard.data);
+
+                if (tasks.length === 0) {
+                    document.getElementById('gantt-chart').innerHTML =
+                        '<text x="20" y="40" font-size="16">No tasks with start dates found for this board.</text>';
+                    return;
+                }
+
+                if (appState.ganttInstance) {
+                    appState.ganttInstance.refresh(tasks);
+                    return;
+                }
+
+                appState.ganttInstance = new Gantt("#gantt-chart", tasks, {
+                    view_mode: 'Day',
+                    date_format: 'YYYY-MM-DD',
+                    today_button: true,
+                    scroll_to: 'today',
+                    arrow_curve: 0,
+                    on_click: (task) => openCardModal(task.id),
+                    custom_popup_html: (task) => {
+                        const cardDetails = fullCardData[task.id];
+                        if (!cardDetails) return '';
+
+                        const {
+                            card,
+                            list,
+                            division
+                        } = cardDetails;
+                        const startDate = card.start_date ? new Date(card.start_date).toLocaleDateString(
+                            'en-GB') : 'N/A';
+                        const endDate = card.due_date ? new Date(card.due_date).toLocaleDateString(
+                            'en-GB') : 'N/A';
+
+                        return `
+                        <div class="gantt-popup">
+                            <h4>${card.title}</h4>
+                            <p><strong>Division:</strong> ${division.division}</p>
+                            <p><strong>Status:</strong> ${list.title}</p>
+                            <p><strong>Dates:</strong> ${startDate} - ${endDate}</p>
+                            <p><strong>Progress:</strong> ${task.progress}%</p>
+                        </div>`;
+                    }
+                });
+
+            } catch (error) {
+                console.error("Failed to load timeline view:", error);
+                document.getElementById('gantt-chart').innerHTML =
+                    '<text x="20" y="40" fill="red" font-size="16">Error loading timeline data.</text>';
+            }
+        }
+
+        function transformDataForGantt(boardData) {
+            const tasks = [];
+            const fullCardData = {};
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            (boardData.divisions || []).forEach(division => {
+                (division.lists || []).forEach(list => {
+                    (list.cards || []).forEach(card => {
+                        if (card.start_date) {
+                            const isOverdue = card.due_date && new Date(card.due_date) < today && !
+                                card.is_completed;
+                            tasks.push({
+                                id: card.id,
+                                name: `[${division.division}] ${card.title}`,
+                                start: card.start_date,
+                                end: card.due_date || card.start_date,
+                                progress: card.is_completed ? 100 : 0,
+                                custom_class: isOverdue ? 'overdue' : ''
+                            });
+                            fullCardData[card.id] = {
+                                card,
+                                list,
+                                division
+                            };
+                        }
+                    });
+                });
+            });
+            return {
+                tasks,
+                fullCardData
+            };
+        }
+
 
         function createColumnElement(list, division) {
             const column = document.createElement('div');
@@ -1536,7 +1698,6 @@
 
         // --- DRAG & DROP ---
         function initializeDragAndDrop() {
-            // Make cards draggable
             const containers = document.querySelectorAll('.cards-container');
             containers.forEach(container => {
                 new Sortable(container, {
@@ -1546,14 +1707,12 @@
                     onEnd: handleCardDrop
                 });
             });
-
-            // Make columns (lists) draggable
             const boardEl = document.getElementById('kanban-board');
             new Sortable(boardEl, {
                 group: 'columns',
                 animation: 150,
-                draggable: '.column', // Only allow .column elements to be dragged
-                handle: '.column-header', // Optional: Use a handle to drag
+                draggable: '.column',
+                handle: '.column-header',
                 ghostClass: 'sortable-ghost',
                 onEnd: handleColumnDrop
             });
@@ -1610,23 +1769,16 @@
         async function handleColumnDrop(evt) {
             const oldIndex = evt.oldDraggableIndex;
             const newIndex = evt.newDraggableIndex;
-
-            // As per current app logic, we assume all columns/lists belong to the first division.
             const division = appState.activeBoard.data.divisions[0];
             if (!division) {
                 console.error("Cannot reorder columns: no division found in board data.");
                 return;
             }
-
-            // Move the list item in the data array to reflect the change.
             const [movedList] = division.lists.splice(oldIndex, 1);
             division.lists.splice(newIndex, 0, movedList);
-
-            // Save the updated board state and re-render the board to ensure consistency.
             await saveBoardState();
             renderActiveBoard();
         }
-
 
         async function saveBoardState() {
             try {
@@ -1698,35 +1850,29 @@
             if (!appState.currentCard) return;
             const cardId = appState.currentCard.id;
             const boardId = appState.activeBoardId;
-
-            // Merge changes into the current card state in the modal
             Object.assign(appState.currentCard, updateData);
-
-            // Find the card in the main board state and update it as well
             const {
                 card: originalCard
             } = findCardData(cardId);
             if (originalCard) {
                 Object.assign(originalCard, appState.currentCard);
             }
-
             try {
-                // Send the ENTIRE updated card object to the backend
                 const updatedCardFromServer = await api.put(`/api/boards/${boardId}/cards/${cardId}`, appState
                     .currentCard);
-
-                // Replace the local card data with the authoritative response from the server
                 if (originalCard) {
                     Object.assign(originalCard, updatedCardFromServer);
                 }
-
-                renderActiveBoard(); // Re-render the board with the latest data
+                renderActiveBoard();
                 if (updateData.title) {
                     document.getElementById('modalCardTitle').textContent = updateData.title;
                 }
+                if (appState.currentView === 'timeline') { // Refresh gantt if visible
+                    switchToTimelineView();
+                }
             } catch (error) {
                 alert('Failed to save changes.');
-                await switchBoard(boardId); // Reload board state on failure
+                await switchBoard(boardId);
             }
         }
 
@@ -1736,10 +1882,8 @@
                 card
             } = findCardData(cardId);
             if (!card) return;
-
             const newStatus = !card.is_completed;
             const activityText = newStatus ? 'marked this card as complete' : 'marked this card as incomplete';
-
             const activity = {
                 user: USER.name,
                 text: activityText,
@@ -1747,7 +1891,6 @@
             };
             if (!card.activities) card.activities = [];
             card.activities.unshift(activity);
-
             card.is_completed = newStatus;
 
             if (appState.currentCard && appState.currentCard.id === cardId) {
@@ -1756,6 +1899,9 @@
                 renderActivityLog();
             }
             renderActiveBoard();
+            if (appState.currentView === 'timeline') {
+                switchToTimelineView();
+            }
             await api.put(`/api/boards/${appState.activeBoardId}/cards/${cardId}`, {
                 is_completed: newStatus,
                 activities: card.activities
@@ -1776,7 +1922,6 @@
                 const {
                     card
                 } = findCardData(cardId);
-
                 if (newTitle && newTitle !== card.title) {
                     saveCardDetails({
                         title: newTitle
@@ -1787,7 +1932,6 @@
                 titleDiv.style.display = 'block';
                 titleEdit.style.display = 'none';
             };
-
             titleEdit.addEventListener('blur', save, {
                 once: true
             });
@@ -1833,14 +1977,12 @@
             const container = document.getElementById('membersListContainer');
             container.innerHTML = '';
             const currentMemberIds = (appState.currentCard.members || []).map(m => String(m.id));
-
             for (const division in appState.allMembers) {
                 const titleEl = document.createElement('div');
                 titleEl.className = 'section-title';
                 titleEl.style.cssText = 'padding: 4px 12px; color: #ccc;';
                 titleEl.textContent = division;
                 container.appendChild(titleEl);
-
                 appState.allMembers[division].forEach(member => {
                     if (currentMemberIds.includes(String(member.id))) return;
                     const item = document.createElement('div');
@@ -1872,13 +2014,11 @@
         }
         async function addMemberToCard(member) {
             const members = [...(appState.currentCard.members || [])];
-
             if (!members.some(m => String(m.id) === String(member.id))) {
                 members.push({
                     id: member.id,
                     name: member.name
                 });
-
                 await saveCardDetails({
                     members
                 });
@@ -1889,7 +2029,6 @@
 
         async function removeMemberFromCard(memberId) {
             const members = (appState.currentCard.members || []).filter(m => String(m.id) !== String(memberId));
-
             await saveCardDetails({
                 members
             });
@@ -1940,12 +2079,11 @@
                     color: label.color
                 });
             }
-
             await saveCardDetails({
                 labels
             });
             renderSelectedLabels();
-            populateLabelsModal(); // Refresh the labels modal to show checkbox change
+            populateLabelsModal();
         }
 
         function openEditLabelModal(labelId, event) {
@@ -1970,11 +2108,9 @@
                 preview.style.backgroundColor = appState.colorPalette[0];
                 deleteBtn.style.display = 'none';
             }
-
             titleInput.oninput = () => {
                 preview.textContent = titleInput.value || 'Label preview';
             }
-
             populateColorGrid();
             closeModal('labelsModal');
             openModal('editLabelModal');
@@ -1985,7 +2121,6 @@
             grid.innerHTML = '';
             const preview = document.getElementById('labelPreview');
             let selectedColor = preview.style.backgroundColor;
-
             appState.colorPalette.forEach(color => {
                 const swatch = document.createElement('div');
                 swatch.className = 'color-swatch';
@@ -2011,12 +2146,11 @@
             const name = document.getElementById('labelTitleInput').value.trim();
             const color = document.getElementById('labelPreview').style.backgroundColor;
             if (!name) return alert('Label name cannot be empty.');
-
-            if (appState.editingLabelId) { // Editing existing label
+            if (appState.editingLabelId) {
                 const label = appState.availableLabels.find(l => l.id === appState.editingLabelId);
                 label.name = name;
                 label.color = color;
-            } else { // Creating new label
+            } else {
                 const newLabel = {
                     id: `label-${Date.now()}`,
                     name,
@@ -2024,29 +2158,22 @@
                 };
                 appState.availableLabels.push(newLabel);
             }
-
             appState.activeBoard.data.labels = appState.availableLabels;
             await saveBoardState();
-
             backToLabels();
-            renderActiveBoard(); // Re-render board to reflect potential label changes on cards
+            renderActiveBoard();
         }
 
         async function deleteLabel() {
             if (!appState.editingLabelId || !confirm(
                     'Are you sure you want to delete this label? This will remove it from all cards.')) return;
-
             const labelIdToDelete = appState.editingLabelId;
             appState.availableLabels = appState.availableLabels.filter(l => l.id !== labelIdToDelete);
-
-            // Also remove from all cards
             appState.activeBoard.data.divisions.forEach(div => div.lists.forEach(list => list.cards.forEach(card => {
                 if (card.labels) card.labels = card.labels.filter(l => l.id !== labelIdToDelete);
             })));
-
             appState.activeBoard.data.labels = appState.availableLabels;
             await saveBoardState();
-
             backToLabels();
         }
 
@@ -2103,7 +2230,7 @@
                 if (!appState.currentCard.comments) appState.currentCard.comments = [];
                 appState.currentCard.comments.unshift(newComment);
                 document.getElementById('newCommentText').value = '';
-                renderComments(); // Only re-render comments
+                renderComments();
                 const {
                     card
                 } = findCardData(appState.currentCard.id);
@@ -2136,7 +2263,6 @@
             const container = document.getElementById('activityContainer');
             container.innerHTML = '';
             const activities = appState.currentCard.activities || [];
-
             activities.forEach(item => {
                 const itemEl = document.createElement('div');
                 itemEl.className = 'activity-item';
@@ -2152,6 +2278,7 @@
 
         // --- UTILITY ---
         function findCardData(cardId) {
+            if (!appState.activeBoard || !appState.activeBoard.data.divisions) return {};
             for (const division of appState.activeBoard.data.divisions) {
                 for (const list of division.lists) {
                     const card = list.cards.find(c => c.id === cardId);

@@ -300,6 +300,9 @@
                                                         case 'Belum Dikerjakan':
                                                             $badgeClass = 'bg-warning text-dark';
                                                             break;
+                                                        case 'Terseting Belum Terpasang':
+                                                            $badgeClass = 'bg-info text-dark';
+                                                            break;
                                                     }
                                                 @endphp
                                                 <span class="badge {{ $badgeClass }}">{{ $currentTask->status }}</span>
@@ -401,6 +404,9 @@
                                                             break;
                                                         case 'Belum Dikerjakan':
                                                             $badgeClass = 'bg-warning text-dark';
+                                                            break;
+                                                        case 'Terseting Belum Terpasang':
+                                                            $badgeClass = 'bg-info text-dark';
                                                             break;
                                                     }
                                                 @endphp
@@ -528,6 +534,9 @@
                                                         break;
                                                     case 'Belum Dikerjakan':
                                                         $badgeClass = 'bg-warning text-dark';
+                                                        break;
+                                                    case 'Terseting Belum Terpasang':
+                                                        $badgeClass = 'bg-info text-dark';
                                                         break;
                                                 }
                                             @endphp
@@ -681,6 +690,7 @@
                                     <option value="Aktif">Aktif</option>
                                     <option value="Belum Aktif">Belum Aktif</option>
                                     <option value="Tidak Pakai">Tidak Pakai</option>
+                                    <option value="Terseting Belum Terpasang">Terseting Belum Terpasang</option>
                                 </select>
                             </div>
 

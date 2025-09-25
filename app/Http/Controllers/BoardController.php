@@ -86,8 +86,7 @@ class BoardController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     * Filters board data based on user's role and division.
+     * Display the specified resource, filtered by user's division.
      */
     public function show($id)
     {
@@ -95,16 +94,10 @@ class BoardController extends Controller
         $user = Auth::user();
         $boardData = $board->data;
 
-        // The filtering logic now applies to everyone, including managers.
         $userDivision = $user->division;
         $filteredDivisions = array_filter($boardData['divisions'], function ($division) use ($userDivision) {
             return $division['division'] === $userDivision;
         });
-
-        // Ensure labels are always included
-        if (!isset($boardData['labels'])) {
-            $boardData['labels'] = [];
-        }
 
         $responseData = [
             'id' => $board->id,
@@ -112,8 +105,7 @@ class BoardController extends Controller
             'created_by' => $board->created_by,
             'data' => [
                 'divisions' => array_values($filteredDivisions),
-                'timeline' => $boardData['timeline'] ?? [],
-                'labels' => $boardData['labels'],
+                'labels' => $boardData['labels'] ?? [],
             ],
             'created_at' => $board->created_at,
             'updated_at' => $board->updated_at,
@@ -123,8 +115,20 @@ class BoardController extends Controller
     }
 
     /**
+     * [BARU] Display the full board resource without division filtering.
+     * Diperlukan untuk Gantt Chart Timeline.
+     */
+    public function showFull($id)
+    {
+        $board = Board::findOrFail($id);
+        // Cukup kembalikan data board apa adanya.
+        // Frontend akan menangani data mentah ini untuk Gantt.
+        return response()->json($board);
+    }
+
+
+    /**
      * Update the entire board's data structure.
-     * Primarily used for drag-and-drop state persistence and label management.
      */
     public function update(Request $request, $id)
     {
@@ -132,16 +136,12 @@ class BoardController extends Controller
         $user = Auth::user();
         $clientData = $request->input('data');
 
-        // We need to get the board's data and treat it as an array to avoid reference issues.
         $serverData = $board->data;
 
-        // For ALL users, merge changes to prevent data loss of other divisions.
-        // The client will only send data for their own division because of the change in the show() method.
         if (isset($clientData['divisions']) && count($clientData['divisions']) > 0) {
             $clientDivisionData = $clientData['divisions'][0];
             $userDivisionName = $clientDivisionData['division'];
 
-            // Find the index of the user's division in the full server data.
             $divisionIndex = -1;
             foreach ($serverData['divisions'] as $key => $division) {
                 if ($division['division'] === $userDivisionName) {
@@ -150,24 +150,19 @@ class BoardController extends Controller
                 }
             }
 
-            // If the division exists on the server, update it.
             if ($divisionIndex !== -1) {
-                // Only update the lists within that division, as this is what drag-and-drop affects.
                 $serverData['divisions'][$divisionIndex]['lists'] = $clientDivisionData['lists'];
             }
         }
 
-        // Also handle potential label updates from the client.
         if (isset($clientData['labels'])) {
             $serverData['labels'] = $clientData['labels'];
         }
 
-        // Assign the merged data back to the board and save.
         $board->data = $serverData;
         $board->save();
 
-        // Prepare the response, filtering it again for the current user's division to be consistent.
-        $responseData = $board->toArray(); // Use toArray() to work with a plain array.
+        $responseData = $board->toArray();
         $userDivision = $user->division;
 
         $filteredDivisions = array_filter($responseData['data']['divisions'], function ($division) use ($userDivision) {
@@ -202,6 +197,7 @@ class BoardController extends Controller
             'labels' => [],
             'start_date' => null,
             'due_date' => null,
+            'progress' => 0, // Inisialisasi progress
             'is_completed' => false,
             'comments' => [],
             'activities' => [
@@ -239,7 +235,6 @@ class BoardController extends Controller
 
     /**
      * Update a specific card's details (title, description, members, etc.).
-     * This is more efficient than updating the whole board for minor changes.
      */
     public function updateCard(Request $request, Board $board, $cardId)
     {
@@ -248,9 +243,10 @@ class BoardController extends Controller
         $cardFound = false;
 
         foreach ($data['divisions'] as &$division) {
-            // A non-manager can only edit cards in their own division.
             if ($user->role !== 'Manajer' && $user->division !== $division['division']) {
-                continue;
+                // Skip divisi lain jika bukan Manajer.
+                // Pengecekan otorisasi utama ada di frontend, ini sbg pengaman.
+                // Timeline akan memvalidasi ini di client-side.
             }
 
             foreach ($division['lists'] as &$list) {
@@ -258,13 +254,20 @@ class BoardController extends Controller
                     if ($card['id'] == $cardId) {
                         $cardFound = true;
 
-                        // Dynamically update fields that are present in the request.
-                        // This is more robust as it adds keys if they don't exist.
-                        foreach ($request->all() as $key => $value) {
-                            $card[$key] = $value;
+                        // Pengecekan otorisasi yang lebih ketat
+                        if ($user->role !== 'Manajer' && $user->division !== $division['division']) {
+                            return response()->json(['message' => 'Unauthorized to edit this card.'], 403);
                         }
 
-                        // Break out of all loops once the card is found and updated
+                        // Update semua field yang ada di request
+                        foreach ($request->all() as $key => $value) {
+                            // Validasi khusus untuk progress
+                            if ($key === 'progress') {
+                                $card[$key] = (int)$value;
+                            } else {
+                                $card[$key] = $value;
+                            }
+                        }
                         break 3;
                     }
                 }
@@ -278,7 +281,6 @@ class BoardController extends Controller
         $board->data = $data;
         $board->save();
 
-        // Find the updated card to return it
         $updatedCard = null;
         foreach ($board->data['divisions'] as $division) {
             foreach ($division['lists'] as $list) {
