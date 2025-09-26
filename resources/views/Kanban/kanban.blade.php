@@ -238,8 +238,8 @@
                         </svg>
                     </button>
                     <div class="dropdown-menu">
-                        {{-- MODIFIED: Added IDs for dynamic URL update --}}
-                        <a id="kanban-view-link" href="{{ route('kanban.view') }}">
+                        {{-- UPDATED: Menggunakan board_id saat render awal --}}
+                        <a id="kanban-view-link" href="{{ route('kanban.view', ['board_id' => $board_id]) }}">
                             <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="3" y="3" width="7" height="7"></rect>
@@ -249,7 +249,7 @@
                             </svg>
                             Board
                         </a>
-                        <a id="timeline-view-link" href="{{ route('timeline.view') }}">
+                        <a id="timeline-view-link" href="{{ route('timeline.view', ['board_id' => $board_id]) }}">
                             <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2">
@@ -419,6 +419,9 @@
             cards_store: '{{ route('api.boards.lists.cards.store', ['board' => ':board', 'listId' => ':listId']) }}',
             cards_update: '{{ route('api.boards.cards.update', ['board' => ':board', 'cardId' => ':cardId']) }}',
             comments_store: '{{ route('api.boards.cards.comments.store', ['board' => ':board', 'cardId' => ':cardId']) }}',
+            // UPDATED: Menambahkan template route untuk navigasi dinamis
+            kanban_view: '{{ route('kanban.view', ['board_id' => ':id']) }}',
+            timeline_view: '{{ route('timeline.view', ['board_id' => ':id']) }}',
         };
 
         // --- GLOBAL STATE & CONFIG ---
@@ -611,11 +614,12 @@
                 const kanbanLink = document.getElementById('kanban-view-link');
                 const timelineLink = document.getElementById('timeline-view-link');
 
+                // UPDATED: Menggunakan template dari object ROUTES
                 if (kanbanLink) {
-                    kanbanLink.href = `/kanban/${appState.activeBoardId}`;
+                    kanbanLink.href = ROUTES.kanban_view.replace(':id', appState.activeBoardId);
                 }
                 if (timelineLink) {
-                    timelineLink.href = `/timeline/${appState.activeBoardId}`;
+                    timelineLink.href = ROUTES.timeline_view.replace(':id', appState.activeBoardId);
                 }
             }
         }
@@ -633,8 +637,8 @@
             appState.activeBoardId = boardId;
             localStorage.setItem('lastActiveBoardId', boardId);
 
-            // Update URL without reloading page
-            const newUrl = `/kanban/${boardId}`;
+            // UPDATED: Menggunakan template dari object ROUTES
+            const newUrl = ROUTES.kanban_view.replace(':id', boardId);
             if (window.location.pathname !== newUrl) {
                 window.history.pushState({
                     path: newUrl
