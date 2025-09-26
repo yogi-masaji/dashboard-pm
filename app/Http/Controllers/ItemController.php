@@ -22,44 +22,50 @@ class ItemController extends Controller
     {
         $project = Project::where('project_code', $projectCode)->firstOrFail();
 
-        // Get total PM and PK from the URL, default to 1 if not present
-        $total_pm = $request->query('total_pm', 1);
-        $total_pk = $request->query('total_pk', 1);
+        // MODIFIED: Get total PM and PK from the URL, default to 0 if not present
+        $total_pm = $request->query('total_pm', 0);
+        $total_pk = $request->query('total_pk', 0);
 
         $entryItems = [];
         $exitItems = [];
         $adminItems = [];
 
         if ($project->model_parkir == 'Semi Manless') {
-            $entryItems = [
-                'Barrier Gate MX 80 Including Loop Detector',
-                'Barrier Gate Access Pro',
-                'Dispenser Cashless + Monitor',
-                'CPU Slim + PCIO 4 Port WCH382',
-                'Thermal Printer Epson TM T82II (Incl. Adaptor + Kabel Data)',
-                'Booster',
-                'Speaker + Amply',
-                'IP Camera + Tiang Tinggi + Sirine for Vehicle',
-                'UPS Manless 1400va',
-                'Card Reader STI/MSI Entry',
-                'LED Accessories for Barrier Gate (Optional for Access Pro)',
-                'VLD Loop Detector for Vehicle',
-                'Tombol Touchless + Adaptor',
-            ];
-            $exitItems = [
-                'Barrier Gate MX 80 Including Loop Detector',
-                'Barrier Gate Access Pro',
-                'Computer Workstation',
-                'Monitor LCD +Kabel VGA for Free Display',
-                'Exit Ticket Printer Epson TM U220D',
-                'QR Barcode Scanner Zebra',
-                'PPDI Interface',
-                'IP Camera + Tiang Pendek + Housing',
-                'UPS Manless 1400va',
-                'Card Reader STI/MSI (Deduct)',
-                'LED Accessories for Barrier Gate (Optional for Access Pro)',
-                'Exit Booth',
-            ];
+            // MODIFIED: Only populate entry items if total_pm > 0
+            if ($total_pm > 0) {
+                $entryItems = [
+                    'Barrier Gate MX 80 Including Loop Detector',
+                    'Barrier Gate Access Pro',
+                    'Dispenser Cashless + Monitor',
+                    'CPU Slim + PCIO 4 Port WCH382',
+                    'Thermal Printer Epson TM T82II (Incl. Adaptor + Kabel Data)',
+                    'Booster',
+                    'Speaker + Amply',
+                    'IP Camera + Tiang Tinggi + Sirine for Vehicle',
+                    'UPS Manless 1400va',
+                    'Card Reader STI/MSI Entry',
+                    'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                    'VLD Loop Detector for Vehicle',
+                    'Tombol Touchless + Adaptor',
+                ];
+            }
+            // MODIFIED: Only populate exit items if total_pk > 0
+            if ($total_pk > 0) {
+                $exitItems = [
+                    'Barrier Gate MX 80 Including Loop Detector',
+                    'Barrier Gate Access Pro',
+                    'Computer Workstation',
+                    'Monitor LCD +Kabel VGA for Free Display',
+                    'Exit Ticket Printer Epson TM U220D',
+                    'QR Barcode Scanner Zebra',
+                    'PPDI Interface',
+                    'IP Camera + Tiang Pendek + Housing',
+                    'UPS Manless 1400va',
+                    'Card Reader STI/MSI (Deduct)',
+                    'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                    'Exit Booth',
+                ];
+            }
             $adminItems = [
                 'PC Server',
                 'PC Admin',
@@ -70,43 +76,49 @@ class ItemController extends Controller
                 'UPS for Admin',
             ];
         } elseif ($project->model_parkir == 'Self Cashier') {
-            $entryItems = [
-                'Barrier Gate MX 80 Incuding Loop Detector',
-                'Barrier Gate Access Pro',
-                'Dispenser Cashless',
-                'Cpu Cashless + PCIO 4 Port WCH382',
-                'Monitor 15,6"',
-                'Printer Epson TM-T82ii',
-                'IP Camera for Face',
-                'Booster',
-                'Speaker + Amply',
-                'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
-                'UPS Manless 1400va',
-                'Card Reader STI/MSI Entry + Sam Brizzi',
-                'Intercome PA 2 Kit',
-                'LED Accessories for Barrier Gate (Optional for Access Pro)',
-                'VLD Loop Detector for Vehicle',
-                'Tombol Touchless + Adaptor',
-            ];
-            $exitItems = [
-                'Barrier Gate MX 80 Incuding Loop Detector',
-                'Barrier Gate Access Pro',
-                'Dispenser Cashless',
-                'Cpu Cashless + PCIO 4 Port WCH382',
-                'Monitor 15,6"',
-                'Printer Epson TM-T82ii',
-                'QR Barcode Scanner Zebra',
-                'IP Camera for Face',
-                'Booster',
-                'Speaker + Amply',
-                'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
-                'UPS Manless 1400va',
-                'Card Reader STI/MSI (Deduct)',
-                'Intercome PA 2 Kit',
-                'LED Accessories for Barrier Gate (Optional for Access Pro)',
-                'Loop Detector for Vehicle',
-                'Tombol Touchless + Adaptor',
-            ];
+            // MODIFIED: Only populate entry items if total_pm > 0
+            if ($total_pm > 0) {
+                $entryItems = [
+                    'Barrier Gate MX 80 Incuding Loop Detector',
+                    'Barrier Gate Access Pro',
+                    'Dispenser Cashless',
+                    'Cpu Cashless + PCIO 4 Port WCH382',
+                    'Monitor 15,6"',
+                    'Printer Epson TM-T82ii',
+                    'IP Camera for Face',
+                    'Booster',
+                    'Speaker + Amply',
+                    'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
+                    'UPS Manless 1400va',
+                    'Card Reader STI/MSI Entry + Sam Brizzi',
+                    'Intercome PA 2 Kit',
+                    'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                    'VLD Loop Detector for Vehicle',
+                    'Tombol Touchless + Adaptor',
+                ];
+            }
+            // MODIFIED: Only populate exit items if total_pk > 0
+            if ($total_pk > 0) {
+                $exitItems = [
+                    'Barrier Gate MX 80 Incuding Loop Detector',
+                    'Barrier Gate Access Pro',
+                    'Dispenser Cashless',
+                    'Cpu Cashless + PCIO 4 Port WCH382',
+                    'Monitor 15,6"',
+                    'Printer Epson TM-T82ii',
+                    'QR Barcode Scanner Zebra',
+                    'IP Camera for Face',
+                    'Booster',
+                    'Speaker + Amply',
+                    'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
+                    'UPS Manless 1400va',
+                    'Card Reader STI/MSI (Deduct)',
+                    'Intercome PA 2 Kit',
+                    'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                    'Loop Detector for Vehicle',
+                    'Tombol Touchless + Adaptor',
+                ];
+            }
             $adminItems = [
                 'PC Server',
                 'PC Admin',
@@ -132,42 +144,46 @@ class ItemController extends Controller
                 'NVIDIA VGA CARD for PC Remote',
             ];
         } else { // Default or TITO
-            $entryItems = [
-                'Barrier Gate MX 80 Including Loop Detector',
-                'Barrier Gate Access Pro',
-                'Dispenser Cashless',
-                'Cpu Cashless + PCIO 4 Port WCH382',
-                'Monitor 15,6"',
-                'IP Camera for Face',
-                'Booster',
-                'Speaker + Amply',
-                'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
-                'UPS Manless 1400va',
-                'Card Reader STI/MSI Entry + Sam Brizi',
-                'Intercome PA 2 Kit',
-                'LED Accessories for Barrier Gate (Optional for Access Pro)',
-                'VLD Loop Detector for Vehicle',
-            ];
-
-            $exitItems = [
-                'Barrier Gate MX 80 Including Loop Detector',
-                'Barrier Gate Access Pro',
-                'Dispenser Cashless',
-                'Cpu Cashless + PCIO 4 Port WCH382',
-                'Monitor 15,6"',
-                'Printer Epson TM-T82ii',
-                'IP Camera for Face',
-                'Booster',
-                'Speaker + Amply',
-                'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
-                'UPS Manless 1400va',
-                'Card Reader STI/MSI (Deduct)',
-                'Intercome PA 2 Kit',
-                'LED Accessories for Barrier Gate (Optional for Access Pro)',
-                'Loop Detector for Vehicle',
-                'Tombol Touchless + Adaptor',
-            ];
-
+            // MODIFIED: Only populate entry items if total_pm > 0
+            if ($total_pm > 0) {
+                $entryItems = [
+                    'Barrier Gate MX 80 Including Loop Detector',
+                    'Barrier Gate Access Pro',
+                    'Dispenser Cashless',
+                    'Cpu Cashless + PCIO 4 Port WCH382',
+                    'Monitor 15,6"',
+                    'IP Camera for Face',
+                    'Booster',
+                    'Speaker + Amply',
+                    'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
+                    'UPS Manless 1400va',
+                    'Card Reader STI/MSI Entry + Sam Brizi',
+                    'Intercome PA 2 Kit',
+                    'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                    'VLD Loop Detector for Vehicle',
+                ];
+            }
+            // MODIFIED: Only populate exit items if total_pk > 0
+            if ($total_pk > 0) {
+                $exitItems = [
+                    'Barrier Gate MX 80 Including Loop Detector',
+                    'Barrier Gate Access Pro',
+                    'Dispenser Cashless',
+                    'Cpu Cashless + PCIO 4 Port WCH382',
+                    'Monitor 15,6"',
+                    'Printer Epson TM-T82ii',
+                    'IP Camera for Face',
+                    'Booster',
+                    'Speaker + Amply',
+                    'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
+                    'UPS Manless 1400va',
+                    'Card Reader STI/MSI (Deduct)',
+                    'Intercome PA 2 Kit',
+                    'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                    'Loop Detector for Vehicle',
+                    'Tombol Touchless + Adaptor',
+                ];
+            }
             $adminItems = [
                 'PC Server',
                 'PC Admin',
@@ -395,6 +411,7 @@ class ItemController extends Controller
             'target_live_project' => $project->target_live_project,
             'sistem_operasional' => $project->sistem_operasional,
             'cashflow' => $project->cashflow,
+            'notes' => $project->notes,
             'jenis_kerjasama' => $project->jenis_kerjasama,
             'status_asset' => $project->status_asset,
             'project_category' => $project->project_category,

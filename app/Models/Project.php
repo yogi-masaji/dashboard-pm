@@ -33,6 +33,7 @@ class Project extends Model
         'project_category',
         'model_parkir',
         'status',
+        'notes',
     ];
     public function kantongs()
     {

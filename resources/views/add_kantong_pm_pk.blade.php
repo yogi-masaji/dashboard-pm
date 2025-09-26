@@ -15,60 +15,78 @@
     </head>
 
     <body>
+        {{-- --- BARU: Logika untuk menentukan tampilan berdasarkan variabel $type --- --}}
+        @php
+            $isPm = isset($type) && $type == 'pm';
+            $isPk = isset($type) && $type == 'pk';
+            $isBoth = !isset($type) || $type == 'both';
+        @endphp
+
         <div class="container mt-4 mb-5">
-            <h1 class="fw-bold mb-3"> Data Kantong Parkir</h1>
-            {{-- Tambahkan info proyek untuk konteks --}}
+            {{-- Judul dinamis --}}
+            <h1 class="fw-bold mb-3"> Data Kantong Parkir @if ($isPm)
+                    (PM)
+                @elseif($isPk)
+                    (PK)
+                @endif
+            </h1>
+
             @if (isset($project))
                 <p class="text-muted">Project: {{ $project->project_name }} ({{ $project->project_code }})</p>
             @endif
 
-            {{-- Arahkan form ke route yang baru --}}
-            <form method="POST" action="{{ route('tasks.v2.store.step1', ['project_code' => $project_code]) }}">
+            {{-- Action form dinamis --}}
+            <form method="POST"
+                action="{{ $isBoth ? route('tasks.v2.store.step1', ['project_code' => $project_code]) : route('tasks.v2.store.step1.by_type', ['project_code' => $project_code, 'type' => $type]) }}">
                 @csrf
                 <div class="row">
-                    {{-- Kolom Pintu Masuk --}}
-                    <div class="col-md-6">
-                        <div class="card shadow-sm">
-                            <div class="card-header bg-primary text-white">
-                                <h5 class="mb-0">Access PM (Pintu Masuk)</h5>
-                            </div>
-                            <div class="card-body" id="kantong-pm-container">
-                                <div class="input-group mb-2">
-                                    <input type="text" name="kantong_pm[]" class="form-control"
-                                        placeholder="Nama Kantong Masuk">
-                                    <button class="btn btn-outline-danger remove-row-btn" type="button"><i
-                                            class="bi bi-trash"></i></button>
+                    {{-- Kolom Pintu Masuk (PM) --}}
+                    @if ($isPm || $isBoth)
+                        <div class="{{ $isBoth ? 'col-md-6' : 'col-md-12' }}">
+                            <div class="card shadow-sm">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="mb-0">Access PM (Pintu Masuk)</h5>
+                                </div>
+                                <div class="card-body" id="kantong-pm-container">
+                                    <div class="input-group mb-2">
+                                        <input type="text" name="kantong_pm[]" class="form-control"
+                                            placeholder="Nama Kantong Masuk">
+                                        <button class="btn btn-outline-danger remove-row-btn" type="button"><i
+                                                class="bi bi-trash"></i></button>
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-light">
+                                    <button type="button" class="btn btn-primary btn-sm w-100" onclick="addRow('pm')">
+                                        <i class="bi bi-plus-circle"></i> Tambah Kantong PM
+                                    </button>
                                 </div>
                             </div>
-                            <div class="card-footer bg-light">
-                                <button type="button" class="btn btn-primary btn-sm w-100" onclick="addRow('pm')">
-                                    <i class="bi bi-plus-circle"></i> Tambah Kantong PM
-                                </button>
-                            </div>
                         </div>
-                    </div>
+                    @endif
 
-                    {{-- Kolom Pintu Keluar --}}
-                    <div class="col-md-6">
-                        <div class="card shadow-sm">
-                            <div class="card-header bg-danger text-dark">
-                                <h5 class="mb-0">Access PK (Pintu Keluar)</h5>
-                            </div>
-                            <div class="card-body" id="kantong-pk-container">
-                                <div class="input-group mb-2">
-                                    <input type="text" name="kantong_pk[]" class="form-control"
-                                        placeholder="Nama Kantong Keluar">
-                                    <button class="btn btn-outline-danger remove-row-btn" type="button"><i
-                                            class="bi bi-trash"></i></button>
+                    {{-- Kolom Pintu Keluar (PK) --}}
+                    @if ($isPk || $isBoth)
+                        <div class="{{ $isBoth ? 'col-md-6' : 'col-md-12' }}">
+                            <div class="card shadow-sm">
+                                <div class="card-header bg-danger text-dark">
+                                    <h5 class="mb-0">Access PK (Pintu Keluar)</h5>
+                                </div>
+                                <div class="card-body" id="kantong-pk-container">
+                                    <div class="input-group mb-2">
+                                        <input type="text" name="kantong_pk[]" class="form-control"
+                                            placeholder="Nama Kantong Keluar">
+                                        <button class="btn btn-outline-danger remove-row-btn" type="button"><i
+                                                class="bi bi-trash"></i></button>
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-light">
+                                    <button type="button" class="btn btn-danger btn-sm w-100" onclick="addRow('pk')">
+                                        <i class="bi bi-plus-circle"></i> Tambah Kantong PK
+                                    </button>
                                 </div>
                             </div>
-                            <div class="card-footer bg-light">
-                                <button type="button" class="btn btn-danger btn-sm w-100" onclick="addRow('pk')">
-                                    <i class="bi bi-plus-circle"></i> Tambah Kantong PK
-                                </button>
-                            </div>
                         </div>
-                    </div>
+                    @endif
                 </div>
 
                 <div class="text-end mt-4">

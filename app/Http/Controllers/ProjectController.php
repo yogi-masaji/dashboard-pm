@@ -34,6 +34,7 @@ class ProjectController extends Controller
             'pic_it' => 'nullable|string|max:255',
             'bidang_usaha' => 'nullable|string|max:255',
             'alamat' => 'nullable|string',
+            'notes' => 'nullable|string',
             'targetliveproject' => 'nullable|date',
             'sistem_operasional' => 'nullable|string|max:255',
             'cashflow' => 'nullable|string|max:255',
@@ -85,6 +86,7 @@ class ProjectController extends Controller
             'status_asset' => $request->status_asset,
             'project_category' => $request->project_category,
             'model_parkir' => $request->model_parkir,
+            'notes' => $request->notes,
             'status' => 'New Project',
         ]);
 
@@ -104,8 +106,9 @@ class ProjectController extends Controller
             'pk_quantity.*' => 'required|integer|min:1',
         ]);
 
-        $total_pm = array_sum($request->input('pm_quantity', [1]));
-        $total_pk = array_sum($request->input('pk_quantity', [1]));
+        // MODIFIED: Use empty array as default to correctly handle cases where all access points are removed
+        $total_pm = array_sum($request->input('pm_quantity', []));
+        $total_pk = array_sum($request->input('pk_quantity', []));
 
         return redirect()->route('additem', [
             'project_code' => $project_code,
@@ -138,7 +141,7 @@ class ProjectController extends Controller
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('p_project', 'project_code')->ignore($project->id),
+                Rule::unique('p_project')->ignore($project->project_code, 'project_code'),
             ],
             'perusahaan' => 'nullable|string|max:255',
             'legal' => 'nullable|string|max:255',
@@ -148,6 +151,7 @@ class ProjectController extends Controller
             'bidang_usaha' => 'nullable|string|max:255',
             'alamat' => 'nullable|string',
             'targetliveproject' => 'nullable|date',
+            'notes' => 'nullable|string',
             'sistem_operasional' => 'nullable|string|max:255',
             'cashflow' => 'nullable|string|max:255',
             'jenis_kerjasama' => 'nullable|string|max:255',
@@ -178,6 +182,7 @@ class ProjectController extends Controller
                     'target_live_project' => $request->targetliveproject,
                     'sistem_operasional' => $request->sistem_operasional,
                     'cashflow' => $request->cashflow,
+                    'notes' => $request->notes,
                     'jenis_kerjasama' => $request->jenis_kerjasama,
                     'status_asset' => $request->status_asset,
                     'project_category' => $request->project_category,

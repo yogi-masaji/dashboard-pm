@@ -138,14 +138,10 @@
                 container.appendChild(newRow);
             }
 
+            // MODIFIED: Allow removing all rows without an alert
             function removeRow(button) {
                 const row = button.closest('.row');
-                // Prevent removing the last row
-                if (row.parentElement.childElementCount > 1) {
-                    row.remove();
-                } else {
-                    alert('Minimal harus ada satu baris.');
-                }
+                row.remove();
             }
         </script>
     @endsection

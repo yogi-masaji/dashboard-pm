@@ -310,6 +310,13 @@
                                     placeholder="PIC IT" required>
                             </div>
                         </div>
+                        <div class="form-group">
+                            <label for="notes" class="form-label">Notes</label>
+                            <div class="input-group-icon">
+                                <i class="bi bi-journal-text input-icon" style="top: 1rem; transform: translateY(0);"></i>
+                                <textarea id="notes" class="form-control" name="notes" rows="5" placeholder="Notes"></textarea>
+                            </div>
+                        </div>
 
                         <!-- Submit Button -->
                         <div class="d-flex justify-content-end mt-4">

@@ -114,6 +114,9 @@
                         <div class="mb-3">
                             <strong>Model Parkir:</strong> <span class="text-muted">{{ $model_parkir }}</span>
                         </div>
+                        <div class="mb-3">
+                            <strong>Notes:</strong> <span class="text-muted">{{ $notes }}</span>
+                        </div>
                     </div>
                 </div>
 
@@ -141,36 +144,25 @@
                     </button>
                 </div>
 
-                <!-- Task Progress or "Create Task" Button Section -->
+                <!-- Task Progress Section -->
                 <div class="flex-grow-1">
-                    {{-- Cek berdasarkan $task_v2 yang baru --}}
-                    @if ($task_v2->isEmpty())
-                        <!-- Jika belum ada task, tampilkan tombol untuk membuat task baru hanya untuk pengguna yang berwenang -->
-                        @if ($isAuthorized)
-                            <a href="{{ route('tasks.v2.create.step1', ['project_code' => $project_code]) }}"
-                                class="btn btn-primary w-100 w-md-auto">
-                                <i class="bi bi-plus-circle-fill me-1"></i> Create Tasks
-                            </a>
-                        @endif
-                    @else
-                        <!-- Jika sudah ada task, tampilkan progress bar -->
-                        <div>
-                            <div class="d-flex justify-content-between mb-1">
-                                <span class="small text-muted">Progress</span>
-                                <span class="small fw-bold">{{ $countFinishedTasksProject }} of {{ $countTasksProject }}
-                                    Tasks
-                                    Done</span>
-                            </div>
-                            <div class="progress" style="height: 20px;">
-                                <div class="progress-bar bg-success progress-bar-striped progress-bar-animated d-flex align-items-center justify-content-center"
-                                    role="progressbar" style="width: {{ $totalprogress }}%;"
-                                    aria-valuenow="{{ $totalprogress }}" aria-valuemin="0" aria-valuemax="100"
-                                    aria-label="Project task progress">
-                                    <span class="fw-bold small text-white">{{ $progressDisplay }}%</span>
-                                </div>
+                    {{-- DIUBAH: Pesan 'else' dihapus, progress bar selalu ditampilkan --}}
+                    <div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small text-muted">Progress</span>
+                            <span class="small fw-bold">{{ $countFinishedTasksProject }} of {{ $countTasksProject }}
+                                Tasks
+                                Done</span>
+                        </div>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-success progress-bar-striped progress-bar-animated d-flex align-items-center justify-content-center"
+                                role="progressbar" style="width: {{ $totalprogress }}%;"
+                                aria-valuenow="{{ $totalprogress }}" aria-valuemin="0" aria-valuemax="100"
+                                aria-label="Project task progress">
+                                <span class="fw-bold small text-white">{{ $progressDisplay }}%</span>
                             </div>
                         </div>
-                    @endif
+                    </div>
                 </div>
             </div>
         </div>
@@ -225,7 +217,17 @@
         <!-- Card untuk PERAKITAN ASSET PM -->
         <!-- =============================================================================== -->
         <div class="card rounded-4 p-4 mb-4">
-            <h3 class="ms-3 text-primary"><strong>PERAKITAN ASSET PM</strong></h3><br>
+            {{-- DIUBAH: Header card dibuat flexbox untuk menampung judul dan tombol --}}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="text-primary mb-0"><strong>PERAKITAN ASSET PM</strong></h3>
+                {{-- BARU: Tombol create task PM, hanya muncul jika diotorisasi dan belum ada task PM --}}
+                @if ($isAuthorized && $pm_tasks->isEmpty())
+                    <a href="{{ route('tasks.v2.create.step1.by_type', ['project_code' => $project_code, 'type' => 'pm']) }}"
+                        class="btn btn-primary">
+                        <i class="bi bi-plus-circle-fill me-1"></i> Create Task PM
+                    </a>
+                @endif
+            </div>
             <div class="table-responsive">
                 <table class="table table-bordered table-hover">
                     <thead class="table-light text-center">
@@ -315,8 +317,9 @@
                             @endforeach
                         @empty
                             <tr>
-                                <td colspan="{{ count($taskColumns) + 4 }}" class="text-center text-muted">Belum ada data
-                                    tugas untuk Pintu Masuk (PM).</td>
+                                <td colspan="{{ count($taskColumns) + 4 }}" class="text-center text-muted py-4">
+                                    Belum ada data tugas untuk Pintu Masuk (PM).
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -328,7 +331,17 @@
         <!-- Card untuk PERAKITAN ASSET PK -->
         <!-- =============================================================================== -->
         <div class="card rounded-4 p-4 mb-4">
-            <h3 class="ms-3 text-danger"><strong>PERAKITAN ASSET PK</strong></h3><br>
+            {{-- DIUBAH: Header card dibuat flexbox untuk menampung judul dan tombol --}}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="text-danger mb-0"><strong>PERAKITAN ASSET PK</strong></h3>
+                {{-- BARU: Tombol create task PK, hanya muncul jika diotorisasi dan belum ada task PK --}}
+                @if ($isAuthorized && $pk_tasks->isEmpty())
+                    <a href="{{ route('tasks.v2.create.step1.by_type', ['project_code' => $project_code, 'type' => 'pk']) }}"
+                        class="btn btn-danger">
+                        <i class="bi bi-plus-circle-fill me-1"></i> Create Task PK
+                    </a>
+                @endif
+            </div>
             <div class="table-responsive">
                 <table class="table table-bordered table-hover">
                     <thead class="table-light text-center">
@@ -420,8 +433,9 @@
                             @endforeach
                         @empty
                             <tr>
-                                <td colspan="{{ count($taskColumns) + 4 }}" class="text-center text-muted">Belum ada data
-                                    tugas untuk Pintu Keluar (PK).</td>
+                                <td colspan="{{ count($taskColumns) + 4 }}" class="text-center text-muted py-4">
+                                    Belum ada data tugas untuk Pintu Keluar (PK).
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>

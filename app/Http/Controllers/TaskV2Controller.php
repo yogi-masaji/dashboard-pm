@@ -23,8 +23,26 @@ class TaskV2Controller extends Controller
     {
         $project = Project::where('project_code', $project_code)->firstOrFail();
         // Menggunakan view 'add_kantong_pm_pk' yang sudah Anda buat
-        return view('add_kantong_pm_pk', compact('project_code', 'project'));
+        $type = 'both'; // Menandakan ini adalah alur gabungan yang lama
+        return view('add_kantong_pm_pk', compact('project_code', 'project', 'type'));
     }
+
+    /**
+     * BARU: Menampilkan langkah 1 untuk tipe spesifik (PM atau PK).
+     *
+     * @param string $project_code
+     * @param string $type
+     * @return \Illuminate\View\View
+     */
+    public function createStep1ByType($project_code, $type)
+    {
+        if (!in_array($type, ['pm', 'pk'])) {
+            abort(404);
+        }
+        $project = Project::where('project_code', $project_code)->firstOrFail();
+        return view('add_kantong_pm_pk', compact('project_code', 'project', 'type'));
+    }
+
 
     /**
      * Menyimpan data kantong dari langkah 1 ke session dan lanjut ke langkah 2.
@@ -60,6 +78,47 @@ class TaskV2Controller extends Controller
     }
 
     /**
+     * BARU: Menyimpan data kantong dari langkah 1 (per tipe) ke session.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @param string $type
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function storeStep1ByType(Request $request, $project_code, $type)
+    {
+        if (!in_array($type, ['pm', 'pk'])) {
+            abort(404);
+        }
+
+        $kantong_pm = [];
+        $kantong_pk = [];
+
+        if ($type == 'pm') {
+            $request->validate(['kantong_pm.*' => 'nullable|string|max:255']);
+            $kantong_pm = array_filter($request->input('kantong_pm', []));
+        } else { // type == 'pk'
+            $request->validate(['kantong_pk.*' => 'nullable|string|max:255']);
+            $kantong_pk = array_filter($request->input('kantong_pk', []));
+        }
+
+        if (empty($kantong_pm) && empty($kantong_pk)) {
+            return redirect()->back()->withErrors(['msg' => 'Harap isi setidaknya satu kantong.'])->withInput();
+        }
+
+        $kantongData = [
+            'pm' => $kantong_pm,
+            'pk' => $kantong_pk,
+        ];
+
+        // Simpan ke session untuk digunakan di langkah berikutnya
+        Session::put('kantong_data_' . $project_code, $kantongData);
+
+        return redirect()->route('tasks.v2.create.step2', ['project_code' => $project_code]);
+    }
+
+
+    /**
      * Menampilkan langkah 2: form untuk mendefinisikan access per kantong.
      *
      * @param string $project_code
@@ -72,8 +131,8 @@ class TaskV2Controller extends Controller
 
         if (!$kantongData) {
             // Jika data session hilang, kembalikan ke langkah 1
-            return redirect()->route('tasks.v2.create.step1', ['project_code' => $project_code])
-                ->withErrors(['msg' => 'Sesi data kantong tidak ditemukan, silakan mulai dari langkah 1.']);
+            return redirect()->route('projects')
+                ->withErrors(['msg' => 'Sesi data kantong tidak ditemukan, silakan mulai lagi.']);
         }
 
         // Menggunakan view 'add_access_by_kantong' yang sudah Anda buat

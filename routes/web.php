@@ -33,8 +33,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/logout', [UserController::class, 'logout'])->name('logout');
     Route::post('/users/{user}/update-password', [UserController::class, 'updatePassword'])->name('users.updatePassword');
     Route::controller(TaskV2Controller::class)->group(function () {
+        // Rute lama (opsional, bisa dipertahankan atau dihapus)
         Route::get('/project/{project_code}/tasks-v2/create-step1', 'createStep1')->name('tasks.v2.create.step1');
         Route::post('/project/{project_code}/tasks-v2/store-step1', 'storeStep1')->name('tasks.v2.store.step1');
+
+        // --- BARU: Rute untuk pembuatan task terpisah berdasarkan tipe (PM/PK) ---
+        Route::get('/project/{project_code}/tasks-v2/create-step1/{type}', 'createStep1ByType')->name('tasks.v2.create.step1.by_type');
+        Route::post('/project/{project_code}/tasks-v2/store-step1/{type}', 'storeStep1ByType')->name('tasks.v2.store.step1.by_type');
+        // --- END BARU ---
+
         Route::get('/project/{project_code}/tasks-v2/create-step2', 'createStep2')->name('tasks.v2.create.step2');
         Route::post('/project/{project_code}/tasks-v2/store-tasks', 'storeTasks')->name('tasks.v2.store.tasks');
         Route::post('/project/{project_code}/tasks-v2/office/store', 'storeOfficeTask')->name('tasks.v2.office.store');

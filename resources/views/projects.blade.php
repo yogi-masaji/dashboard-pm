@@ -13,6 +13,22 @@
 
     {{-- Link ke file CSS Anda --}}
     <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
+
+    {{-- Custom styles for the notes column --}}
+    <style>
+        .notes-cell {
+            max-width: 250px;
+            /* Prevents the cell from getting too wide */
+            white-space: nowrap;
+            /* Keeps the text on a single line */
+            overflow: hidden;
+            /* Hides the overflowing text */
+            text-overflow: ellipsis;
+            /* Adds the '...' at the end */
+            cursor: help;
+            /* Changes the cursor to indicate more info is available */
+        }
+    </style>
 </head>
 
 <body>
@@ -45,6 +61,7 @@
                                     <th>Company</th>
                                     <th>PIC</th>
                                     <th>Target Live</th>
+                                    <th class="text-center">Notes</th>
                                     <th class="text-center">Status</th>
                                     {{-- Kolom Action hanya ditampilkan untuk Admin atau Manajer --}}
                                     @if (auth()->check() && in_array(auth()->user()->role, ['Admin', 'Manajer']))
@@ -64,6 +81,11 @@
                                         <td>{{ $p->perusahaan }}</td>
                                         <td>{{ $p->pic }}</td>
                                         <td>{{ $p->target_live_project }}</td>
+                                        {{-- MODIFIED: Added a class and attributes for tooltip functionality --}}
+                                        <td class="notes-cell" data-bs-toggle="tooltip" data-bs-placement="top"
+                                            title="{{ $p->notes }}">
+                                            {{ $p->notes }}
+                                        </td>
                                         <td class="text-center">
                                             @if ($p->status == 'Finished')
                                                 <span class="badge status-badge finished-status"><i
@@ -76,6 +98,7 @@
                                                         class="bi bi-stars me-1"></i>{{ $p->status }}</span>
                                             @endif
                                         </td>
+
                                         {{-- Logika untuk menampilkan tombol Action berdasarkan role --}}
                                         @if (auth()->check() && in_array(auth()->user()->role, ['Admin', 'Manajer']))
                                             <td class="text-center" onclick="event.stopPropagation();">
@@ -142,8 +165,9 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        {{-- Colspan disesuaikan menjadi 9 --}}
-                                        <td colspan="9" class="text-center py-5">
+                                        {{-- Colspan disesuaikan menjadi 10 untuk mengakomodasi kolom Action --}}
+                                        <td colspan="{{ auth()->check() && in_array(auth()->user()->role, ['Admin', 'Manajer']) ? '10' : '9' }}"
+                                            class="text-center py-5">
                                             <i class="bi bi-exclamation-triangle-fill fs-1 text-warning"></i>
                                             <h5 class="mt-3">No Projects Found</h5>
                                             <p class="text-muted">There are no projects matching your search criteria.</p>
@@ -187,9 +211,13 @@
         <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 
         <script>
-            // Inisialisasi DataTables
             $(document).ready(function() {
+                // Inisialisasi DataTables
                 $('#projectsTable').DataTable();
+
+                // ADDED: Initialize Bootstrap Tooltips
+                const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+                [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
             });
 
             // Ambil elemen modal
