@@ -546,13 +546,16 @@
             appState.activeBoardId = boardId;
             localStorage.setItem('lastActiveBoardId', boardId);
 
-            // UPDATED: Menggunakan template dari object ROUTES
-            const newUrl = ROUTES.timeline_view.replace(':id', boardId);
-            if (window.location.pathname !== newUrl) {
+            // UPDATED: Menggunakan URL relatif untuk pushState untuk menghindari error security
+            const fullUrl = ROUTES.timeline_view.replace(':id', boardId);
+            const relativeUrl = new URL(fullUrl, window.location.origin).pathname;
+
+            if (window.location.pathname !== relativeUrl) {
                 window.history.pushState({
-                    path: newUrl
-                }, '', newUrl);
+                    path: relativeUrl
+                }, '', relativeUrl);
             }
+
 
             document.querySelectorAll('#sidebar-nav .sidebar-nav-item').forEach(link => {
                 link.classList.remove('active');
