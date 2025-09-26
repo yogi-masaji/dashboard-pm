@@ -434,6 +434,13 @@
     </div>
 
     <script>
+        // --- [PERBAIKAN] Mendefinisikan route URL di satu tempat ---
+        const ROUTES = {
+            boards_index: '{{ route('api.boards.index') }}',
+            board_show_full: '{{ route('api.boards.show.full', ['id' => ':id']) }}',
+            card_update: '{{ route('api.boards.cards.update', ['board' => ':board', 'cardId' => ':cardId']) }}',
+        };
+
         // --- GLOBAL STATE & CONFIG ---
         const USER = {
             role: '{{ Auth::user()->role }}',
@@ -495,7 +502,7 @@
                 document.querySelector('.create-board').style.display = 'none';
             }
             try {
-                appState.boards = await api.get('/api/boards');
+                appState.boards = await api.get(ROUTES.boards_index);
                 renderSidebar();
 
                 // MODIFIED: Prioritize board ID from URL, then local storage, then first board
@@ -553,7 +560,8 @@
             }
 
             try {
-                const boardData = await api.get(`/api/boards/${boardId}/full`);
+                const url = ROUTES.board_show_full.replace(':id', boardId);
+                const boardData = await api.get(url);
                 document.getElementById('board-title').textContent = boardData.name;
                 renderGanttChart(boardData.data);
                 updateViewSwitcherLinks(); // Call the new function
@@ -585,8 +593,9 @@
                 division.lists.forEach(list => {
                     list.cards.forEach(card => {
                         if (card.start_date) {
-                            let custom_classes = []; // Hapus kelas status dari sini
-                            if (USER.role !== 'Manajer' && division.division !== USER.division) {
+                            let custom_classes = [];
+                            // [PERUBAHAN] Aturan read-only sekarang berlaku untuk semua peran, termasuk manajer
+                            if (division.division !== USER.division) {
                                 custom_classes.push('read-only');
                             }
 
@@ -598,7 +607,7 @@
                                 progress: card.progress || 0,
                                 dependencies: '',
                                 custom_class: custom_classes.join(
-                                    ' '), // Hanya kelas read-only jika perlu
+                                    ' '),
                                 division: division.division,
                                 members: card.members || [],
                                 labels: card.labels || []
@@ -760,7 +769,8 @@
                 },
                 on_date_change: function(task, start, end) {
                     if (task.custom_class.includes('read-only')) {
-                        switchBoard(appState.activeBoardId);
+                        // [PERBAIKAN] Menggunakan refresh agar lebih efisien daripada memuat ulang seluruh board
+                        gantt.refresh(tasksForGantt);
                         return;
                     }
                     const startDate = new Date(start).toISOString().slice(0, 10);
@@ -772,7 +782,8 @@
                 },
                 on_progress_change: function(task, progress) {
                     if (task.custom_class.includes('read-only')) {
-                        switchBoard(appState.activeBoardId);
+                        // [PERBAIKAN] Menggunakan refresh agar lebih efisien daripada memuat ulang seluruh board
+                        gantt.refresh(tasksForGantt);
                         return;
                     }
                     updateTask(task.id, {
@@ -893,7 +904,10 @@
         // --- API CALL FOR UPDATES ---
         async function updateTask(cardId, data) {
             try {
-                await api.put(`/api/boards/${appState.activeBoardId}/cards/${cardId}`, data);
+                const url = ROUTES.card_update
+                    .replace(':board', appState.activeBoardId)
+                    .replace(':cardId', cardId);
+                await api.put(url, data);
                 console.log(`Task ${cardId} updated successfully.`);
             } catch (error) {
                 alert('Gagal menyimpan perubahan. Memuat ulang data...');

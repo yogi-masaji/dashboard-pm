@@ -409,6 +409,18 @@
     </div>
 
     <script>
+        // --- [PERBAIKAN] Mendefinisikan route URL di satu tempat ---
+        const ROUTES = {
+            boards_index: '{{ route('api.boards.index') }}',
+            boards_store: '{{ route('api.boards.store') }}',
+            users_by_division: '{{ route('api.users.by_division') }}',
+            boards_show: '{{ route('api.boards.show', ['id' => ':id']) }}',
+            boards_update: '{{ route('api.boards.update', ['id' => ':id']) }}',
+            cards_store: '{{ route('api.boards.lists.cards.store', ['board' => ':board', 'listId' => ':listId']) }}',
+            cards_update: '{{ route('api.boards.cards.update', ['board' => ':board', 'cardId' => ':cardId']) }}',
+            comments_store: '{{ route('api.boards.cards.comments.store', ['board' => ':board', 'cardId' => ':cardId']) }}',
+        };
+
         // --- GLOBAL STATE & CONFIG ---
         const USER = {
             role: '{{ Auth::user()->role }}',
@@ -507,8 +519,8 @@
 
         async function loadInitialData() {
             const [boards, members] = await Promise.all([
-                api.get('/api/boards'),
-                api.get('/api/users-by-division')
+                api.get(ROUTES.boards_index),
+                api.get(ROUTES.users_by_division)
             ]);
             appState.boards = boards;
             appState.allMembers = members;
@@ -630,7 +642,8 @@
             }
 
             try {
-                appState.activeBoard = await api.get(`/api/boards/${boardId}`);
+                const url = ROUTES.boards_show.replace(':id', boardId);
+                appState.activeBoard = await api.get(url);
                 appState.availableLabels = appState.activeBoard.data.labels || [];
                 renderActiveBoard();
                 renderSidebar();
@@ -663,7 +676,7 @@
             const boardName = document.getElementById('newBoardName').value.trim();
             if (!boardName) return;
             try {
-                const newBoard = await api.post('/api/boards', {
+                const newBoard = await api.post(ROUTES.boards_store, {
                     name: boardName
                 });
                 closeModal('createBoardModal');
@@ -772,11 +785,14 @@
                 }
 
                 try {
-                    const newCard = await api.post(
-                        `/api/boards/${appState.activeBoardId}/lists/${column.dataset.listId}/cards`, {
-                            title,
-                            division_id: column.dataset.divisionId
-                        });
+                    const url = ROUTES.cards_store
+                        .replace(':board', appState.activeBoardId)
+                        .replace(':listId', column.dataset.listId);
+
+                    const newCard = await api.post(url, {
+                        title,
+                        division_id: column.dataset.divisionId
+                    });
                     const divisionData = appState.activeBoard.data.divisions.find(d => d.id_division == column
                         .dataset.divisionId);
                     const listData = divisionData.lists.find(l => l.id == column.dataset.listId);
@@ -1040,7 +1056,8 @@
 
         async function saveBoardState() {
             try {
-                await api.put(`/api/boards/${appState.activeBoardId}`, {
+                const url = ROUTES.boards_update.replace(':id', appState.activeBoardId);
+                await api.put(url, {
                     data: appState.activeBoard.data
                 });
             } catch (error) {
@@ -1113,8 +1130,8 @@
             }
 
             try {
-                const updatedCardFromServer = await api.put(`/api/boards/${boardId}/cards/${cardId}`, appState
-                    .currentCard);
+                const url = ROUTES.cards_update.replace(':board', boardId).replace(':cardId', cardId);
+                const updatedCardFromServer = await api.put(url, appState.currentCard);
                 if (originalCard) {
                     Object.assign(originalCard, updatedCardFromServer);
                 }
@@ -1154,7 +1171,12 @@
                 renderActivityLog();
             }
             renderActiveBoard();
-            await api.put(`/api/boards/${appState.activeBoardId}/cards/${cardId}`, {
+
+            const url = ROUTES.cards_update
+                .replace(':board', appState.activeBoardId)
+                .replace(':cardId', cardId);
+
+            await api.put(url, {
                 is_completed: newStatus,
                 activities: card.activities
             });
@@ -1507,10 +1529,13 @@
             const text = document.getElementById('newCommentText').value.trim();
             if (!text) return;
             try {
-                const newComment = await api.post(
-                    `/api/boards/${appState.activeBoardId}/cards/${appState.currentCard.id}/comments`, {
-                        text
-                    });
+                const url = ROUTES.comments_store
+                    .replace(':board', appState.activeBoardId)
+                    .replace(':cardId', appState.currentCard.id);
+
+                const newComment = await api.post(url, {
+                    text
+                });
                 if (!appState.currentCard.comments) appState.currentCard.comments = [];
                 appState.currentCard.comments.unshift(newComment);
                 document.getElementById('newCommentText').value = '';

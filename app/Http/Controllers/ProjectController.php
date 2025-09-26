@@ -18,6 +18,12 @@ use Illuminate\Validation\Rule; // Import Rule
 use Illuminate\Support\Str;      // NEW: Import Str untuk generate random string
 use Illuminate\Support\Facades\DB; // NEW: Import DB untuk transaction
 
+// NEW: Tambahkan model dan fasad yang diperlukan untuk membuat board
+use App\Models\Board;
+use App\Models\Division;
+use Illuminate\Support\Facades\Auth;
+
+
 class ProjectController extends Controller
 {
 
@@ -25,7 +31,6 @@ class ProjectController extends Controller
     {
         $request->validate([
             'project_name' => 'required|string|max:255',
-            // MODIFIED: Ubah validasi menjadi nullable tapi tetap unik jika diisi
             'project_code' => 'nullable|string|max:255|unique:p_project,project_code',
             'perusahaan' => 'nullable|string|max:255',
             'legal' => 'nullable|string|max:255',
@@ -44,7 +49,7 @@ class ProjectController extends Controller
             'model_parkir' => 'nullable|string|max:255',
         ]);
 
-        // START: Logic to generate id_por_ir
+        // Logic to generate id_por_ir
         $today = Carbon::today();
         $lastProjectToday = Project::whereDate('created_at', $today)
             ->orderBy('id_por_ir', 'desc')
@@ -56,22 +61,19 @@ class ProjectController extends Controller
             $sequence = $lastSequence + 1;
         }
         $newIdPorIr = str_pad($sequence, 3, '0', STR_PAD_LEFT);
-        // END: Logic to generate id_por_ir
 
-        // NEW: Logic to auto-generate project_code if empty
+        // Logic to auto-generate project_code if empty
         $projectCode = $request->project_code;
         if (empty($projectCode)) {
             do {
-                // Generate 5 karakter alphanumeric uppercase
                 $projectCode = strtoupper(Str::random(5));
-            } while (Project::where('project_code', $projectCode)->exists()); // Pastikan unik
+            } while (Project::where('project_code', $projectCode)->exists());
         }
-        // END: Logic to auto-generate
 
         $project = Project::create([
             'id_por_ir' => $newIdPorIr,
             'project_name' => $request->project_name,
-            'project_code' => $projectCode, // MODIFIED: Gunakan variabel projectCode
+            'project_code' => $projectCode,
             'perusahaan' => $request->perusahaan,
             'legal' => $request->legal,
             'pic' => $request->pic,
@@ -90,6 +92,41 @@ class ProjectController extends Controller
             'status' => 'New Project',
         ]);
 
+        // NEW: Automatically create a board for this project
+        $divisions = Division::all();
+
+        $defaultLabels = [
+            ['id' => 'label-' . Str::uuid(), 'name' => 'Enhancement', 'color' => '#3b82f6'],
+            ['id' => 'label-' . Str::uuid(), 'name' => 'Documentation', 'color' => '#8b5cf6'],
+            ['id' => 'label-' . Str::uuid(), 'name' => 'Bug', 'color' => '#ef4444'],
+            ['id' => 'label-' . Str::uuid(), 'name' => 'Feature', 'color' => '#10b981']
+        ];
+
+        $boardData = [
+            'divisions' => [],
+            'timeline' => [],
+            'labels' => $defaultLabels
+        ];
+
+        foreach ($divisions as $division) {
+            $boardData['divisions'][] = [
+                'id_division' => $division->id_division,
+                'division' => $division->division,
+                'lists' => [
+                    ['id' => "list-" . Str::uuid(), 'title' => 'To Do', 'cards' => []],
+                    ['id' => "list-" . Str::uuid(), 'title' => 'In Progress', 'cards' => []],
+                    ['id' => "list-" . Str::uuid(), 'title' => 'Done', 'cards' => []],
+                ],
+            ];
+        }
+
+        Board::create([
+            'name' => $project->project_name, // Menggunakan nama proyek sebagai nama board
+            'created_by' => Auth::id(),
+            'data' => $boardData,
+        ]);
+        // END OF NEW LOGIC
+
         return redirect()->route('project.addaccess', ['project_code' => $project->project_code]);
     }
 
@@ -106,7 +143,6 @@ class ProjectController extends Controller
             'pk_quantity.*' => 'required|integer|min:1',
         ]);
 
-        // MODIFIED: Use empty array as default to correctly handle cases where all access points are removed
         $total_pm = array_sum($request->input('pm_quantity', []));
         $total_pk = array_sum($request->input('pk_quantity', []));
 
@@ -130,7 +166,6 @@ class ProjectController extends Controller
         return view('editproject', compact('project'));
     }
 
-    // MODIFIED: Method update dengan logika cascade dan penanganan foreign key
     public function update(Request $request, $project_code)
     {
         $project = Project::where('project_code', $project_code)->firstOrFail();
@@ -160,7 +195,6 @@ class ProjectController extends Controller
             'model_parkir' => 'nullable|string|max:255',
         ]);
 
-        // NEW: Nonaktifkan foreign key check sebelum transaksi
         DB::statement('SET FOREIGN_KEY_CHECKS=0;');
 
         try {
@@ -168,7 +202,6 @@ class ProjectController extends Controller
                 $oldProjectCode = $project->project_code;
                 $newProjectCode = $request->project_code;
 
-                // Lakukan update pada tabel project utama terlebih dahulu
                 $project->update([
                     'project_name' => $request->project_name,
                     'project_code' => $newProjectCode,
@@ -189,7 +222,6 @@ class ProjectController extends Controller
                     'model_parkir' => $request->model_parkir,
                 ]);
 
-                // Cek jika project_code benar-benar berubah, lalu update tabel anak
                 if ($newProjectCode !== $oldProjectCode) {
                     TaskV2::where('project_code', $oldProjectCode)->update(['project_code' => $newProjectCode]);
                     ItemEntry::where('project_code', $oldProjectCode)->update(['project_code' => $newProjectCode]);
@@ -200,12 +232,10 @@ class ProjectController extends Controller
                 }
             });
 
-            // NEW: Aktifkan kembali foreign key check setelah berhasil
             DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
             return redirect()->route('projects')->with('success', "Project '{$request->project_name}' ({$request->project_code}) has been updated successfully.");
         } catch (\Exception $e) {
-            // NEW: Pastikan foreign key check diaktifkan kembali jika terjadi error
             DB::statement('SET FOREIGN_KEY_CHECKS=1;');
             return redirect()->back()->with('error', 'Failed to update project. Error: ' . $e->getMessage())->withInput();
         }
@@ -216,13 +246,11 @@ class ProjectController extends Controller
     {
 
         $projects = Project::all();
-        // [UPDATED] Menggunakan TaskV2 untuk mengambil data tugas
         $tasks = TaskV2::whereIn('project_code', $projects->pluck('project_code'))->get();
 
         foreach ($projects as $p) {
             $TasksProject = $tasks->where('project_code', $p->project_code);
             $countTasksProject = $TasksProject->count();
-            // [UPDATED] Menyesuaikan status "selesai" dengan yang ada di TaskV2
             $countFinishedTasksProject = $TasksProject->whereIn('status', ['Aktif', 'Tidak Pakai'])->count();
             $totalprogress = $countTasksProject > 0 ? ($countFinishedTasksProject / $countTasksProject) * 100 : 0;
 
