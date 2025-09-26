@@ -83,13 +83,131 @@
         .dropdown.show .dropdown-menu {
             display: block;
         }
+
+        /* --- [BARU] Style untuk form tambah card --- */
+        .add-card-form {
+            display: none;
+            padding: 5px;
+            /* background-color: #f0f0f0; */
+            /* Warna mengikuti kolom */
+            border-radius: 0 0 8px 8px;
+        }
+
+        .add-card-form textarea {
+            width: 100%;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 8px;
+            margin-bottom: 8px;
+            resize: vertical;
+            min-height: 60px;
+            box-sizing: border-box;
+        }
+
+        .add-card-form-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* --- [MODIFIKASI] Style untuk Kolom --- */
+        .column {
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .column-title-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .column-title-icon {
+            flex-shrink: 0;
+        }
+
+        .column.to-do {
+            background-color: #f1f5f9;
+            /* Slate 100 */
+        }
+
+        .column.to-do .column-header {
+            color: #475569;
+            /* Slate 600 */
+        }
+
+        .column.in-progress {
+            background-color: #e0f2fe;
+            /* Sky 100 */
+        }
+
+        .column.in-progress .column-header {
+            color: #0369a1;
+            /* Sky 700 */
+        }
+
+        .column.done {
+            background-color: #f0fdf4;
+            /* Green 50 */
+        }
+
+        .column.done .column-header {
+            color: #16a34a;
+            /* Green 600 */
+        }
+
+        /* --- [BARU] Style untuk Sidebar Collapsible --- */
+        .sidebar-toggle-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: var(--text-dark, #172b4d);
+            margin-right: 10px;
+            padding: 5px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sidebar-toggle-btn:hover {
+            background-color: rgba(9, 30, 66, 0.04);
+        }
+
+        .top-navbar {
+            display: flex;
+            /* Memastikan tombol dan judul sejajar */
+            align-items: center;
+        }
+
+        .sidebar {
+            transition: width 0.25s ease-in-out, padding 0.25s ease-in-out;
+        }
+
+        .app-container.sidebar-collapsed .sidebar {
+            width: 0;
+            padding-left: 0;
+            padding-right: 0;
+            overflow: hidden;
+        }
+
+        /* --- Akhir Style Baru --- */
     </style>
 
 </head>
 
 <body>
     <div class="top-navbar">
-        <h1 class="navbar-title">Kanban</h1>
+        <button id="sidebar-toggle" class="sidebar-toggle-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                class="feather feather-menu">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </button>
+        <h1 class="navbar-title">Board</h1>
     </div>
     <div class="app-container">
         <div class="sidebar">
@@ -120,7 +238,8 @@
                         </svg>
                     </button>
                     <div class="dropdown-menu">
-                        <a href="{{ route('kanban.view') }}">
+                        {{-- MODIFIED: Added IDs for dynamic URL update --}}
+                        <a id="kanban-view-link" href="{{ route('kanban.view') }}">
                             <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="3" y="3" width="7" height="7"></rect>
@@ -130,7 +249,7 @@
                             </svg>
                             Board
                         </a>
-                        <a href="{{ route('timeline.view') }}">
+                        <a id="timeline-view-link" href="{{ route('timeline.view') }}">
                             <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2">
@@ -297,6 +416,9 @@
             name: '{{ Auth::user()->name }}'
         };
 
+        // NEW: Get initial board ID from the URL
+        const initialBoardId = '{{ $board_id ?? null }}';
+
         let appState = {
             boards: [],
             activeBoard: null,
@@ -358,15 +480,22 @@
         document.addEventListener('DOMContentLoaded', initializeApp);
 
         async function initializeApp() {
+            // [MODIFIKASI] Cek state sidebar saat aplikasi dimuat
+            if (localStorage.getItem('sidebarState') === 'collapsed') {
+                document.querySelector('.app-container').classList.add('sidebar-collapsed');
+            }
+
             setupEventListeners();
             if (USER.role !== 'Manajer') {
                 document.querySelector('.create-board').classList.add('disabled');
             }
             try {
                 await loadInitialData();
-                const lastBoardId = localStorage.getItem('lastActiveBoardId') || (appState.boards[0]?.id);
-                if (lastBoardId) {
-                    await switchBoard(lastBoardId);
+                // MODIFIED: Prioritize board ID from URL, then local storage, then first board
+                const boardToLoad = initialBoardId || localStorage.getItem('lastActiveBoardId') || (appState
+                    .boards[0]?.id);
+                if (boardToLoad) {
+                    await switchBoard(boardToLoad);
                 } else {
                     renderEmptyState();
                 }
@@ -388,6 +517,14 @@
 
         // --- EVENT LISTENERS ---
         function setupEventListeners() {
+            // [MODIFIKASI] Listener untuk tombol toggle sidebar
+            document.getElementById('sidebar-toggle').addEventListener('click', () => {
+                const container = document.querySelector('.app-container');
+                container.classList.toggle('sidebar-collapsed');
+                localStorage.setItem('sidebarState', container.classList.contains('sidebar-collapsed') ?
+                    'collapsed' : 'expanded');
+            });
+
             document.querySelector('.create-board').addEventListener('click', () => openModal('createBoardModal'));
             document.getElementById('createBoardSubmitBtn').addEventListener('click', handleCreateBoard);
 
@@ -456,7 +593,23 @@
             });
         }
 
+        // --- NEW: Function to update view switcher links ---
+        function updateViewSwitcherLinks() {
+            if (appState.activeBoardId) {
+                const kanbanLink = document.getElementById('kanban-view-link');
+                const timelineLink = document.getElementById('timeline-view-link');
+
+                if (kanbanLink) {
+                    kanbanLink.href = `/kanban/${appState.activeBoardId}`;
+                }
+                if (timelineLink) {
+                    timelineLink.href = `/timeline/${appState.activeBoardId}`;
+                }
+            }
+        }
+
         // --- BOARD & RENDERING ---
+        // MODIFIED: switchBoard to update URL
         async function switchBoard(boardId) {
             if (!appState.boards.find(b => b.id == boardId)) {
                 boardId = appState.boards[0]?.id;
@@ -467,11 +620,21 @@
             }
             appState.activeBoardId = boardId;
             localStorage.setItem('lastActiveBoardId', boardId);
+
+            // Update URL without reloading page
+            const newUrl = `/kanban/${boardId}`;
+            if (window.location.pathname !== newUrl) {
+                window.history.pushState({
+                    path: newUrl
+                }, '', newUrl);
+            }
+
             try {
                 appState.activeBoard = await api.get(`/api/boards/${boardId}`);
                 appState.availableLabels = appState.activeBoard.data.labels || [];
                 renderActiveBoard();
                 renderSidebar();
+                updateViewSwitcherLinks(); // Call the new function
             } catch (error) {
                 console.error(`Failed to load board ${boardId}:`, error);
                 alert('Could not load the selected board.');
@@ -527,6 +690,7 @@
             initializeDragAndDrop();
         }
 
+        // --- [MODIFIED] Fungsi untuk membuat elemen kolom ---
         function createColumnElement(list, division) {
             const column = document.createElement('div');
             column.className = 'column';
@@ -534,23 +698,102 @@
             column.dataset.divisionId = division.id_division;
             column.dataset.divisionName = division.division;
 
+            // Tambahkan kelas & ikon spesifik berdasarkan judul list
+            const listTitleLower = list.title.toLowerCase();
+            let titleIcon = '';
+
+            if (listTitleLower.includes('in progress')) {
+                column.classList.add('in-progress');
+                titleIcon =
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="column-title-icon"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>`;
+            } else if (listTitleLower.includes('done') || listTitleLower.includes('complete')) {
+                column.classList.add('done');
+                titleIcon =
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="column-title-icon"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`;
+            } else if (listTitleLower.includes('to do')) {
+                column.classList.add('to-do');
+                titleIcon =
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="column-title-icon"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>`;
+            }
+
+            const isLockedTitle = listTitleLower.includes('in progress') || listTitleLower.includes('done') ||
+                listTitleLower.includes('complete');
+
             column.innerHTML = `
                 <div class="column-header">
                     <div class="column-title-wrapper">
+                        ${titleIcon}
                         <span class="column-title">${list.title.toUpperCase()}</span>
-                        <input type="text" class="column-title-input" value="${list.title.toUpperCase()}">
+                        ${!isLockedTitle ? `<input type="text" class="column-title-input" value="${list.title.toUpperCase()}">` : ''}
                     </div>
                     <span class="card-count">${list.cards.length}</span>
                 </div>
                 <div class="cards-container"></div>
-                <div class="add-card">+ Add a card</div>
+                <div class="add-card-form">
+                    <textarea placeholder="Enter a title for this card..."></textarea>
+                    <div class="add-card-form-actions">
+                        <button class="btn btn-primary">Add card</button>
+                        <button class="btn btn-secondary close-form">✕</button>
+                    </div>
+                </div>
+                <div class="add-card-button">+ Add a card</div>
             `;
             const cardsContainer = column.querySelector('.cards-container');
             list.cards.forEach(card => cardsContainer.appendChild(createCardElement(card)));
-            column.querySelector('.add-card').onclick = () => openNewCardModal(column);
 
+            // Event Listeners untuk form tambah card yang baru
+            const addCardButton = column.querySelector('.add-card-button');
+            const addCardForm = column.querySelector('.add-card-form');
+            const closeFormButton = column.querySelector('.close-form');
+            const submitCardButton = addCardForm.querySelector('.btn-primary');
+            const textarea = addCardForm.querySelector('textarea');
+
+            addCardButton.onclick = () => {
+                if (USER.role !== 'Manajer' && USER.division !== column.dataset.divisionName) {
+                    alert(`You can only add cards to your own division (${USER.division}).`);
+                    return;
+                }
+                addCardButton.style.display = 'none';
+                addCardForm.style.display = 'block';
+                textarea.focus();
+            };
+
+            closeFormButton.onclick = () => {
+                addCardForm.style.display = 'none';
+                addCardButton.style.display = 'block';
+                textarea.value = '';
+            };
+
+            submitCardButton.onclick = async () => {
+                const title = textarea.value.trim();
+                if (!title) {
+                    textarea.focus();
+                    return;
+                }
+
+                try {
+                    const newCard = await api.post(
+                        `/api/boards/${appState.activeBoardId}/lists/${column.dataset.listId}/cards`, {
+                            title,
+                            division_id: column.dataset.divisionId
+                        });
+                    const divisionData = appState.activeBoard.data.divisions.find(d => d.id_division == column
+                        .dataset.divisionId);
+                    const listData = divisionData.lists.find(l => l.id == column.dataset.listId);
+                    listData.cards.push(newCard);
+                    renderActiveBoard(); // Ini akan me-render ulang kolom dan menyembunyikan form
+                } catch (error) {
+                    alert("Could not create card.");
+                }
+            };
+
+            // Hanya aktifkan edit judul jika bukan kolom yang di-lock
             const titleSpan = column.querySelector('.column-title');
-            titleSpan.onclick = () => editListTitle(column);
+            if (!isLockedTitle) {
+                titleSpan.onclick = () => editListTitle(column);
+            } else {
+                titleSpan.style.cursor = 'default';
+            }
 
             return column;
         }
@@ -665,6 +908,15 @@
             const titleSpan = column.querySelector('.column-title');
             const titleInput = column.querySelector('.column-title-input');
 
+            // Jangan izinkan edit untuk kolom yang di-lock
+            const listId = column.dataset.listId;
+            const divisionId = column.dataset.divisionId;
+            const division = appState.activeBoard.data.divisions.find(d => d.id_division == divisionId);
+            const list = division.lists.find(l => l.id == listId);
+            if (list.title.toLowerCase() === 'in progress' || list.title.toLowerCase() === 'done') {
+                return;
+            }
+
             titleSpan.style.display = 'none';
             titleInput.style.display = 'block';
             titleInput.focus();
@@ -672,11 +924,6 @@
 
             const save = async () => {
                 const newTitle = titleInput.value.trim();
-                const listId = column.dataset.listId;
-                const divisionId = column.dataset.divisionId;
-
-                const division = appState.activeBoard.data.divisions.find(d => d.id_division == divisionId);
-                const list = division.lists.find(l => l.id == listId);
 
                 if (newTitle && list.title.toUpperCase() !== newTitle.toUpperCase()) {
                     list.title = newTitle;
@@ -811,29 +1058,6 @@
             document.getElementById(modalId).style.display = 'none';
             if (modalId === 'cardModal') appState.currentCard = null;
             if (modalId === 'editLabelModal') backToLabels();
-        }
-
-        async function openNewCardModal(column) {
-            if (USER.role !== 'Manajer' && USER.division !== column.dataset.divisionName) {
-                alert(`You can only add cards to your own division (${USER.division}).`);
-                return;
-            }
-            const title = prompt("Enter new card title:");
-            if (!title?.trim()) return;
-            try {
-                const newCard = await api.post(
-                    `/api/boards/${appState.activeBoardId}/lists/${column.dataset.listId}/cards`, {
-                        title,
-                        division_id: column.dataset.divisionId
-                    });
-                const division = appState.activeBoard.data.divisions.find(d => d.id_division == column.dataset
-                    .divisionId);
-                const list = division.lists.find(l => l.id == column.dataset.listId);
-                list.cards.push(newCard);
-                renderActiveBoard();
-            } catch (error) {
-                alert("Could not create card.");
-            }
         }
 
         function openCardModal(cardId) {
@@ -1258,7 +1482,7 @@
                             // We extract the year, month, and day directly from it.
                             const year = jsDate.getFullYear();
                             const month = String(jsDate.getMonth() + 1).padStart(2,
-                            '0'); // getMonth() is 0-indexed
+                                '0'); // getMonth() is 0-indexed
                             const day = String(jsDate.getDate()).padStart(2, '0');
                             return `${year}-${month}-${day}`;
                         };

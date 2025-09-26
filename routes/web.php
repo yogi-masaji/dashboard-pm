@@ -112,12 +112,13 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 
     // Route untuk Kanban dan Timeline
-    Route::get('/kanban', function () {
-        return view('Kanban.kanban'); // Pastikan nama view adalah 'kanban.blade.php'
+    // MODIFIED: Rute dibuat dinamis untuk menerima board_id opsional
+    Route::get('/kanban/{board_id?}', function ($board_id = null) {
+        return view('Kanban.kanban', compact('board_id'));
     })->name('kanban.view');
 
-    Route::get('/timeline', function () {
-        return view('Kanban.timeline'); // [BARU] Route untuk view timeline
+    Route::get('/timeline/{board_id?}', function ($board_id = null) {
+        return view('Kanban.timeline', compact('board_id'));
     })->name('timeline.view');
 
 
