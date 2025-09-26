@@ -130,6 +130,25 @@
                     @csrf
                     @method('PUT')
 
+                    <!-- NEW: Error and Session Message Display -->
+                    @if ($errors->any())
+                        <div class="alert alert-danger mb-4" role="alert">
+                            <h5 class="alert-heading">Gagal Menyimpan!</h5>
+                            <ul class="mb-0">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    @if (session('error'))
+                        <div class="alert alert-danger mb-4" role="alert">
+                            {{ session('error') }}
+                        </div>
+                    @endif
+                    <!-- END: Error Display -->
+
                     <!-- Section 1: Project Information -->
                     <h3 class="form-section-header">Project Information Details</h3>
                     <div class="row">
@@ -148,7 +167,7 @@
                                 <i class="bi bi-hash input-icon"></i>
                                 <input id="projectCode" class="form-control" type="text" name="project_code"
                                     placeholder="Project code" value="{{ old('project_code', $project->project_code) }}"
-                                    readonly>
+                                    required>
                             </div>
                         </div>
                     </div>

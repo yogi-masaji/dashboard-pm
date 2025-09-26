@@ -68,7 +68,8 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/projects/{project_code}', [ProjectController::class, 'destroy'])->name('projects.destroy');
 
     Route::get('/project/{project_code}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
-    Route::put('/project/{project_code}/edit', [ProjectController::class, 'update'])->name('projects.update');
+    // MODIFIED: Route untuk update disesuaikan agar lebih RESTful
+    Route::put('/projects/{project_code}', [ProjectController::class, 'update'])->name('projects.update');
 
 
 

@@ -15,6 +15,8 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule; // Import Rule
+use Illuminate\Support\Str;      // NEW: Import Str untuk generate random string
+use Illuminate\Support\Facades\DB; // NEW: Import DB untuk transaction
 
 class ProjectController extends Controller
 {
@@ -23,7 +25,8 @@ class ProjectController extends Controller
     {
         $request->validate([
             'project_name' => 'required|string|max:255',
-            'project_code' => 'required|string|max:255|unique:p_project,project_code',
+            // MODIFIED: Ubah validasi menjadi nullable tapi tetap unik jika diisi
+            'project_code' => 'nullable|string|max:255|unique:p_project,project_code',
             'perusahaan' => 'nullable|string|max:255',
             'legal' => 'nullable|string|max:255',
             'pic' => 'nullable|string|max:255',
@@ -48,20 +51,26 @@ class ProjectController extends Controller
 
         $sequence = 1;
         if ($lastProjectToday && $lastProjectToday->id_por_ir) {
-            // Extract the sequence number from the last ID
             $lastSequence = (int) $lastProjectToday->id_por_ir;
             $sequence = $lastSequence + 1;
         }
-
-        // Format the new ID with leading zeros
         $newIdPorIr = str_pad($sequence, 3, '0', STR_PAD_LEFT);
         // END: Logic to generate id_por_ir
 
+        // NEW: Logic to auto-generate project_code if empty
+        $projectCode = $request->project_code;
+        if (empty($projectCode)) {
+            do {
+                // Generate 5 karakter alphanumeric uppercase
+                $projectCode = strtoupper(Str::random(5));
+            } while (Project::where('project_code', $projectCode)->exists()); // Pastikan unik
+        }
+        // END: Logic to auto-generate
 
         $project = Project::create([
-            'id_por_ir' => $newIdPorIr, // Add the generated ID
+            'id_por_ir' => $newIdPorIr,
             'project_name' => $request->project_name,
-            'project_code' => $request->project_code,
+            'project_code' => $projectCode, // MODIFIED: Gunakan variabel projectCode
             'perusahaan' => $request->perusahaan,
             'legal' => $request->legal,
             'pic' => $request->pic,
@@ -79,22 +88,15 @@ class ProjectController extends Controller
             'status' => 'New Project',
         ]);
 
-        // [MODIFIED] Redirect to the new access definition step instead of items
         return redirect()->route('project.addaccess', ['project_code' => $project->project_code]);
     }
 
-    /**
-     * [NEW] Show the form to define entry and exit access quantities.
-     */
     public function addAccess($project_code)
     {
         $project = Project::where('project_code', $project_code)->firstOrFail();
         return view('addaccess', compact('project'));
     }
 
-    /**
-     * [NEW] Store the access quantities and redirect to the item creation page.
-     */
     public function storeAccess(Request $request, $project_code)
     {
         $request->validate([
@@ -102,11 +104,9 @@ class ProjectController extends Controller
             'pk_quantity.*' => 'required|integer|min:1',
         ]);
 
-        // Calculate total quantities from the form inputs
         $total_pm = array_sum($request->input('pm_quantity', [1]));
         $total_pk = array_sum($request->input('pk_quantity', [1]));
 
-        // Redirect to the additem page with quantities as query parameters
         return redirect()->route('additem', [
             'project_code' => $project_code,
             'total_pm' => $total_pm,
@@ -117,27 +117,29 @@ class ProjectController extends Controller
 
     public function displayProjects(Request $request)
     {
-        // Ambil semua project. Pencarian dan paginasi akan ditangani oleh DataTables di frontend.
         $projects = Project::all();
         return view('projects', compact('projects'));
     }
 
-    // START: Method baru untuk edit
     public function edit($project_code)
     {
         $project = Project::where('project_code', $project_code)->firstOrFail();
         return view('editproject', compact('project'));
     }
-    // END: Method baru untuk edit
 
-    // START: Method baru untuk update
+    // MODIFIED: Method update dengan logika cascade dan penanganan foreign key
     public function update(Request $request, $project_code)
     {
         $project = Project::where('project_code', $project_code)->firstOrFail();
 
         $request->validate([
             'project_name' => 'required|string|max:255',
-            // project_code tidak divalidasi karena readonly
+            'project_code' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('p_project', 'project_code')->ignore($project->id),
+            ],
             'perusahaan' => 'nullable|string|max:255',
             'legal' => 'nullable|string|max:255',
             'pic' => 'nullable|string|max:255',
@@ -154,27 +156,56 @@ class ProjectController extends Controller
             'model_parkir' => 'nullable|string|max:255',
         ]);
 
-        $project->update([
-            'project_name' => $request->project_name,
-            'perusahaan' => $request->perusahaan,
-            'legal' => $request->legal,
-            'pic' => $request->pic,
-            'pic_ops' => $request->pic_ops,
-            'pic_it' => $request->pic_it,
-            'bidang_usaha' => $request->bidang_usaha,
-            'alamat' => $request->alamat,
-            'target_live_project' => $request->targetliveproject,
-            'sistem_operasional' => $request->sistem_operasional,
-            'cashflow' => $request->cashflow,
-            'jenis_kerjasama' => $request->jenis_kerjasama,
-            'status_asset' => $request->status_asset,
-            'project_category' => $request->project_category,
-            'model_parkir' => $request->model_parkir,
-        ]);
+        // NEW: Nonaktifkan foreign key check sebelum transaksi
+        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
 
-        return redirect()->route('projects')->with('success', 'Project has been updated successfully.');
+        try {
+            DB::transaction(function () use ($request, $project) {
+                $oldProjectCode = $project->project_code;
+                $newProjectCode = $request->project_code;
+
+                // Lakukan update pada tabel project utama terlebih dahulu
+                $project->update([
+                    'project_name' => $request->project_name,
+                    'project_code' => $newProjectCode,
+                    'perusahaan' => $request->perusahaan,
+                    'legal' => $request->legal,
+                    'pic' => $request->pic,
+                    'pic_ops' => $request->pic_ops,
+                    'pic_it' => $request->pic_it,
+                    'bidang_usaha' => $request->bidang_usaha,
+                    'alamat' => $request->alamat,
+                    'target_live_project' => $request->targetliveproject,
+                    'sistem_operasional' => $request->sistem_operasional,
+                    'cashflow' => $request->cashflow,
+                    'jenis_kerjasama' => $request->jenis_kerjasama,
+                    'status_asset' => $request->status_asset,
+                    'project_category' => $request->project_category,
+                    'model_parkir' => $request->model_parkir,
+                ]);
+
+                // Cek jika project_code benar-benar berubah, lalu update tabel anak
+                if ($newProjectCode !== $oldProjectCode) {
+                    TaskV2::where('project_code', $oldProjectCode)->update(['project_code' => $newProjectCode]);
+                    ItemEntry::where('project_code', $oldProjectCode)->update(['project_code' => $newProjectCode]);
+                    ItemExit::where('project_code', $oldProjectCode)->update(['project_code' => $newProjectCode]);
+                    ItemAdmin::where('project_code', $oldProjectCode)->update(['project_code' => $newProjectCode]);
+                    Kantong::where('project_code', $oldProjectCode)->update(['project_code' => $newProjectCode]);
+                    AccessKantong::where('project_code', $oldProjectCode)->update(['project_code' => $newProjectCode]);
+                }
+            });
+
+            // NEW: Aktifkan kembali foreign key check setelah berhasil
+            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+
+            return redirect()->route('projects')->with('success', "Project '{$request->project_name}' ({$request->project_code}) has been updated successfully.");
+        } catch (\Exception $e) {
+            // NEW: Pastikan foreign key check diaktifkan kembali jika terjadi error
+            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+            return redirect()->back()->with('error', 'Failed to update project. Error: ' . $e->getMessage())->withInput();
+        }
     }
-    // END: Method baru untuk update
+
 
     public function Index()
     {
@@ -278,8 +309,6 @@ class ProjectController extends Controller
         ));
     }
 
-
-
     public function checkAndUpdateStatus()
     {
         $projects = Project::all();
@@ -318,8 +347,6 @@ class ProjectController extends Controller
                 'Date baru' => $newDate,
             ];
         }
-
-
 
         return response()->json(['message' => 'Statuses updated successfully.', 'data' => $data]);
     }

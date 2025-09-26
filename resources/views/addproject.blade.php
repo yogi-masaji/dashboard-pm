@@ -152,8 +152,9 @@
                             <label for="projectCode" class="form-label">Kode Lokasi</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-hash input-icon"></i>
+                                <!-- MODIFIED: Menghapus 'required' dan mengubah placeholder -->
                                 <input id="projectCode" class="form-control" type="text" name="project_code"
-                                    placeholder="Kode Lokasi" required>
+                                    placeholder="Kode Lokasi">
                             </div>
                         </div>
                     </div>
@@ -357,7 +358,13 @@
             });
 
             // Standard Selects with search
-            new TomSelect('#cashflow', {});
+            new TomSelect('#cashflow', {
+                create: true,
+                sortField: {
+                    field: "text",
+                    direction: "asc"
+                }
+            });
             new TomSelect('#projectCategory', {});
         });
     </script>
