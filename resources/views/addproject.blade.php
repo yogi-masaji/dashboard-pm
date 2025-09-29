@@ -281,6 +281,7 @@
                                     <option value="Semi Manless" selected>Semi Manless</option>
                                     <option value="Self Cashier">Self Cashier</option>
                                     <option value="TITO">TITO</option>
+                                    <option value="TOLL">TOLL</option>
                                 </select>
                             </div>
                         </div>

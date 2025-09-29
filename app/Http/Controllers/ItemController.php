@@ -143,6 +143,53 @@ class ItemController extends Controller
                 'TV LCD 32" + Bracket 32" for NVR & PC Remote',
                 'NVIDIA VGA CARD for PC Remote',
             ];
+        } elseif ($project->model_parkir == 'TOLL') {
+            // ADDED: Logic for TOLL model
+            // Items are the same as TITO, but without exit items (no PK)
+            if ($total_pm > 0) {
+                $entryItems = [
+                    'Barrier Gate MX 80 Including Loop Detector',
+                    'Barrier Gate Access Pro',
+                    'Dispenser Cashless',
+                    'Cpu Cashless + PCIO 4 Port WCH382',
+                    'Monitor 15,6"',
+                    'IP Camera for Face',
+                    'Booster',
+                    'Speaker + Amply',
+                    'IP Camera + Tiang Tinggi for Vehicle & Streaming Recording CCTV',
+                    'UPS Manless 1400va',
+                    'Card Reader STI/MSI Entry + Sam Brizi',
+                    'Intercome PA 2 Kit',
+                    'LED Accessories for Barrier Gate (Optional for Access Pro)',
+                    'VLD Loop Detector for Vehicle',
+                ];
+            }
+
+            // No exit items for TOLL model, so $exitItems remains an empty array.
+
+            $adminItems = [
+                'PC Server',
+                'PC Admin',
+                'Printer Admin',
+                'Card Reader STI Entry + Sam BRI + Casing',
+                'UPS for Server',
+                'UPS 1400va for Admin',
+                'UPS 1400va for NVR',
+                'UPS 1400va for PC Remote',
+                'IP Camera Indoor',
+                'NVR 9 Channel',
+                'Harddisk 4 TB',
+                'Monitor LCD Zyrex ZM-238T (Touchscreen)',
+                'Mouse Wireless for NVR',
+                'Kabel HDMI 15 M',
+                'PC for Remote',
+                'Keyboard + Mouse Wireless for Server Remote',
+                'Converter HDMI to VGA Male',
+                'Fanvil X1 IP Phone + Headset HT201',
+                'Yeaster S20 IP PBX',
+                'TV LCD 32" + Bracket 32" for NVR & PC Remote',
+                'NVIDIA VGA CARD for PC Remote',
+            ];
         } else { // Default or TITO
             // MODIFIED: Only populate entry items if total_pm > 0
             if ($total_pm > 0) {

@@ -136,6 +136,7 @@
                 </div>
 
                 <form id="registrationForm" class="space-y-6">
+                    @csrf <!-- TOKEN CSRF DITAMBAHKAN DI SINI -->
                     <div id="validation-errors"
                         class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative"
                         role="alert">
@@ -170,7 +171,7 @@
                                 <option value="Admin">Admin</option>
                                 <option value="Manajer">Manajer</option>
                                 <option value="Staff">Staff</option>
-                                <option value="Operation">Operation</option>
+                                <option value="Operation">Operation</konte>
                             </select>
                         </div>
                         <div>
@@ -204,6 +205,7 @@
                 </div>
 
                 <form id="editPasswordForm" class="space-y-6">
+                    @csrf <!-- TOKEN CSRF DITAMBAHKAN DI SINI JUGA UNTUK KONSISTENSI -->
                     <input type="hidden" id="edit_user_id" name="user_id">
                     <div id="edit-validation-errors"
                         class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative"
@@ -378,7 +380,9 @@
 
                     $.ajax({
                         url: url,
-                        method: 'POST',
+                        method: 'POST', // Method harusnya PUT untuk update, namun form biasa tidak support.
+                        // Laravel akan menghandlenya jika Anda menambahkan @method('PUT') di form
+                        // Tapi karena ini AJAX, method POST di route sudah cukup.
                         data: $(this).serialize(),
                         success: function(response) {
                             closeEditModal();
@@ -411,6 +415,62 @@
                         }
                     });
                 });
+
+                // --- Edit Password Form Submission ---
+                editPasswordForm.on('submit', function(e) {
+                    e.preventDefault();
+                    const userId = $('#edit_user_id').val();
+                    const updateBtn = $('#updatePasswordBtn');
+                    updateBtn.prop('disabled', true).text('Updating...');
+                    editValidationErrors.addClass('hidden').find('ul').empty();
+
+                    let url = "{{ route('users.updatePassword', ['user' => ':userId']) }}";
+                    url = url.replace(':userId', userId);
+
+                    // Ambil data form
+                    let formData = $(this).serializeArray();
+                    // Tambahkan _method: 'PUT' ke data form
+                    formData.push({
+                        name: '_method',
+                        value: 'PUT'
+                    });
+
+                    $.ajax({
+                        url: url,
+                        method: 'POST', // Tetap POST, karena _method akan di-handle Laravel
+                        data: $.param(formData), // Serialize data yang sudah dimodifikasi
+                        success: function(response) {
+                            closeEditModal();
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Success!',
+                                text: response.success,
+                                timer: 2000,
+                                showConfirmButton: false
+                            });
+                        },
+                        error: function(xhr) {
+                            if (xhr.status === 422) {
+                                const errors = xhr.responseJSON.errors;
+                                const errorList = editValidationErrors.find('ul');
+                                $.each(errors, function(key, value) {
+                                    errorList.append('<li>' + value[0] + '</li>');
+                                });
+                                editValidationErrors.removeClass('hidden');
+                            } else {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'An error occurred!',
+                                    text: 'Please try again later.',
+                                });
+                            }
+                        },
+                        complete: function() {
+                            updateBtn.prop('disabled', false).text('Update Password');
+                        }
+                    });
+                });
+
 
                 // --- Delete User Logic ---
                 $('#usersTable tbody').on('click', '.deleteUserBtn', function() {
