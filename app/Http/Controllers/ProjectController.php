@@ -102,10 +102,16 @@ class ProjectController extends Controller
             ['id' => 'label-' . Str::uuid(), 'name' => 'Feature', 'color' => '#10b981']
         ];
 
+        // [BARU] Menambahkan daftar unit default saat board dibuat
+        $defaultUnits = ['pcs', 'time', 'set', 'meter', 'unit', 'titik', 'pkg'];
+
         $boardData = [
             'divisions' => [],
             'timeline' => [],
-            'labels' => $defaultLabels
+            'labels' => $defaultLabels,
+            'units' => $defaultUnits, // Menyimpan daftar unit
+            // [MODIFIKASI] Simpan target_live_project ke data board
+            'target_live_project' => $request->targetliveproject,
         ];
 
         foreach ($divisions as $division) {
@@ -202,6 +208,9 @@ class ProjectController extends Controller
                 $oldProjectCode = $project->project_code;
                 $newProjectCode = $request->project_code;
 
+                // [MODIFIKASI] Simpan nama proyek lama sebelum diupdate
+                $oldProjectName = $project->project_name;
+
                 $project->update([
                     'project_name' => $request->project_name,
                     'project_code' => $newProjectCode,
@@ -221,6 +230,17 @@ class ProjectController extends Controller
                     'project_category' => $request->project_category,
                     'model_parkir' => $request->model_parkir,
                 ]);
+
+                // [MODIFIKASI] Update juga data di board yang bersangkutan
+                $board = Board::where('name', $oldProjectName)->first();
+                if ($board) {
+                    $boardData = $board->data;
+                    $boardData['target_live_project'] = $request->targetliveproject;
+                    $board->update([
+                        'name' => $request->project_name, // Update nama board jika nama proyek berubah
+                        'data' => $boardData
+                    ]);
+                }
 
                 if ($newProjectCode !== $oldProjectCode) {
                     TaskV2::where('project_code', $oldProjectCode)->update(['project_code' => $newProjectCode]);

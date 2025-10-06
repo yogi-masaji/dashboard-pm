@@ -1,43 +1,26 @@
-<!DOCTYPE html>
-<html lang="en">
+@extends('Kanban.app')
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Timeline Gantt</title>
-    {{-- Library & CSS Utama --}}
+@section('title', 'Timeline Gantt')
+@section('navbar-title', 'Timeline')
+
+@push('styles')
+    {{-- Library & CSS khusus untuk Timeline --}}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.css">
     <script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.js"></script>
-
-    {{-- Menggunakan CSS yang sama dengan Kanban untuk konsistensi --}}
-    <link rel="stylesheet" href="{{ asset('css/kanban.css') }}">
     <style>
-        /* Penyesuaian layout untuk sidebar */
         .content-wrapper {
             padding-left: 10px;
             display: flex;
             flex-direction: column;
             overflow: hidden;
             height: calc(100vh - 50px);
-            /* Adjust based on top-navbar height */
         }
 
-        /* Navigasi Header & Dropdown */
-        .header-actions {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-            padding-bottom: 10px;
-        }
-
-        /* Main content area styling */
         .main-content {
             flex-grow: 1;
             overflow: hidden;
         }
 
-        /* New Grid Layout for Table and Gantt */
         .timeline-grid-container {
             display: flex;
             height: 100%;
@@ -51,29 +34,24 @@
             flex-shrink: 0;
             border-right: 1px solid #e0e0e0;
             overflow-y: auto;
-            /* Allow scrolling */
             scrollbar-width: none;
-            /* Firefox */
             -ms-overflow-style: none;
-            /* IE and Edge */
         }
 
         .task-table-container::-webkit-scrollbar {
             display: none;
-            /* Chrome, Safari, Opera */
         }
 
         .gantt-container-wrapper {
             flex-grow: 1;
             overflow-y: auto;
-            /* This will be the main vertical scrollbar */
         }
 
         .gantt-container {
             overflow: visible;
+            position: relative;
         }
 
-        /* Custom Task Table */
         .task-table {
             border-collapse: collapse;
             table-layout: fixed;
@@ -91,7 +69,6 @@
             border: 1px solid #ddd;
             white-space: nowrap;
             height: 43px;
-            /* MUST MATCH GANTT ROW HEIGHT (bar_height + padding) */
             box-sizing: border-box;
             vertical-align: middle;
             font-size: 14px;
@@ -101,10 +78,8 @@
             font-weight: bold;
             text-align: center;
             padding: 20px 12px;
-            /* User request */
         }
 
-        /* Styling for hierarchical view from user request */
         .task-table .division-cell {
             font-weight: bold;
             background-color: #fafafa;
@@ -114,24 +89,20 @@
 
         .task-table tr.task-row td {
             padding: 3px 12px;
-            /* User request */
         }
 
         .task-description-cell {
             max-width: 250px;
-            /* Atur lebar maksimum deskripsi */
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
 
-        /* [MODIFIKASI] Sel Activity untuk menampung ikon */
         .task-table .activity-cell {
             display: flex;
             align-items: center;
         }
 
-        /* [BARU] Indikator status di tabel */
         .status-indicator {
             display: inline-block;
             width: 12px;
@@ -145,19 +116,14 @@
             background-color: #94a3b8;
         }
 
-        /* slate-400 */
         .status-in-progress {
             background-color: #3b82f6;
         }
 
-        /* blue-500 */
         .status-done {
             background-color: #22c55e;
         }
 
-        /* green-500 */
-
-        /* --- [BARU] Style untuk Tooltip Kustom --- */
         .status-indicator-wrapper {
             position: relative;
             display: flex;
@@ -167,7 +133,6 @@
         .custom-tooltip {
             position: absolute;
             bottom: 125%;
-            /* Posisikan di atas indikator */
             left: 50%;
             transform: translateX(-50%);
             background-color: #333;
@@ -187,10 +152,6 @@
             opacity: 1;
         }
 
-        /* --- Akhir Style Tooltip --- */
-
-
-        /* Hide Frappe Gantt's default labels and placeholder bars */
         .gantt .bar-label {
             display: none;
         }
@@ -206,14 +167,52 @@
             position: relative;
         }
 
-        /* NEW: Weekend Highlighting */
-        .gantt .grid-header .weekend,
+        .gantt .grid-header .weekend {
+            fill: #f5f5f5;
+        }
+
         .gantt .grid-row .weekend {
-            fill: #f7f7f7;
+            fill: url(#pattern-stripes);
         }
 
         .gantt .today-highlight {
             fill: #fef3c7;
+        }
+
+        .target-line-container {
+            position: absolute;
+            height: 100%;
+            top: 0;
+            z-index: 3;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .target-line {
+            width: 2px;
+            background-color: #ef4444;
+            flex-grow: 1;
+        }
+
+        .target-line-label {
+            background-color: #ef4444;
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 2px 5px;
+            border-radius: 4px;
+            white-space: nowrap;
+            position: absolute;
+            top: 25px;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: all;
+        }
+
+        .gantt .bar-wrapper[data-id="project_deadline"] {
+            display: none;
         }
 
         .gantt .bar-wrapper.read-only .bar,
@@ -222,245 +221,139 @@
             opacity: 0.7;
         }
 
-        /* --- [MODIFIKASI] Warna bar progress menjadi default --- */
         .gantt .bar-progress {
             fill: #3b82f6;
-            /* blue-500 */
         }
 
         .gantt .bar-wrapper.read-only .bar-progress {
             fill: #a0aec0;
         }
 
-        .dropdown {
-            position: relative;
-            display: inline-block;
-        }
-
-        .dropdown-toggle {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .dropdown-toggle .icon {
-            width: 16px;
-            height: 16px;
-            stroke-width: 2;
-        }
-
-        .dropdown-toggle .arrow {
-            width: 12px;
-            height: 12px;
-        }
-
-        .dropdown-menu {
-            display: none;
-            position: absolute;
-            background-color: #ffffff;
-            min-width: 160px;
-            box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.1);
-            z-index: 10;
+        .custom-notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #333;
+            color: white;
+            padding: 10px 20px;
             border-radius: 6px;
-            padding: 4px 0;
-            right: 0;
-            border: 1px solid var(--border-color);
-        }
-
-        .dropdown-menu a {
-            color: var(--text-dark);
-            padding: 8px 12px;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 8px;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s, top 0.3s;
             font-size: 14px;
         }
 
-        .dropdown-menu a:hover {
-            background-color: #f1f1f1;
+        .custom-notification.show {
+            top: 60px;
+            opacity: 1;
+            visibility: visible;
         }
-
-        .dropdown-menu a .icon {
-            width: 16px;
-            height: 16px;
-            stroke-width: 2;
-        }
-
-        .dropdown.show .dropdown-menu {
-            display: block;
-        }
-
-        /* --- [BARU] Style untuk Sidebar Collapsible --- */
-        .sidebar-toggle-btn {
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            color: var(--text-dark, #172b4d);
-            margin-right: 10px;
-            padding: 5px;
-            border-radius: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .sidebar-toggle-btn:hover {
-            background-color: rgba(9, 30, 66, 0.04);
-        }
-
-        .top-navbar {
-            display: flex;
-            /* Memastikan tombol dan judul sejajar */
-            align-items: center;
-        }
-
-        .sidebar {
-            transition: width 0.25s ease-in-out, padding 0.25s ease-in-out;
-        }
-
-        .app-container.sidebar-collapsed .sidebar {
-            width: 0;
-            padding-left: 0;
-            padding-right: 0;
-            overflow: hidden;
-        }
-
-        /* --- Akhir Style Baru --- */
     </style>
-</head>
+@endpush
 
-<body>
-    <div class="top-navbar">
-        <button id="sidebar-toggle" class="sidebar-toggle-btn">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                class="feather feather-menu">
-                <line x1="3" y1="12" x2="21" y2="12"></line>
-                <line x1="3" y1="6" x2="21" y2="6"></line>
-                <line x1="3" y1="18" x2="21" y2="18"></line>
-            </svg>
-        </button>
-        <h1 class="navbar-title">Timeline</h1>
+@section('content')
+    <svg style="width:0;height:0;position:absolute;">
+        <defs>
+            <pattern id="pattern-stripes" width="8" height="8" patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)">
+                <rect width="4" height="8" fill="#000000" fill-opacity="0.07"></rect>
+            </pattern>
+        </defs>
+    </svg>
+    <div id="custom-notification" class="custom-notification"></div>
+    <div class="content-header">
+        <h2 class="board-title" id="board-title">Loading...</h2>
     </div>
-    <div class="app-container">
-        {{-- Sidebar dari Kanban --}}
-        <div class="sidebar">
-            <h2 class="sidebar-header">Boards</h2>
-            <nav class="sidebar-nav" id="sidebar-nav">
-                <a href="#" class="sidebar-nav-item create-board">+ Create Board</a>
-            </nav>
+    <div class="header-actions">
+        <div class="dropdown" id="view-switcher-dropdown">
+            <button class="btn btn-primary dropdown-toggle">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>Timeline</span>
+                <svg class="arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </button>
+            <div class="dropdown-menu">
+                <a id="kanban-view-link" href="{{ route('kanban.view', ['board_id' => $board_id]) }}">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                    Board
+                </a>
+                <a id="timeline-view-link" href="{{ route('timeline.view', ['board_id' => $board_id]) }}">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    Timeline
+                </a>
+            </div>
         </div>
-
-        <div class="content-wrapper">
-            <div class="content-header">
-                <h2 class="board-title" id="board-title">Loading...</h2>
-
+        <div class="dropdown" id="view-mode-dropdown">
+            <button class="btn btn-secondary dropdown-toggle">
+                <span>Week</span>
+                <svg class="arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </button>
+            <div class="dropdown-menu">
+                <a href="#" data-view-mode="Day">Day</a>
+                <a href="#" data-view-mode="Week">Week</a>
+                <a href="#" data-view-mode="Month">Month</a>
             </div>
-            <div class="header-actions">
-                {{-- Dropdown Pindah View --}}
-                <div class="dropdown" id="view-switcher-dropdown">
-                    <button class="btn btn-primary dropdown-toggle">
-                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                        <span>Timeline</span>
-                        <svg class="arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                    </button>
-                    <div class="dropdown-menu">
-                        {{-- UPDATED: Menggunakan board_id saat render awal --}}
-                        <a id="kanban-view-link" href="{{ route('kanban.view', ['board_id' => $board_id]) }}">
-                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3" y="3" width="7" height="7"></rect>
-                                <rect x="14" y="3" width="7" height="7"></rect>
-                                <rect x="14" y="14" width="7" height="7"></rect>
-                                <rect x="3" y="14" width="7" height="7"></rect>
-                            </svg>
-                            Board
-                        </a>
-                        <a id="timeline-view-link" href="{{ route('timeline.view', ['board_id' => $board_id]) }}">
-                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2">
-                                </rect>
-                                <line x1="16" y1="2" x2="16" y2="6"></line>
-                                <line x1="8" y1="2" x2="8" y2="6"></line>
-                                <line x1="3" y1="10" x2="21" y2="10"></line>
-                            </svg>
-                            Timeline
-                        </a>
-                    </div>
-                </div>
-
-                {{-- Dropdown Skala Waktu --}}
-                <div class="dropdown" id="view-mode-dropdown">
-                    <button class="btn btn-secondary dropdown-toggle">
-                        <span>Week</span>
-                        <svg class="arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                    </button>
-                    <div class="dropdown-menu">
-                        <a href="#" data-view-mode="Day">Day</a>
-                        <a href="#" data-view-mode="Week">Week</a>
-                        <a href="#" data-view-mode="Month">Month</a>
-                    </div>
-                </div>
-
-                <button id="jump-today" class="btn btn-secondary">Today</button>
-            </div>
-            <div class="main-content">
-                <div class="timeline-grid-container" id="timeline-grid-container">
-                    <div class="task-table-container" id="task-table-container">
-                        <!-- Tabel kustom akan dibuat di sini oleh JavaScript -->
-                    </div>
-                    <div class="gantt-container-wrapper" id="gantt-container-wrapper">
-                        <div class="gantt-container" id="gantt-container">
-                            <svg id="gantt-chart"></svg>
-                        </div>
-                    </div>
+        </div>
+        <button id="jump-today" class="btn btn-secondary">Today</button>
+    </div>
+    <div class="main-content">
+        <div class="timeline-grid-container" id="timeline-grid-container">
+            <div class="task-table-container" id="task-table-container"></div>
+            <div class="gantt-container-wrapper" id="gantt-container-wrapper">
+                <div class="gantt-container" id="gantt-container">
+                    <svg id="gantt-chart"></svg>
                 </div>
             </div>
         </div>
     </div>
+@endsection
 
+@push('scripts')
     <script>
-        // --- [PERBAIKAN] Mendefinisikan route URL di satu tempat ---
         const ROUTES = {
             boards_index: '{{ route('api.boards.index') }}',
             board_show_full: '{{ route('api.boards.show.full', ['id' => ':id']) }}',
             card_update: '{{ route('api.boards.cards.update', ['board' => ':board', 'cardId' => ':cardId']) }}',
-            // UPDATED: Menambahkan template route untuk navigasi dinamis
             kanban_view: '{{ route('kanban.view', ['board_id' => ':id']) }}',
             timeline_view: '{{ route('timeline.view', ['board_id' => ':id']) }}',
         };
-
-        // --- GLOBAL STATE & CONFIG ---
         const USER = {
             role: '{{ Auth::user()->role }}',
             division: '{{ Auth::user()->division }}',
             name: '{{ Auth::user()->name }}'
         };
-
-        // NEW: Get initial board ID from the URL
         const initialBoardId = '{{ $board_id ?? null }}';
-
         let gantt;
         let appState = {
             boards: [],
-            activeBoardId: null
+            activeBoardId: null,
+            activeBoardData: null
         };
-
-        // --- API HELPER ---
         const api = {
             async request(method, url, data = null) {
                 const options = {
@@ -490,16 +383,11 @@
                 return this.request('PUT', url, data);
             }
         };
-
-        // --- INITIALIZATION ---
         document.addEventListener('DOMContentLoaded', initializeApp);
-
         async function initializeApp() {
-            // [MODIFIKASI] Cek state sidebar saat aplikasi dimuat
             if (localStorage.getItem('sidebarState') === 'collapsed') {
                 document.querySelector('.app-container').classList.add('sidebar-collapsed');
             }
-
             setupEventListeners();
             if (USER.role !== 'Manajer') {
                 document.querySelector('.create-board').style.display = 'none';
@@ -507,10 +395,8 @@
             try {
                 appState.boards = await api.get(ROUTES.boards_index);
                 renderSidebar();
-
-                // MODIFIED: Prioritize board ID from URL, then local storage, then first board
-                const boardToLoad = initialBoardId || localStorage.getItem('lastActiveBoardId') || (appState
-                    .boards[0]?.id);
+                const boardToLoad = initialBoardId || localStorage.getItem('lastActiveBoardId') || (appState.boards[0]
+                    ?.id);
                 if (boardToLoad) {
                     await switchBoard(boardToLoad);
                 } else {
@@ -524,13 +410,10 @@
             }
         }
 
-        // --- NEW: Function to update view switcher links ---
         function updateViewSwitcherLinks() {
             if (appState.activeBoardId) {
                 const kanbanLink = document.getElementById('kanban-view-link');
                 const timelineLink = document.getElementById('timeline-view-link');
-
-                // UPDATED: Menggunakan template dari object ROUTES
                 if (kanbanLink) {
                     kanbanLink.href = ROUTES.kanban_view.replace(':id', appState.activeBoardId);
                 }
@@ -539,39 +422,31 @@
                 }
             }
         }
-
-        // MODIFIED: switchBoard to update URL
         async function switchBoard(boardId) {
             if (!boardId) return;
             appState.activeBoardId = boardId;
             localStorage.setItem('lastActiveBoardId', boardId);
-
-            // UPDATED: Menggunakan URL relatif untuk pushState untuk menghindari error security
             const fullUrl = ROUTES.timeline_view.replace(':id', boardId);
             const relativeUrl = new URL(fullUrl, window.location.origin).pathname;
-
             if (window.location.pathname !== relativeUrl) {
                 window.history.pushState({
                     path: relativeUrl
                 }, '', relativeUrl);
             }
-
-
             document.querySelectorAll('#sidebar-nav .sidebar-nav-item').forEach(link => {
                 link.classList.remove('active');
             });
-
             const activeLink = document.querySelector(`#sidebar-nav a[data-board-id="${boardId}"]`);
             if (activeLink) {
                 activeLink.classList.add('active');
             }
-
             try {
                 const url = ROUTES.board_show_full.replace(':id', boardId);
                 const boardData = await api.get(url);
+                appState.activeBoardData = boardData;
                 document.getElementById('board-title').textContent = boardData.name;
                 renderGanttChart(boardData.data);
-                updateViewSwitcherLinks(); // Call the new function
+                updateViewSwitcherLinks();
             } catch (error) {
                 console.error(`Failed to load board ${boardId}:`, error);
                 document.getElementById('board-title').textContent = "Error memuat board.";
@@ -592,20 +467,16 @@
             });
         }
 
-        // --- [MODIFIKASI] DATA TRANSFORMATION FOR GANTT (FLAT STRUCTURE) ---
         function prepareGanttTasks(boardData) {
             const tasks = [];
-
             (boardData.divisions || []).forEach(division => {
                 division.lists.forEach(list => {
                     list.cards.forEach(card => {
                         if (card.start_date) {
                             let custom_classes = [];
-                            // [PERUBAHAN] Aturan read-only sekarang berlaku untuk semua peran, termasuk manajer
                             if (division.division !== USER.division) {
                                 custom_classes.push('read-only');
                             }
-
                             tasks.push({
                                 id: card.id,
                                 name: card.title,
@@ -613,8 +484,7 @@
                                 end: card.due_date || card.start_date,
                                 progress: card.progress || 0,
                                 dependencies: '',
-                                custom_class: custom_classes.join(
-                                    ' '),
+                                custom_class: custom_classes.join(' '),
                                 division: division.division,
                                 members: card.members || [],
                                 labels: card.labels || []
@@ -626,27 +496,10 @@
             return tasks;
         }
 
-        // --- [MODIFIKASI] RENDER CUSTOM TASK TABLE (DENGAN INDIKATOR STATUS & TOOLTIP) ---
         function renderTaskTable(divisions) {
             const container = document.getElementById('task-table-container');
-            let tableHtml = `
-                <table class="task-table">
-                    <thead>
-                        <tr>
-                            <th style="width:15%;">Divisi</th>
-                            <th style="width:5%;">No</th>
-                            <th>Activity</th>
-                            <th style="width:7%;">Qty</th>
-                            <th style="width:7%;">Unit</th>
-                            <th style="width:7%;">Day</th>
-                            <th style="width:10%;">PIC</th>
-                            <th style="width:8%;">Percent Complete</th>
-                            <th style="width: 250px;">Deskripsi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-            `;
-
+            let tableHtml =
+                `<table class="task-table"><thead><tr><th style="width:15%;">Divisi</th><th style="width:5%;">No</th><th>Activity</th><th style="width:7%;">Qty</th><th style="width:7%;">Unit</th><th style="width:7%;">Day</th><th style="width:10%;">PIC</th><th style="width:8%;">Percent Complete</th><th style="width: 250px;">Deskripsi</th></tr></thead><tbody>`;
             if (!divisions || divisions.length === 0) {
                 tableHtml += `<tr><td colspan="9" style="text-align:center;">Tidak ada data.</td></tr>`;
             } else {
@@ -655,7 +508,6 @@
                     division.lists.forEach(list => {
                         list.cards.forEach(card => {
                             if (card.start_date) {
-                                // Simpan objek dengan card dan judul listnya
                                 allVisibleCards.push({
                                     card: card,
                                     listTitle: list.title
@@ -663,16 +515,11 @@
                             }
                         });
                     });
-
                     if (allVisibleCards.length === 0) return;
-
                     let isFirstRowOfDivision = true;
-
                     allVisibleCards.forEach((item, cardIndex) => {
                         const card = item.card;
                         const listTitle = item.listTitle;
-
-                        // Tentukan kelas indikator status dan teks tooltip berdasarkan judul list
                         const listTitleLower = listTitle.toLowerCase();
                         let statusIndicatorClass = 'status-todo';
                         let statusText = 'To Do';
@@ -683,82 +530,113 @@
                             statusIndicatorClass = 'status-done';
                             statusText = 'Done';
                         }
-
-                        // [MODIFIKASI] Ganti 'title' attribute dengan struktur tooltip kustom
-                        const statusIndicatorHtml = `
-                            <div class="status-indicator-wrapper">
-                                <span class="status-indicator ${statusIndicatorClass}"></span>
-                                <span class="custom-tooltip">${statusText}</span>
-                            </div>`;
-
-
+                        const statusIndicatorHtml =
+                            `<div class="status-indicator-wrapper"><span class="status-indicator ${statusIndicatorClass}"></span><span class="custom-tooltip">${statusText}</span></div>`;
                         const members = (card.members || []).map(m => m.name).join(', ') || '';
                         const startDate = new Date(card.start_date);
                         const endDate = new Date(card.due_date || card.start_date);
-                        const diffTime = Math.abs(endDate - startDate);
-                        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-
+                        const diffDays = Math.ceil(Math.abs(endDate - startDate) / (1000 * 60 * 60 * 24)) +
+                            1;
                         tableHtml += `<tr class="task-row" data-card-id="${card.id}">`;
-
                         if (isFirstRowOfDivision) {
                             tableHtml +=
                                 `<td class="division-cell" rowspan="${allVisibleCards.length}">${division.division}</td>`;
                             isFirstRowOfDivision = false;
                         }
-
                         tableHtml += `<td style="text-align:center;">${cardIndex + 1}</td>`;
-                        // Tambahkan indikator status ke sel Activity
                         tableHtml += `<td class="activity-cell">${statusIndicatorHtml}${card.title}</td>`;
-                        tableHtml += `<td></td>`; // Qty
-                        tableHtml += `<td></td>`; // Unit
-                        tableHtml += `<td>${diffDays}</td>`;
-                        tableHtml += `<td>${members}</td>`;
+                        tableHtml +=
+                            `<td>${card.qty || ''}</td><td>${card.unit || ''}</td><td>${diffDays}</td><td>${members}</td>`;
                         tableHtml += `<td style="text-align:center;">${card.progress || 0}%</td>`;
                         tableHtml +=
-                            `<td class="task-description-cell" title="${card.description || ''}">${card.description || ''}</td>`;
-                        tableHtml += `</tr>`;
+                            `<td class="task-description-cell" title="${card.description || ''}">${card.description || ''}</td></tr>`;
                     });
                 });
             }
-
             tableHtml += `</tbody></table>`;
             container.innerHTML = tableHtml;
         }
 
+        function drawTargetLine(targetDateString) {
+            const existingContainer = document.querySelector('.target-line-container');
+            if (existingContainer) {
+                existingContainer.remove();
+            }
+            if (!gantt || !targetDateString) return;
+            const targetDate = new Date(targetDateString.split(' ')[0]);
+            targetDate.setHours(0, 0, 0, 0);
+            const gantt_start_date = new Date(gantt.gantt_start);
+            gantt_start_date.setHours(0, 0, 0, 0);
+            const gantt_end_date = new Date(gantt.gantt_end);
+            gantt_end_date.setHours(0, 0, 0, 0);
+            if (targetDate < gantt_start_date || targetDate > gantt_end_date) {
+                console.warn('Target live date is outside the current view range.');
+                return;
+            }
+            const diff_in_days = (targetDate.getTime() - gantt_start_date.getTime()) / (1000 * 3600 * 24);
+            let x_pos = 0;
+            if (gantt.view_is('Day')) {
+                x_pos = (diff_in_days * gantt.options.column_width);
+            } else if (gantt.view_is('Week')) {
+                x_pos = (diff_in_days / 7) * gantt.options.column_width;
+            } else if (gantt.view_is('Month')) {
+                x_pos = (diff_in_days / 30.44) * gantt.options.column_width;
+            } else {
+                return;
+            }
+            const ganttContainer = document.getElementById('gantt-container');
+            const svgElement = document.getElementById('gantt-chart');
+            if (ganttContainer && svgElement) {
+                const lineContainer = document.createElement('div');
+                lineContainer.classList.add('target-line-container');
+                const label = document.createElement('div');
+                label.classList.add('target-line-label');
+                label.textContent = 'LIVE PROJECT';
+                label.title = `Target Live Project: ${targetDateString.split(' ')[0]}`;
+                const line = document.createElement('div');
+                line.classList.add('target-line');
+                lineContainer.appendChild(label);
+                lineContainer.appendChild(line);
+                lineContainer.style.left = `${x_pos}px`;
+                lineContainer.style.height = `${svgElement.getBoundingClientRect().height + gantt.options.header_height}px`;
+                ganttContainer.appendChild(lineContainer);
+            }
+        }
 
-        // --- GANTT CHART RENDERING & LOGIC ---
         function renderGanttChart(boardData) {
             const ganttContainer = document.getElementById('gantt-container');
             const tableContainer = document.getElementById('task-table-container');
-
             ganttContainer.innerHTML = '<svg id="gantt-chart"></svg>';
             tableContainer.innerHTML = '';
-
-            // Menggunakan data yang sudah diflatten
-            const allTasksWithDates = [];
-            (boardData.divisions || []).forEach(division => {
-                division.lists.forEach(list => {
-                    list.cards.forEach(card => {
-                        if (card.start_date) {
-                            allTasksWithDates.push(card);
-                        }
-                    });
-                });
-            });
-
-            // Hanya render tabel jika ada data
-            if (allTasksWithDates.length > 0) {
-                renderTaskTable(boardData.divisions);
-            }
-
             const tasksForGantt = prepareGanttTasks(boardData);
-
-            if (!tasksForGantt.length) {
+            if (boardData.target_live_project) {
+                const targetDate = new Date(boardData.target_live_project.split(' ')[0]);
+                let max_task_date = new Date(0);
+                tasksForGantt.forEach(t => {
+                    const endDate = new Date(t.end);
+                    if (endDate > max_task_date) {
+                        max_task_date = endDate;
+                    }
+                });
+                if (targetDate > max_task_date) {
+                    tasksForGantt.push({
+                        id: 'project_deadline',
+                        name: '',
+                        start: boardData.target_live_project.split(' ')[0],
+                        end: boardData.target_live_project.split(' ')[0],
+                        progress: 0,
+                        dependencies: '',
+                    });
+                }
+            }
+            const displayableTasks = tasksForGantt.filter(t => t.id !== 'project_deadline');
+            if (displayableTasks.length === 0) {
                 ganttContainer.innerHTML =
                     '<p style="text-align:center; padding: 20px;">Tidak ada task dengan tanggal untuk ditampilkan di timeline.</p>';
+                renderTaskTable([]);
                 return;
             }
-
+            renderTaskTable(boardData.divisions);
             gantt = new Gantt("#gantt-chart", tasksForGantt, {
                 header_height: 50,
                 column_width: 30,
@@ -767,16 +645,16 @@
                 bar_height: 25,
                 bar_corner_radius: 5,
                 arrow_curve: 5,
-                padding: 18, // This + bar_height must match table row height
+                padding: 18,
                 view_mode: 'Week',
                 date_format: 'YYYY-MM-DD',
                 custom_popup_html: function(task) {
+                    if (task.id === 'project_deadline') return null;
                     const members = (task.members || []).map(m => m.name).join(', ') || 'N/A';
                     return `<div class="gantt-popup"><h4>${task.name}</h4><p><strong>Division:</strong> ${task.division}</p><p><strong>PIC:</strong> ${members}</p><p><strong>Progress:</strong> ${task.progress}%</p></div>`;
                 },
                 on_date_change: function(task, start, end) {
                     if (task.custom_class.includes('read-only')) {
-                        // [PERBAIKAN] Menggunakan refresh agar lebih efisien daripada memuat ulang seluruh board
                         gantt.refresh(tasksForGantt);
                         return;
                     }
@@ -789,7 +667,6 @@
                 },
                 on_progress_change: function(task, progress) {
                     if (task.custom_class.includes('read-only')) {
-                        // [PERBAIKAN] Menggunakan refresh agar lebih efisien daripada memuat ulang seluruh board
                         gantt.refresh(tasksForGantt);
                         return;
                     }
@@ -798,28 +675,24 @@
                     });
                 },
             });
+            if (boardData.target_live_project) {
+                setTimeout(() => drawTargetLine(boardData.target_live_project), 100);
+            }
             document.querySelector('#view-mode-dropdown .dropdown-toggle span').textContent = 'Week';
-
-            // --- SCROLL SYNCHRONIZATION ---
             const ganttWrapper = document.getElementById('gantt-container-wrapper');
-
             if (tableContainer && ganttWrapper) {
                 let disableTableScrollListener = false;
                 let disableGanttScrollListener = false;
-
                 ganttWrapper.addEventListener('scroll', () => {
                     if (disableGanttScrollListener) return;
                     disableTableScrollListener = true;
                     tableContainer.scrollTop = ganttWrapper.scrollTop;
                 });
-
                 tableContainer.addEventListener('scroll', () => {
                     if (disableTableScrollListener) return;
                     disableGanttScrollListener = true;
                     ganttWrapper.scrollTop = tableContainer.scrollTop;
                 });
-
-                // Reset flag setelah delay singkat untuk mengizinkan scroll kembali
                 let scrollTimeout;
                 const onScrollEnd = () => {
                     clearTimeout(scrollTimeout);
@@ -828,22 +701,28 @@
                         disableTableScrollListener = false;
                     }, 150);
                 };
-
                 ganttWrapper.addEventListener('scroll', onScrollEnd);
                 tableContainer.addEventListener('scroll', onScrollEnd);
             }
         }
 
-        // --- EVENT LISTENERS FOR CONTROLS ---
+        function showNotification(message, duration = 4000) {
+            const notification = document.getElementById('custom-notification');
+            if (!notification) return;
+            notification.textContent = message;
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, duration);
+        }
+
         function setupEventListeners() {
-            // [MODIFIKASI] Listener untuk tombol toggle sidebar
             document.getElementById('sidebar-toggle').addEventListener('click', () => {
                 const container = document.querySelector('.app-container');
                 container.classList.toggle('sidebar-collapsed');
                 localStorage.setItem('sidebarState', container.classList.contains('sidebar-collapsed') ?
                     'collapsed' : 'expanded');
             });
-
             window.addEventListener('click', function(e) {
                 document.querySelectorAll('.dropdown').forEach(dropdown => {
                     if (!dropdown.contains(e.target)) {
@@ -851,7 +730,6 @@
                     }
                 });
             });
-
             document.querySelectorAll('.dropdown-toggle').forEach(toggle => {
                 toggle.addEventListener('click', function(e) {
                     e.stopPropagation();
@@ -863,65 +741,64 @@
                     }
                 });
             });
-
             document.querySelectorAll('#view-mode-dropdown .dropdown-menu a').forEach(link => {
                 link.addEventListener('click', function(e) {
                     e.preventDefault();
                     const mode = this.dataset.viewMode;
-                    if (gantt) gantt.change_view_mode(mode);
-                    document.querySelector('#view-mode-dropdown .dropdown-toggle span').textContent =
-                        mode;
+                    if (gantt) {
+                        gantt.change_view_mode(mode);
+                        setTimeout(() => {
+                            if (appState.activeBoardData?.data.target_live_project) {
+                                drawTargetLine(appState.activeBoardData.data.target_live_project);
+                            }
+                        }, 100);
+                    }
+                    document.querySelector('#view-mode-dropdown .dropdown-toggle span').textContent = mode;
                     this.closest('.dropdown').classList.remove('show');
                 });
             });
-
             document.getElementById('jump-today').addEventListener('click', () => {
                 if (!gantt) return;
-
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-
-                const ganttStartDate = new Date(gantt.gantt_start);
-                const timeDiff = today.getTime() - ganttStartDate.getTime();
-                const daysDiff = timeDiff / (1000 * 3600 * 24);
-
-                let scroll_pos = 0;
-
-                if (gantt.view_is('Day')) {
-                    scroll_pos = (daysDiff * gantt.options.column_width) - (gantt.options.column_width *
-                        5);
-                } else if (gantt.view_is('Week')) {
-                    scroll_pos = (daysDiff / 7 * gantt.options.column_width) - (gantt.options
-                        .column_width *
-                        2);
-                } else if (gantt.view_is('Month')) {
-                    scroll_pos = (daysDiff / 30 * gantt.options.column_width) - (gantt.options
-                        .column_width);
+                const findAndScrollToToday = () => {
+                    const todayHighlight = document.querySelector('#gantt-chart .today-highlight');
+                    if (todayHighlight) {
+                        todayHighlight.scrollIntoView({
+                            behavior: 'smooth',
+                            inline: 'center',
+                            block: 'nearest'
+                        });
+                        return true;
+                    }
+                    return false;
+                };
+                if (findAndScrollToToday()) {
+                    return;
                 }
-
-                // FIX: Scroll the correct container
-                const gridContainer = document.getElementById('timeline-grid-container');
-                gridContainer.scrollTo({
-                    left: scroll_pos < 0 ? 0 : scroll_pos,
-                    behavior: 'smooth'
-                });
+                if (!gantt.view_is('Day')) {
+                    gantt.change_view_mode('Day');
+                    document.querySelector('#view-mode-dropdown .dropdown-toggle span').textContent = 'Day';
+                    setTimeout(() => {
+                        if (appState.activeBoardData?.data.target_live_project) {
+                            drawTargetLine(appState.activeBoardData.data.target_live_project);
+                        }
+                        if (!findAndScrollToToday()) {
+                            showNotification("Tanggal hari ini berada di luar rentang proyek.", 4000);
+                        }
+                    }, 200);
+                } else {
+                    showNotification("Tanggal hari ini berada di luar rentang proyek.", 4000);
+                }
             });
         }
-
-        // --- API CALL FOR UPDATES ---
         async function updateTask(cardId, data) {
             try {
-                const url = ROUTES.card_update
-                    .replace(':board', appState.activeBoardId)
-                    .replace(':cardId', cardId);
+                const url = ROUTES.card_update.replace(':board', appState.activeBoardId).replace(':cardId', cardId);
                 await api.put(url, data);
                 console.log(`Task ${cardId} updated successfully.`);
             } catch (error) {
-                alert('Gagal menyimpan perubahan. Memuat ulang data...');
-                switchBoard(appState.activeBoardId);
+                showNotification('Gagal menyimpan perubahan. Memuat ulang data...');
+                setTimeout(() => switchBoard(appState.activeBoardId), 1500);
             }
         }
     </script>
-</body>
-
-</html>
+@endpush

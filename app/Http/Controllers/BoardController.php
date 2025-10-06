@@ -56,10 +56,14 @@ class BoardController extends Controller
             ['id' => 'label-' . Str::uuid(), 'name' => 'Feature', 'color' => '#10b981']
         ];
 
+        // [BARU] Menambahkan daftar unit default saat board dibuat
+        $defaultUnits = ['pcs', 'time', 'set', 'meter', 'unit', 'titik', 'pkg'];
+
         $boardData = [
             'divisions' => [],
             'timeline' => [],
-            'labels' => $defaultLabels
+            'labels' => $defaultLabels,
+            'units' => $defaultUnits // Menyimpan daftar unit
         ];
 
 
@@ -106,6 +110,7 @@ class BoardController extends Controller
             'data' => [
                 'divisions' => array_values($filteredDivisions),
                 'labels' => $boardData['labels'] ?? [],
+                'units' => $boardData['units'] ?? [], // [BARU] Kirim data unit ke frontend
             ],
             'created_at' => $board->created_at,
             'updated_at' => $board->updated_at,
@@ -159,6 +164,11 @@ class BoardController extends Controller
             $serverData['labels'] = $clientData['labels'];
         }
 
+        // [BARU] Update data unit jika ada perubahan
+        if (isset($clientData['units'])) {
+            $serverData['units'] = $clientData['units'];
+        }
+
         $board->data = $serverData;
         $board->save();
 
@@ -170,6 +180,7 @@ class BoardController extends Controller
         });
 
         $responseData['data']['divisions'] = array_values($filteredDivisions);
+        $responseData['data']['units'] = $serverData['units'] ?? []; // [BARU] Pastikan unit terkirim kembali
 
         return response()->json($responseData);
     }
@@ -182,7 +193,9 @@ class BoardController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'division_id' => 'required|integer'
+            'division_id' => 'required|integer',
+            'qty' => 'nullable|numeric',      // [BARU] Validasi untuk qty
+            'unit' => 'nullable|string|max:50' // [BARU] Validasi untuk unit
         ]);
 
         $data = $board->data;
@@ -193,6 +206,8 @@ class BoardController extends Controller
             'id' => (string) Str::uuid(),
             'title' => $validated['title'],
             'description' => '',
+            'qty' => $validated['qty'] ?? null,   // [BARU] Simpan qty
+            'unit' => $validated['unit'] ?? null, // [BARU] Simpan unit
             'members' => [],
             'labels' => [],
             'start_date' => null,
@@ -261,9 +276,9 @@ class BoardController extends Controller
 
                         // Update semua field yang ada di request
                         foreach ($request->all() as $key => $value) {
-                            // Validasi khusus untuk progress
-                            if ($key === 'progress') {
-                                $card[$key] = (int)$value;
+                            // Validasi khusus untuk progress dan qty
+                            if ($key === 'progress' || $key === 'qty') {
+                                $card[$key] = is_numeric($value) ? $value : null;
                             } else {
                                 $card[$key] = $value;
                             }
