@@ -349,6 +349,7 @@
         };
         const initialBoardId = '{{ $board_id ?? null }}';
         let gantt;
+        let pollingInterval = null; // [BARU] Untuk menyimpan interval polling
         let appState = {
             boards: [],
             activeBoardId: null,
@@ -410,6 +411,40 @@
             }
         }
 
+        // [BARU] Fungsi untuk menghentikan polling data
+        function stopPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+        }
+
+        // [BARU] Fungsi untuk memulai polling data (memeriksa pembaruan)
+        function startPolling() {
+            stopPolling();
+            pollingInterval = setInterval(async () => {
+                if (!appState.activeBoardId) return;
+
+                // Pada timeline, kita bisa langsung update tanpa banyak cek, 
+                // karena interaksinya tidak sekompleks Kanban drag-and-drop.
+                try {
+                    const url = ROUTES.board_show_full.replace(':id', appState.activeBoardId);
+                    const latestBoardData = await api.get(url);
+
+                    if (JSON.stringify(appState.activeBoardData.data) !== JSON.stringify(latestBoardData
+                        .data)) {
+                        console.log('Timeline data has changed, re-rendering.');
+                        appState.activeBoardData = latestBoardData;
+                        renderGanttChart(appState.activeBoardData.data);
+                    }
+                } catch (error) {
+                    console.error('Error polling for timeline updates:', error);
+                    stopPolling(); // Hentikan jika ada error
+                }
+            }, 10000); // Periksa pembaruan setiap 10 detik
+        }
+
+
         function updateViewSwitcherLinks() {
             if (appState.activeBoardId) {
                 const kanbanLink = document.getElementById('kanban-view-link');
@@ -423,6 +458,7 @@
             }
         }
         async function switchBoard(boardId) {
+            stopPolling(); // [DIUBAH] Hentikan polling saat berpindah board
             if (!boardId) return;
             appState.activeBoardId = boardId;
             localStorage.setItem('lastActiveBoardId', boardId);
@@ -447,6 +483,7 @@
                 document.getElementById('board-title').textContent = boardData.name;
                 renderGanttChart(boardData.data);
                 updateViewSwitcherLinks();
+                startPolling(); // [DIUBAH] Mulai polling untuk board yang baru
             } catch (error) {
                 console.error(`Failed to load board ${boardId}:`, error);
                 document.getElementById('board-title').textContent = "Error memuat board.";

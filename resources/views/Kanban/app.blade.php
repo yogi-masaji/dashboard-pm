@@ -108,6 +108,10 @@
             padding-right: 0;
             overflow: hidden;
         }
+
+        .navbar-title {
+            margin-right: 10px;
+        }
     </style>
 </head>
 
@@ -123,6 +127,49 @@
             </svg>
         </button>
         <h1 class="navbar-title">@yield('navbar-title')</h1>
+
+        {{-- Dropdown Menu --}}
+        <div class="dropdown" id="view-switcher-dropdown">
+            <button class="btn btn-secondary dropdown-toggle">
+                <span>Menu</span>
+                <svg class="arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </button>
+
+            <div class="dropdown-menu">
+                <a href="{{ route('home') }}">
+                    Dashboard
+                </a>
+
+                @if (in_array(auth()->user()->role, ['Admin', 'Manajer']))
+                    <a href="{{ route('addproject') }}">
+                        Add New Project
+                    </a>
+                @endif
+
+                <a href="{{ route('projects') }}">
+                    Projects
+                </a>
+
+                <a href="{{ route('kanban.view') }}">
+                    Board/Timeline
+                </a>
+
+                <a href="{{ route('password.change') }}">
+                    Change Password
+                </a>
+
+                @if (auth()->user()->role === 'Manajer')
+                    <a href="{{ route('register') }}">
+                        Register User
+                    </a>
+                @endif
+            </div>
+        </div>
+
+
     </div>
 
     <div class="app-container">

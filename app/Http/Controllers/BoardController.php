@@ -56,14 +56,13 @@ class BoardController extends Controller
             ['id' => 'label-' . Str::uuid(), 'name' => 'Feature', 'color' => '#10b981']
         ];
 
-        // [BARU] Menambahkan daftar unit default saat board dibuat
         $defaultUnits = ['pcs', 'time', 'set', 'meter', 'unit', 'titik', 'pkg'];
 
         $boardData = [
             'divisions' => [],
             'timeline' => [],
             'labels' => $defaultLabels,
-            'units' => $defaultUnits // Menyimpan daftar unit
+            'units' => $defaultUnits
         ];
 
 
@@ -71,7 +70,6 @@ class BoardController extends Controller
             $boardData['divisions'][] = [
                 'id_division' => $division->id_division,
                 'division' => $division->division,
-                // Create new lists with unique IDs for each division
                 'lists' => [
                     ['id' => "list-" . Str::uuid(), 'title' => 'To Do', 'cards' => []],
                     ['id' => "list-" . Str::uuid(), 'title' => 'In Progress', 'cards' => []],
@@ -98,19 +96,24 @@ class BoardController extends Controller
         $user = Auth::user();
         $boardData = $board->data;
 
-        $userDivision = $user->division;
-        $filteredDivisions = array_filter($boardData['divisions'], function ($division) use ($userDivision) {
-            return $division['division'] === $userDivision;
-        });
+        // [MODIFIKASI] Jika role adalah Manajer, tampilkan semua divisi. Jika tidak, filter berdasarkan divisi user.
+        if ($user->role === 'Manajer') {
+            $filteredDivisions = $boardData['divisions'];
+        } else {
+            $userDivision = $user->division;
+            $filteredDivisions = array_filter($boardData['divisions'], function ($division) use ($userDivision) {
+                return $division['division'] === $userDivision;
+            });
+        }
 
         $responseData = [
             'id' => $board->id,
             'name' => $board->name,
             'created_by' => $board->created_by,
             'data' => [
-                'divisions' => array_values($filteredDivisions),
+                'divisions' => array_values($filteredDivisions ?? []),
                 'labels' => $boardData['labels'] ?? [],
-                'units' => $boardData['units'] ?? [], // [BARU] Kirim data unit ke frontend
+                'units' => $boardData['units'] ?? [],
             ],
             'created_at' => $board->created_at,
             'updated_at' => $board->updated_at,
@@ -119,6 +122,7 @@ class BoardController extends Controller
         return response()->json($responseData);
     }
 
+
     /**
      * [BARU] Display the full board resource without division filtering.
      * Diperlukan untuk Gantt Chart Timeline.
@@ -126,8 +130,6 @@ class BoardController extends Controller
     public function showFull($id)
     {
         $board = Board::findOrFail($id);
-        // Cukup kembalikan data board apa adanya.
-        // Frontend akan menangani data mentah ini untuk Gantt.
         return response()->json($board);
     }
 
@@ -140,31 +142,43 @@ class BoardController extends Controller
         $board = Board::findOrFail($id);
         $user = Auth::user();
         $clientData = $request->input('data');
-
         $serverData = $board->data;
 
-        if (isset($clientData['divisions']) && count($clientData['divisions']) > 0) {
-            $clientDivisionData = $clientData['divisions'][0];
-            $userDivisionName = $clientDivisionData['division'];
+        // [MODIFIKASI] Manajer bisa update semua divisi, user biasa hanya divisi mereka
+        if ($user->role === 'Manajer') {
+            // Manajer dapat mengupdate seluruh struktur board (misal memindahkan card antar divisi)
+            if (isset($clientData['divisions'])) {
+                $serverData['divisions'] = $clientData['divisions'];
+            }
+        } else {
+            // User biasa hanya bisa mengupdate list di dalam divisinya sendiri
+            if (isset($clientData['divisions']) && count($clientData['divisions']) > 0) {
+                $clientDivisionData = $clientData['divisions'][0];
+                $userDivisionName = $clientDivisionData['division'];
 
-            $divisionIndex = -1;
-            foreach ($serverData['divisions'] as $key => $division) {
-                if ($division['division'] === $userDivisionName) {
-                    $divisionIndex = $key;
-                    break;
+                if ($user->division === $userDivisionName) {
+                    $divisionIndex = -1;
+                    foreach ($serverData['divisions'] as $key => $division) {
+                        if ($division['division'] === $userDivisionName) {
+                            $divisionIndex = $key;
+                            break;
+                        }
+                    }
+                    if ($divisionIndex !== -1) {
+                        // Ganti data divisi yang spesifik
+                        $serverData['divisions'][$divisionIndex] = $clientDivisionData;
+                    }
+                } else {
+                    return response()->json(['message' => 'Unauthorized action.'], 403);
                 }
             }
-
-            if ($divisionIndex !== -1) {
-                $serverData['divisions'][$divisionIndex]['lists'] = $clientDivisionData['lists'];
-            }
         }
+
 
         if (isset($clientData['labels'])) {
             $serverData['labels'] = $clientData['labels'];
         }
 
-        // [BARU] Update data unit jika ada perubahan
         if (isset($clientData['units'])) {
             $serverData['units'] = $clientData['units'];
         }
@@ -172,17 +186,8 @@ class BoardController extends Controller
         $board->data = $serverData;
         $board->save();
 
-        $responseData = $board->toArray();
-        $userDivision = $user->division;
-
-        $filteredDivisions = array_filter($responseData['data']['divisions'], function ($division) use ($userDivision) {
-            return $division['division'] === $userDivision;
-        });
-
-        $responseData['data']['divisions'] = array_values($filteredDivisions);
-        $responseData['data']['units'] = $serverData['units'] ?? []; // [BARU] Pastikan unit terkirim kembali
-
-        return response()->json($responseData);
+        // Kembalikan data yang sudah di-refresh dan difilter lagi sesuai role
+        return $this->show($id);
     }
 
 
@@ -194,8 +199,8 @@ class BoardController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'division_id' => 'required|integer',
-            'qty' => 'nullable|numeric',      // [BARU] Validasi untuk qty
-            'unit' => 'nullable|string|max:50' // [BARU] Validasi untuk unit
+            'qty' => 'nullable|numeric',
+            'unit' => 'nullable|string|max:50'
         ]);
 
         $data = $board->data;
@@ -206,13 +211,13 @@ class BoardController extends Controller
             'id' => (string) Str::uuid(),
             'title' => $validated['title'],
             'description' => '',
-            'qty' => $validated['qty'] ?? null,   // [BARU] Simpan qty
-            'unit' => $validated['unit'] ?? null, // [BARU] Simpan unit
+            'qty' => $validated['qty'] ?? null,
+            'unit' => $validated['unit'] ?? null,
             'members' => [],
             'labels' => [],
             'start_date' => null,
             'due_date' => null,
-            'progress' => 0, // Inisialisasi progress
+            'progress' => 0,
             'is_completed' => false,
             'comments' => [],
             'activities' => [
@@ -258,25 +263,16 @@ class BoardController extends Controller
         $cardFound = false;
 
         foreach ($data['divisions'] as &$division) {
-            if ($user->role !== 'Manajer' && $user->division !== $division['division']) {
-                // Skip divisi lain jika bukan Manajer.
-                // Pengecekan otorisasi utama ada di frontend, ini sbg pengaman.
-                // Timeline akan memvalidasi ini di client-side.
-            }
-
             foreach ($division['lists'] as &$list) {
                 foreach ($list['cards'] as &$card) {
                     if ($card['id'] == $cardId) {
                         $cardFound = true;
 
-                        // Pengecekan otorisasi yang lebih ketat
                         if ($user->role !== 'Manajer' && $user->division !== $division['division']) {
                             return response()->json(['message' => 'Unauthorized to edit this card.'], 403);
                         }
 
-                        // Update semua field yang ada di request
                         foreach ($request->all() as $key => $value) {
-                            // Validasi khusus untuk progress dan qty
                             if ($key === 'progress' || $key === 'qty') {
                                 $card[$key] = is_numeric($value) ? $value : null;
                             } else {

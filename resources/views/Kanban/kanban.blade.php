@@ -90,6 +90,10 @@
         .column {
             border-radius: 12px;
             overflow: hidden;
+            width: 280px;
+            /* [MODIFIKASI] Menetapkan lebar kolom yang konsisten */
+            flex-shrink: 0;
+            /* [MODIFIKASI] Mencegah kolom menyusut */
         }
 
         .column-title-wrapper {
@@ -124,6 +128,45 @@
 
         .column.done .column-header {
             color: #16a34a;
+        }
+
+        /* [BARU] Styles untuk Tampilan Manajer */
+        .kanban-board {
+            display: flex;
+            gap: 16px;
+            overflow-x: auto;
+            /* Memungkinkan scroll horizontal */
+            padding-bottom: 16px;
+            /* Memberi ruang untuk scrollbar */
+            align-items: flex-start;
+            /* Jaga agar bagian atas wrapper sejajar */
+        }
+
+        .division-wrapper {
+            flex-shrink: 0;
+            /* Mencegah wrapper menyusut */
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background-color: #f8fafc;
+            /* Warna latar belakang untuk membedakan */
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .division-header {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e293b;
+            padding: 4px 8px;
+            border-bottom: 2px solid #cbd5e1;
+            margin-bottom: 4px;
+        }
+
+        .division-columns {
+            display: flex;
+            gap: 16px;
         }
     </style>
 @endpush
@@ -175,16 +218,7 @@
     </div>
     <div class="main-content">
         <div class="kanban-board" id="kanban-board">
-            <div id="add-column-container">
-                <button id="add-column-btn">+ Add another list</button>
-                <div id="add-column-form">
-                    <input type="text" id="new-column-name" placeholder="Enter list title...">
-                    <div>
-                        <button class="btn btn-primary" id="add-column-submit">Add list</button>
-                        <button class="btn btn-secondary" id="add-column-cancel">✕</button>
-                    </div>
-                </div>
-            </div>
+            {{-- Konten board akan dirender oleh JavaScript --}}
         </div>
     </div>
 
@@ -323,6 +357,7 @@
             name: '{{ Auth::user()->name }}'
         };
         const initialBoardId = '{{ $board_id ?? null }}';
+        let pollingInterval = null;
         let appState = {
             boards: [],
             activeBoard: null,
@@ -384,6 +419,7 @@
                 document.querySelector('.app-container').classList.add('sidebar-collapsed');
             }
             setupEventListeners();
+            setInterval(updateTimestamps, 30000);
             if (USER.role !== 'Manajer') {
                 document.querySelector('.create-board').classList.add('disabled');
             }
@@ -440,9 +476,6 @@
             });
             document.getElementById('saveLabelBtn').addEventListener('click', saveLabelChanges);
             document.getElementById('deleteLabelBtn').addEventListener('click', deleteLabel);
-            document.getElementById('add-column-btn').addEventListener('click', showAddColumnForm);
-            document.getElementById('add-column-cancel').addEventListener('click', hideAddColumnForm);
-            document.getElementById('add-column-submit').addEventListener('click', handleAddColumn);
             const progressSlider = document.getElementById('cardProgress');
             progressSlider.addEventListener('input', () => {
                 document.getElementById('cardProgressValue').textContent = `${progressSlider.value}%`;
@@ -478,19 +511,59 @@
             });
         }
 
+        function stopPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+        }
+
+        function startPolling() {
+            stopPolling();
+            pollingInterval = setInterval(async () => {
+                if (!appState.activeBoardId) return;
+                const isModalOpen = document.getElementById('cardModal').style.display === 'flex';
+                const isDragging = document.querySelector('.sortable-ghost');
+                const isEditing = document.querySelector('.card-title-edit[style*="display: block"]') ||
+                    document.querySelector('.column-title-input[style*="display: block"]');
+                const isAddCardFormOpen = document.querySelector('.add-card-form[style*="display: block"]');
+                if (isModalOpen || isDragging || isEditing || isAddCardFormOpen) {
+                    return;
+                }
+                try {
+                    const url = ROUTES.boards_show.replace(':id', appState.activeBoardId);
+                    const latestBoardData = await api.get(url);
+                    if (JSON.stringify(appState.activeBoard.data) !== JSON.stringify(latestBoardData.data)) {
+                        appState.activeBoard = latestBoardData;
+                        const scrollPositions = {};
+                        document.querySelectorAll('.cards-container').forEach(container => {
+                            const listId = container.closest('.column')?.dataset.listId;
+                            if (listId) scrollPositions[listId] = container.scrollTop;
+                        });
+                        renderActiveBoard();
+                        document.querySelectorAll('.cards-container').forEach(container => {
+                            const listId = container.closest('.column')?.dataset.listId;
+                            if (listId && scrollPositions[listId] !== undefined) container.scrollTop =
+                                scrollPositions[listId];
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error during polling:', error);
+                    stopPolling();
+                }
+            }, 7000);
+        }
+
         function updateViewSwitcherLinks() {
             if (appState.activeBoardId) {
                 const kanbanLink = document.getElementById('kanban-view-link');
                 const timelineLink = document.getElementById('timeline-view-link');
-                if (kanbanLink) {
-                    kanbanLink.href = ROUTES.kanban_view.replace(':id', appState.activeBoardId);
-                }
-                if (timelineLink) {
-                    timelineLink.href = ROUTES.timeline_view.replace(':id', appState.activeBoardId);
-                }
+                if (kanbanLink) kanbanLink.href = ROUTES.kanban_view.replace(':id', appState.activeBoardId);
+                if (timelineLink) timelineLink.href = ROUTES.timeline_view.replace(':id', appState.activeBoardId);
             }
         }
         async function switchBoard(boardId) {
+            stopPolling();
             if (!appState.boards.find(b => b.id == boardId)) {
                 boardId = appState.boards[0]?.id;
             }
@@ -515,6 +588,7 @@
                 renderActiveBoard();
                 renderSidebar();
                 updateViewSwitcherLinks();
+                startPolling();
             } catch (error) {
                 console.error(`Failed to load board ${boardId}:`, error);
                 alert('Could not load the selected board.');
@@ -558,14 +632,59 @@
             if (!appState.activeBoard) return;
             document.getElementById('board-title').textContent = appState.activeBoard.name;
             const boardEl = document.getElementById('kanban-board');
-            boardEl.querySelectorAll('.column').forEach(col => col.remove());
-            const addColumnContainer = document.getElementById('add-column-container');
-            (appState.activeBoard.data.divisions || []).forEach(division => {
-                (division.lists || []).forEach(list => {
-                    const columnEl = createColumnElement(list, division);
-                    boardEl.insertBefore(columnEl, addColumnContainer);
+            boardEl.innerHTML = ''; // Kosongkan board sebelum render ulang
+
+            // [MODIFIKASI] Tampilan berbeda untuk Manajer dan user biasa
+            if (USER.role === 'Manajer') {
+                // Tampilan Manajer: Grup kolom berdasarkan divisi
+                (appState.activeBoard.data.divisions || []).forEach(division => {
+                    const divisionWrapper = document.createElement('div');
+                    divisionWrapper.className = 'division-wrapper';
+
+                    const divisionHeader = document.createElement('h3');
+                    divisionHeader.className = 'division-header';
+                    divisionHeader.textContent = division.division;
+                    divisionWrapper.appendChild(divisionHeader);
+
+                    const columnsContainer = document.createElement('div');
+                    columnsContainer.className = 'division-columns';
+                    columnsContainer.dataset.divisionId = division.id_division; // Penting untuk D&D
+
+                    (division.lists || []).forEach(list => {
+                        const columnEl = createColumnElement(list, division);
+                        columnsContainer.appendChild(columnEl);
+                    });
+
+                    divisionWrapper.appendChild(columnsContainer);
+                    boardEl.appendChild(divisionWrapper);
                 });
-            });
+            } else {
+                // Tampilan User Biasa: Langsung tampilkan kolom dari divisi mereka
+                const division = appState.activeBoard.data.divisions[0];
+                if (division) {
+                    (division.lists || []).forEach(list => {
+                        const columnEl = createColumnElement(list, division);
+                        boardEl.appendChild(columnEl);
+                    });
+                }
+                // Tambahkan form "Add Column" hanya untuk user biasa
+                const addColumnContainer = document.createElement('div');
+                addColumnContainer.id = 'add-column-container';
+                addColumnContainer.innerHTML = `
+                    <button id="add-column-btn">+ Add another list</button>
+                    <div id="add-column-form" style="display: none;">
+                        <input type="text" id="new-column-name" placeholder="Enter list title...">
+                        <div>
+                            <button class="btn btn-primary" id="add-column-submit">Add list</button>
+                            <button class="btn btn-secondary" id="add-column-cancel">✕</button>
+                        </div>
+                    </div>
+                `;
+                boardEl.appendChild(addColumnContainer);
+                document.getElementById('add-column-btn').addEventListener('click', showAddColumnForm);
+                document.getElementById('add-column-cancel').addEventListener('click', hideAddColumnForm);
+                document.getElementById('add-column-submit').addEventListener('click', handleAddColumn);
+            }
             initializeDragAndDrop();
         }
 
@@ -736,6 +855,7 @@
             const input = document.getElementById('new-column-name');
             const newTitle = input.value.trim();
             if (!newTitle) return;
+            // Hanya user biasa yang bisa lewat sini, jadi selalu divisi pertama
             const division = appState.activeBoard.data.divisions[0];
             if (!division) {
                 alert('No division found to add the list to.');
@@ -759,9 +879,7 @@
             const divisionId = column.dataset.divisionId;
             const division = appState.activeBoard.data.divisions.find(d => d.id_division == divisionId);
             const list = division.lists.find(l => l.id == listId);
-            if (list.title.toLowerCase() === 'in progress' || list.title.toLowerCase() === 'done') {
-                return;
-            }
+            if (list.title.toLowerCase() === 'in progress' || list.title.toLowerCase() === 'done') return;
             titleSpan.style.display = 'none';
             titleInput.style.display = 'block';
             titleInput.focus();
@@ -798,49 +916,65 @@
                     onEnd: handleCardDrop
                 });
             });
-            new Sortable(document.getElementById('kanban-board'), {
-                group: 'columns',
-                animation: 150,
-                draggable: '.column',
-                handle: '.column-header',
-                ghostClass: 'sortable-ghost',
-                onEnd: handleColumnDrop
-            });
+            // [MODIFIKASI] Inisialisasi D&D Kolom berdasarkan role
+            if (USER.role === 'Manajer') {
+                document.querySelectorAll('.division-columns').forEach(container => {
+                    new Sortable(container, {
+                        group: 'columns',
+                        animation: 150,
+                        draggable: '.column',
+                        handle: '.column-header',
+                        ghostClass: 'sortable-ghost',
+                        onEnd: handleColumnDrop
+                    });
+                });
+            } else {
+                new Sortable(document.getElementById('kanban-board'), {
+                    group: 'columns',
+                    animation: 150,
+                    draggable: '.column',
+                    handle: '.column-header',
+                    ghostClass: 'sortable-ghost',
+                    onEnd: handleColumnDrop
+                });
+            }
         }
         async function handleCardDrop(evt) {
             const cardId = evt.item.dataset.cardId;
-            const fromListId = evt.from.closest('.column').dataset.listId;
             const toListId = evt.to.closest('.column').dataset.listId;
-            const fromColumn = evt.from.closest('.column');
             const toColumn = evt.to.closest('.column');
-            const fromDivisionId = parseInt(fromColumn.dataset.divisionId);
             const toDivisionId = parseInt(toColumn.dataset.divisionId);
             const {
                 card: cardData,
-                division: sourceDivision,
-                list: fromList
+                list: fromList,
+                division: fromDivision
             } = findCardData(cardId);
-            if (USER.role !== 'Manajer' && USER.division !== sourceDivision.division) {
+
+            // Otorisasi: Hanya Manajer atau user dari divisi asal yang bisa memindahkan
+            if (USER.role !== 'Manajer' && USER.division !== fromDivision.division) {
                 alert('You can only move cards from your own division.');
                 evt.from.appendChild(evt.item);
                 return;
             }
+            // Otorisasi: Hanya Manajer atau user dari divisi tujuan yang bisa menerima
             if (USER.role !== 'Manajer' && USER.division !== toColumn.dataset.divisionName) {
                 alert('You can only move cards to your own division.');
                 evt.from.appendChild(evt.item);
                 return;
             }
-            const sourceDiv = appState.activeBoard.data.divisions.find(d => d.id_division === fromDivisionId);
-            const sourceList = sourceDiv.lists.find(l => l.id == fromListId);
-            const cardIndex = sourceList.cards.findIndex(c => c.id === cardId);
-            const [movedCardData] = sourceList.cards.splice(cardIndex, 1);
-            const destDiv = appState.activeBoard.data.divisions.find(d => d.id_division === toDivisionId);
-            const destList = destDiv.lists.find(l => l.id == toListId);
-            destList.cards.splice(evt.newDraggableIndex, 0, movedCardData);
-            if (fromListId !== toListId) {
+
+            const fromListIndex = fromDivision.lists.findIndex(l => l.id === fromList.id);
+            const fromCardIndex = fromDivision.lists[fromListIndex].cards.findIndex(c => c.id === cardId);
+            const [movedCardData] = fromDivision.lists[fromListIndex].cards.splice(fromCardIndex, 1);
+
+            const toDivision = appState.activeBoard.data.divisions.find(d => d.id_division === toDivisionId);
+            const toList = toDivision.lists.find(l => l.id == toListId);
+            toList.cards.splice(evt.newDraggableIndex, 0, movedCardData);
+
+            if (fromList.id !== toList.id) {
                 const activity = {
                     user: USER.name,
-                    text: `moved this card from <b>${fromList.title}</b> to <b>${destList.title}</b>`,
+                    text: `moved this card from <b>${fromList.title}</b> to <b>${toList.title}</b>`,
                     timestamp: new Date().toISOString()
                 };
                 if (!movedCardData.activities) movedCardData.activities = [];
@@ -850,16 +984,29 @@
             renderActiveBoard();
         }
         async function handleColumnDrop(evt) {
-            const [movedList] = appState.activeBoard.data.divisions[0].lists.splice(evt.oldDraggableIndex, 1);
-            appState.activeBoard.data.divisions[0].lists.splice(evt.newDraggableIndex, 0, movedList);
+            // [MODIFIKASI] Logika baru untuk menangani pengurutan kolom
+            const columnContainer = evt.to;
+            const divisionId = columnContainer.dataset.divisionId;
+            const divisionData = divisionId ?
+                appState.activeBoard.data.divisions.find(d => d.id_division == divisionId) :
+                appState.activeBoard.data.divisions[0];
+            if (!divisionData) {
+                console.error("Could not find division data for column drop.");
+                renderActiveBoard();
+                return;
+            }
+            const newOrderIds = Array.from(columnContainer.children).map(col => col.dataset.listId);
+            divisionData.lists.sort((a, b) => newOrderIds.indexOf(a.id) - newOrderIds.indexOf(b.id));
             await saveBoardState();
-            renderActiveBoard();
         }
         async function saveBoardState() {
             try {
-                await api.put(ROUTES.boards_update.replace(':id', appState.activeBoardId), {
+                // [MODIFIKASI] API akan menerima data penuh dari Manajer atau data terfilter dari user
+                const updatedBoard = await api.put(ROUTES.boards_update.replace(':id', appState.activeBoardId), {
                     data: appState.activeBoard.data
                 });
+                // Sync state dengan data terbaru dari server untuk menghindari desync
+                appState.activeBoard = updatedBoard;
             } catch (error) {
                 alert('Could not save changes. Please refresh the page.');
                 await switchBoard(appState.activeBoardId);
@@ -1236,8 +1383,8 @@
             }
             appState.activeBoard.data.labels = appState.availableLabels;
             await saveBoardState();
+            renderActiveBoard(); // Re-render untuk sinkronisasi state kartu
             backToLabels();
-            renderActiveBoard();
         }
         async function deleteLabel() {
             if (!appState.editingLabelId || !confirm(
@@ -1249,6 +1396,7 @@
             })));
             appState.activeBoard.data.labels = appState.availableLabels;
             await saveBoardState();
+            renderActiveBoard(); // Re-render untuk menghapus label dari kartu
             backToLabels();
         }
 
@@ -1330,7 +1478,7 @@
                 const itemEl = document.createElement('div');
                 itemEl.className = 'comment';
                 itemEl.innerHTML =
-                    `<div class="comment-avatar" style="background-color: ${stringToColor(item.user)}">${getInitials(item.user)}</div><div class="comment-content"><div><span class="comment-author">${item.user}</span><span class="comment-time">${new Date(item.timestamp).toLocaleString('id-ID', {dateStyle: 'medium', timeStyle: 'short'})}</span></div><div class="comment-text">${item.text.replace(/\n/g, '<br>')}</div></div>`;
+                    `<div class="comment-avatar" style="background-color: ${stringToColor(item.user)}">${getInitials(item.user)}</div><div class="comment-content"><div><span class="comment-author">${item.user}</span><span class="comment-time" data-timestamp="${item.timestamp}">${timeAgo(item.timestamp)}</span></div><div class="comment-text">${item.text.replace(/\n/g, '<br>')}</div></div>`;
                 container.appendChild(itemEl);
             });
         }
@@ -1342,7 +1490,7 @@
                 const itemEl = document.createElement('div');
                 itemEl.className = 'activity-item';
                 itemEl.innerHTML =
-                    `<div class="activity-avatar" style="background-color: ${stringToColor(item.user)}">${getInitials(item.user)}</div><div class="activity-content"><div class="activity-text"><b>${item.user}</b> ${item.text}</div><div class="activity-time">${new Date(item.timestamp).toLocaleString('id-ID', {dateStyle: 'medium', timeStyle: 'short'})}</div></div>`;
+                    `<div class="activity-avatar" style="background-color: ${stringToColor(item.user)}">${getInitials(item.user)}</div><div class="activity-content"><div class="activity-text"><b>${item.user}</b> ${item.text}</div><div class="activity-time" data-timestamp="${item.timestamp}">${timeAgo(item.timestamp)}</div></div>`;
                 container.appendChild(itemEl);
             });
         }
@@ -1359,6 +1507,33 @@
                 }
             }
             return {};
+        }
+
+        function timeAgo(date) {
+            const seconds = Math.floor((new Date() - new Date(date)) / 1000);
+            if (isNaN(seconds)) return '';
+
+            let interval = seconds / 31536000;
+            if (interval > 1) return Math.floor(interval) + " years ago";
+            interval = seconds / 2592000;
+            if (interval > 1) return Math.floor(interval) + " months ago";
+            interval = seconds / 86400;
+            if (interval > 1) return Math.floor(interval) + " days ago";
+            interval = seconds / 3600;
+            if (interval > 1) return Math.floor(interval) + " hours ago";
+            interval = seconds / 60;
+            if (interval > 1) return Math.floor(interval) + " minutes ago";
+            if (seconds < 10) return "just now";
+            return Math.floor(seconds) + " seconds ago";
+        }
+
+        function updateTimestamps() {
+            document.querySelectorAll('[data-timestamp]').forEach(el => {
+                const timestamp = el.dataset.timestamp;
+                if (timestamp) {
+                    el.textContent = timeAgo(timestamp);
+                }
+            });
         }
 
         function getInitials(name) {

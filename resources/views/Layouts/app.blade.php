@@ -92,6 +92,10 @@
                     class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
                     Projects
                 </a>
+                <a href="{{ route('kanban.view') }}"
+                    class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
+                    Board/Timeline
+                </a>
                 <a href="{{ route('password.change') }}"
                     class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
                     Change Password
