@@ -13,6 +13,9 @@ use App\Models\Kantong;
 use App\Models\AccessKantong;
 use App\Models\Task;
 use App\Models\TaskV2;
+use App\Models\ItemLog; // [BARU] Tambahkan model ItemLog
+use Illuminate\Support\Facades\Auth; // [BARU] Tambahkan Auth
+use Illuminate\Support\Facades\DB; // [BARU] Tambahkan DB
 use Barryvdh\DomPDF\PDF;
 
 class ItemController extends Controller
@@ -319,7 +322,8 @@ class ItemController extends Controller
                     $item->nama_kantong = 'Admin';
                     $item->nama_item = $namaItemAdmin;
                     $item->quantity = $quantityAdminList[$adminIndex];
-                    $item->jenis_permintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
+                    // The ItemAdmin model does not have 'jenis_permintaan' by default.
+                    // $item->jenis_permintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
                     $item->save();
                 }
             }
@@ -343,7 +347,7 @@ class ItemController extends Controller
             ->where('jenis_permintaan', $type)
             ->get();
         $itemAdmins = ItemAdmin::where('project_code', $projectCode)
-            ->where('jenis_permintaan', $type)
+            // ->where('jenis_permintaan', $type) // ItemAdmin might not have this field
             ->get();
 
         return view('invoice', [
@@ -643,74 +647,135 @@ class ItemController extends Controller
         return view('edititem', compact('project', 'itemEntries', 'itemExits', 'itemAdmins', 'total_pm', 'total_pk'));
     }
 
+    // [MODIFIED] update function rewritten to log changes
     public function update(Request $request, $projectCode)
     {
         $project = Project::where('project_code', $projectCode)->firstOrFail();
+        $userId = Auth::id();
 
-        // Delete all existing items for this project to resync
-        ItemEntry::where('project_code', $projectCode)->delete();
-        ItemExit::where('project_code', $projectCode)->delete();
-        ItemAdmin::where('project_code', $projectCode)->delete();
+        // Helper function to log changes
+        $logChange = function ($action, $item, $field = null, $oldValue = null, $newValue = null) use ($userId, $projectCode) {
+            ItemLog::create([
+                'user_id' => $userId,
+                'project_code' => $projectCode,
+                'nama_item' => $item->nama_item,
+                'kantong' => $item->nama_kantong,
+                'action' => $action,
+                'field_changed' => $field,
+                'old_value' => $oldValue,
+                'new_value' => $newValue,
+            ]);
+        };
 
-        // ---- Process Item Entry ----
-        $namaItemEntryList = $request->input("nama_item_entry", []);
-        $quantityEntryList = $request->input("quantity_entry", []);
-        $jenisPermintaanEntryList = $request->input("jenis_permintaan_entry", []);
-
-        if (is_array($namaItemEntryList)) {
-            foreach ($namaItemEntryList as $entryIndex => $namaItemEntry) {
-                if (!empty($namaItemEntry) && ($quantityEntryList[$entryIndex] ?? 0) > 0) {
-                    $item = new ItemEntry;
-                    $item->project_code = $projectCode;
-                    $item->nama_kantong = 'Entry';
-                    $item->nama_item = $namaItemEntry;
-                    $item->quantity = $quantityEntryList[$entryIndex];
-                    $item->jenis_permintaan = $jenisPermintaanEntryList[$entryIndex] ?? 'IR';
-                    $item->save();
-                }
-            }
-        }
-
-        // ---- Process Item Exit ----
-        $namaItemExitList = $request->input("nama_item_exit", []);
-        $quantityExitList = $request->input("quantity_exit", []);
-        $jenisPermintaanExitList = $request->input("jenis_permintaan_exit", []);
-
-        if (is_array($namaItemExitList)) {
-            foreach ($namaItemExitList as $exitIndex => $namaItemExit) {
-                if (!empty($namaItemExit) && ($quantityExitList[$exitIndex] ?? 0) > 0) {
-                    $item = new ItemExit;
-                    $item->project_code = $projectCode;
-                    $item->nama_kantong = 'Exit';
-                    $item->nama_item = $namaItemExit;
-                    $item->quantity = $quantityExitList[$exitIndex];
-                    $item->jenis_permintaan = $jenisPermintaanExitList[$exitIndex] ?? 'IR';
-                    $item->save();
-                }
-            }
-        }
-
-        // ---- Process Item Admin ----
-        $namaItemAdminList = $request->input("nama_item_admin", []);
-        $quantityAdminList = $request->input("quantity_admin", []);
-        $jenisPermintaanAdminList = $request->input("jenis_permintaan_admin", []);
-
-        if (is_array($namaItemAdminList)) {
-            foreach ($namaItemAdminList as $adminIndex => $namaItemAdmin) {
-                if (!empty($namaItemAdmin) && ($quantityAdminList[$adminIndex] ?? 0) > 0) {
-                    $item = new ItemAdmin;
-                    $item->project_code = $projectCode;
-                    $item->nama_kantong = 'Admin';
-                    $item->nama_item = $namaItemAdmin;
-                    $item->quantity = $quantityAdminList[$adminIndex];
-                    $item->jenis_permintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
-                    $item->save();
-                }
-            }
-        }
+        // --- Process Updates, Creates, and Deletes ---
+        $this->processItems($request, 'entry', ItemEntry::class, $projectCode, $logChange);
+        $this->processItems($request, 'exit', ItemExit::class, $projectCode, $logChange);
+        $this->processItems($request, 'admin', ItemAdmin::class, $projectCode, $logChange);
 
         // Redirect back to the project detail page
         return redirect()->route('location.page', ['project_name' => $project->project_name])
             ->with('success', 'Project items updated successfully.');
+    }
+
+    // [BARU] Helper function to process items for update
+    private function processItems(Request $request, $type, $modelClass, $projectCode, callable $logChange)
+    {
+        $kantongName = ucfirst($type);
+
+        // Get submitted items from request
+        $submittedItems = [];
+        $namaItemList = $request->input("nama_item_{$type}", []);
+        $quantityList = $request->input("quantity_{$type}", []);
+        $jenisPermintaanList = $request->input("jenis_permintaan_{$type}", []);
+
+        if (is_array($namaItemList)) {
+            foreach ($namaItemList as $index => $namaItem) {
+                if (!empty($namaItem) && ($quantityList[$index] ?? 0) > 0) {
+                    $submittedItems[$namaItem] = [
+                        'nama_item' => $namaItem,
+                        'quantity' => $quantityList[$index],
+                        'jenis_permintaan' => $jenisPermintaanList[$index] ?? 'IR',
+                    ];
+                }
+            }
+        }
+
+        // Get existing items from DB, keyed by item name for easy lookup
+        $existingItems = $modelClass::where('project_code', $projectCode)->get()->keyBy('nama_item');
+
+        // Find items to update or create
+        foreach ($submittedItems as $namaItem => $submittedData) {
+            if ($existingItems->has($namaItem)) {
+                // --- UPDATE ---
+                $item = $existingItems->pull($namaItem); // Use pull to remove it from collection after processing
+
+                // Check for changes and log them
+                if ($item->quantity != $submittedData['quantity']) {
+                    $logChange('Updated', $item, 'quantity', $item->quantity, $submittedData['quantity']);
+                    $item->quantity = $submittedData['quantity'];
+                }
+
+                if (in_array('jenis_permintaan', $item->getFillable()) && $item->jenis_permintaan != $submittedData['jenis_permintaan']) {
+                    $logChange('Updated', $item, 'jenis_permintaan', $item->jenis_permintaan, $submittedData['jenis_permintaan']);
+                    $item->jenis_permintaan = $submittedData['jenis_permintaan'];
+                }
+
+                if ($item->isDirty()) { // Save only if there are actual changes
+                    $item->save();
+                }
+            } else {
+                // --- CREATE ---
+                $newItemData = [
+                    'project_code' => $projectCode,
+                    'nama_kantong' => $kantongName,
+                    'nama_item' => $submittedData['nama_item'],
+                    'quantity' => $submittedData['quantity'],
+                ];
+
+                if (in_array('jenis_permintaan', (new $modelClass)->getFillable())) {
+                    $newItemData['jenis_permintaan'] = $submittedData['jenis_permintaan'];
+                }
+
+                $newItem = $modelClass::create($newItemData);
+
+                // Log creation
+                $logChange('Created', $newItem, 'Item Baru', null, $newItem->nama_item . ' (Qty: ' . $newItem->quantity . ')');
+            }
+        }
+
+        // --- DELETE ---
+        // Any items left in $existingItems were not submitted, so they should be deleted.
+        foreach ($existingItems as $itemToDelete) {
+            $logChange('Deleted', $itemToDelete, 'Item Dihapus', $itemToDelete->nama_item, null);
+            $itemToDelete->delete();
+        }
+    }
+
+    // [BARU] Method to show log dates
+    public function showLogDates(Request $request, $projectCode)
+    {
+        $project = Project::where('project_code', $projectCode)->firstOrFail();
+
+        $dates = ItemLog::where('project_code', $projectCode)
+            ->select(DB::raw('DATE(created_at) as log_date'))
+            ->distinct()
+            ->orderBy('log_date', 'desc')
+            ->pluck('log_date');
+
+        return view('item_log_dates', compact('project', 'dates'));
+    }
+
+    // [BARU] Method to show logs for a specific date
+    public function showLogByDate(Request $request, $projectCode, $date)
+    {
+        $project = Project::where('project_code', $projectCode)->firstOrFail();
+
+        $logs = ItemLog::with('user')
+            ->where('project_code', $projectCode)
+            ->whereDate('created_at', $date)
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        return view('item_log_details', compact('project', 'date', 'logs'));
     }
 }

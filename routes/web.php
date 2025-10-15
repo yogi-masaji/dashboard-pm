@@ -89,6 +89,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/project/{project_code}/edit-item', [ItemController::class, 'edit'])->name('edititem');
     Route::put('/project/{project_code}/edit-item', [ItemController::class, 'update'])->name('edititem.update');
 
+    // [BARU] Rute untuk log histori item
+    Route::get('/project/{project_code}/item-logs', [ItemController::class, 'showLogDates'])->name('item-logs.dates');
+    Route::get('/project/{project_code}/item-logs/{date}', [ItemController::class, 'showLogByDate'])->name('item-logs.details');
+
+
     Route::get('/invoice/{project_code}', [InvoiceController::class, 'show'])->name('invoice');
     Route::get('/invoice/{project_code}/pdf/{type}', [InvoiceController::class, 'generatePDF'])->name('invoice.pdf');
 

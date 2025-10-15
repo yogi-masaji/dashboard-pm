@@ -160,6 +160,10 @@
                                                         </li>
                                                     </ul>
                                                 </div>
+                                                <a href="{{ route('item-logs.dates', ['project_code' => $p->project_code]) }}"
+                                                    class="btn btn-sm btn-info mb-1" title="Lihat History Perubahan Item">
+                                                    <i class="bi bi-clock-history"></i> History
+                                                </a>
                                             </td>
                                         @endif
                                     </tr>
