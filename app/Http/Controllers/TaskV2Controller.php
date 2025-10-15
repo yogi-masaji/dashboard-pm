@@ -486,18 +486,19 @@ class TaskV2Controller extends Controller
             'old_nama_gate' => 'required|string|max:255',
             'nama_gate'     => 'required|string|max:255',
             'ip_address'    => 'nullable|string|max:255',
+            'nama_kantong'  => 'required|string|max:255', // [FIX] Validasi untuk nama_kantong
         ]);
 
         $tasks = TaskV2::where('project_code', $project_code)
             ->where('nama_gate', $request->input('old_nama_gate'))
+            ->where('nama_kantong', $request->input('nama_kantong')) // [FIX] Tambahkan kondisi where untuk nama_kantong
             ->whereIn('tipe_gate', ['PM', 'PK'])
             ->get();
 
         if ($tasks->isEmpty()) {
-            return redirect()->back()->withErrors(['msg' => 'Gate tidak ditemukan.']);
+            return redirect()->back()->withErrors(['msg' => 'Gate tidak ditemukan pada kantong yang spesifik.']);
         }
 
-        $old_ip = $tasks->first()->ip;
         $new_ip = $request->input('ip_address');
 
         foreach ($tasks as $task) {

@@ -272,15 +272,17 @@
                                             {{ $nama_kantong }}
                                         </td>
                                     @endif
-                                    {{-- PC Name dan IP hanya bisa diedit oleh pengguna yang berwenang --}}
+                                    {{-- [FIX] Tambahkan data-nama-kantong untuk dikirim ke modal --}}
                                     <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal" @endif
                                         data-nama-gate="{{ $nama_gate }}"
-                                        data-ip-address="{{ $firstTask->ip ?? '' }}">
+                                        data-ip-address="{{ $firstTask->ip ?? '' }}"
+                                        data-nama-kantong="{{ $nama_kantong }}">
                                         {{ $nama_gate }}
                                     </td>
                                     <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal" @endif
                                         data-nama-gate="{{ $nama_gate }}"
-                                        data-ip-address="{{ $firstTask->ip ?? '' }}">
+                                        data-ip-address="{{ $firstTask->ip ?? '' }}"
+                                        data-nama-kantong="{{ $nama_kantong }}">
                                         {{ $firstTask->ip ?? '-' }}
                                     </td>
                                     <td><span class="badge bg-info">{{ $firstTask->tipe_gate }}</span></td>
@@ -408,15 +410,17 @@
                                             {{ $nama_kantong }}
                                         </td>
                                     @endif
-                                    {{-- PC Name dan IP hanya bisa diedit oleh pengguna yang berwenang --}}
+                                    {{-- [FIX] Tambahkan data-nama-kantong untuk dikirim ke modal --}}
                                     <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal" @endif
                                         data-nama-gate="{{ $nama_gate }}"
-                                        data-ip-address="{{ $firstTask->ip ?? '' }}">
+                                        data-ip-address="{{ $firstTask->ip ?? '' }}"
+                                        data-nama-kantong="{{ $nama_kantong }}">
                                         {{ $nama_gate }}
                                     </td>
                                     <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal" @endif
                                         data-nama-gate="{{ $nama_gate }}"
-                                        data-ip-address="{{ $firstTask->ip ?? '' }}">
+                                        data-ip-address="{{ $firstTask->ip ?? '' }}"
+                                        data-nama-kantong="{{ $nama_kantong }}">
                                         {{ $firstTask->ip ?? '-' }}
                                     </td>
                                     <td><span class="badge bg-warning">{{ $firstTask->tipe_gate }}</span></td>
@@ -1323,6 +1327,8 @@
                         @method('PUT')
                         <div class="modal-body">
                             <input type="hidden" name="old_nama_gate" id="edit_gate_old_nama_gate">
+                            {{-- [FIX] Tambahkan hidden input untuk nama_kantong --}}
+                            <input type="hidden" name="nama_kantong" id="edit_gate_nama_kantong">
                             <div class="mb-3">
                                 <label for="edit_gate_nama_gate" class="form-label">PC Name</label>
                                 <input type="text" class="form-control" id="edit_gate_nama_gate" name="nama_gate"
@@ -1546,11 +1552,14 @@
                     const cell = event.relatedTarget;
                     const namaGate = cell.getAttribute('data-nama-gate');
                     const ipAddress = cell.getAttribute('data-ip-address');
+                    const namaKantong = cell.getAttribute('data-nama-kantong'); // [FIX] Ambil nama kantong
 
                     const modal = this;
                     modal.querySelector('#edit_gate_old_nama_gate').value = namaGate;
                     modal.querySelector('#edit_gate_nama_gate').value = namaGate;
                     modal.querySelector('#edit_gate_ip_address').value = ipAddress;
+                    modal.querySelector('#edit_gate_nama_kantong').value =
+                    namaKantong; // [FIX] Set value untuk hidden input
                 });
             }
 
