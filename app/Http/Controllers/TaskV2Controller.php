@@ -244,6 +244,103 @@ class TaskV2Controller extends Controller
     }
 
     /**
+     * BARU: Menambah access baru dari modal di location page.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function addAccess(Request $request, $project_code)
+    {
+        $validator = Validator::make($request->all(), [
+            'nama_kantong' => 'required|string|max:255',
+            'tipe_gate' => 'required|string|in:PM,PK',
+            'jenis' => 'required|string|max:255',
+            'jumlah' => 'required|integer|min:1',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+
+        $nama_kantong = $request->input('nama_kantong');
+        $tipe_gate = $request->input('tipe_gate');
+        $jenis = $request->input('jenis');
+        $jumlah = $request->input('jumlah');
+
+        // 1. Cari nomor gate terakhir untuk jenis kendaraan ini
+        $existingGates = TaskV2::where('project_code', $project_code)
+            ->where('nama_kantong', $nama_kantong)
+            ->where('tipe_gate', $tipe_gate)
+            ->where('nama_gate', 'LIKE', "{$tipe_gate} {$jenis} %")
+            ->pluck('nama_gate');
+
+        $lastNumber = 0;
+        foreach ($existingGates as $gateName) {
+            if (preg_match('/(\d+)$/', $gateName, $matches)) {
+                $number = (int) $matches[1];
+                if ($number > $lastNumber) {
+                    $lastNumber = $number;
+                }
+            }
+        }
+
+        // 2. Siapkan data task baru
+        $tasksList = [
+            'DESPENSER',
+            'CPU',
+            'INTERCOM',
+            'PA2KIT',
+            'PRINTER',
+            'READER RFID',
+            'BARCODE',
+            'SPEAKER & AMPLY',
+            'UPS',
+            'MONITOR',
+            'TIANG CAMERA NOPOL',
+            'HOUSING',
+            'CAM NOPOL',
+            'CAM WAJAH',
+            'STATUS LPR',
+            'STATUS WUZZ',
+            'STATUS VO',
+            'STATUS INET',
+            'DISPLAY TARIF',
+            'BOOMGATE',
+            'STATUS GATE',
+        ];
+
+        $tasksToInsert = [];
+        $now = now();
+        $startNumber = $lastNumber + 1;
+        $endNumber = $lastNumber + $jumlah;
+
+        for ($i = $startNumber; $i <= $endNumber; $i++) {
+            $nama_gate = "{$tipe_gate} {$jenis} {$i}";
+            foreach ($tasksList as $taskName) {
+                $tasksToInsert[] = [
+                    'project_code' => $project_code,
+                    'nama_kantong' => $nama_kantong,
+                    'tipe_gate'    => $tipe_gate,
+                    'nama_gate'    => $nama_gate,
+                    'task'         => $taskName,
+                    'status'       => 'Belum Dikerjakan',
+                    'created_at'   => $now,
+                    'updated_at'   => $now,
+                ];
+            }
+        }
+
+        // 3. Masukkan data ke database
+        if (!empty($tasksToInsert)) {
+            TaskV2::insert($tasksToInsert);
+        }
+
+        return redirect()->back()->with('success', "{$jumlah} access baru untuk {$nama_kantong} berhasil ditambahkan.");
+    }
+
+
+    /**
      * Menyimpan data Office & IP, lalu membuat task-task terkait.
      *
      * @param \Illuminate\Http\Request $request
@@ -487,5 +584,27 @@ class TaskV2Controller extends Controller
             ->delete();
 
         return redirect()->back()->with('success', 'Baris Office Asset ' . $request->input('nama') . ' berhasil dihapus.');
+    }
+
+    /**
+     * BARU: Menghapus satu baris gate beserta semua task-nya.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function destroyGate(Request $request, $project_code)
+    {
+        $request->validate([
+            'nama_gate' => 'required|string|max:255',
+        ]);
+
+        $nama_gate = $request->input('nama_gate');
+
+        TaskV2::where('project_code', $project_code)
+            ->where('nama_gate', $nama_gate)
+            ->delete();
+
+        return redirect()->back()->with('success', 'Gate ' . $nama_gate . ' beserta semua tugasnya berhasil dihapus.');
     }
 }

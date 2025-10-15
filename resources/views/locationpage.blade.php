@@ -210,6 +210,10 @@
             $office_tasks = $task_v2->where('tipe_gate', 'OFFICE');
             $pm_tasks = $task_v2->where('tipe_gate', 'PM');
             $pk_tasks = $task_v2->where('tipe_gate', 'PK');
+
+            // [FIX] Define kantong lists for PM and PK separately for dynamic dropdown
+            $pm_kantongs = $pm_tasks->pluck('nama_kantong')->unique()->filter()->values();
+            $pk_kantongs = $pk_tasks->pluck('nama_kantong')->unique()->filter()->values();
         @endphp
 
 
@@ -217,15 +221,22 @@
         <!-- Card untuk PERAKITAN ASSET PM -->
         <!-- =============================================================================== -->
         <div class="card rounded-4 p-4 mb-4">
-            {{-- DIUBAH: Header card dibuat flexbox untuk menampung judul dan tombol --}}
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h3 class="text-primary mb-0"><strong>PERAKITAN ASSET PM</strong></h3>
-                {{-- BARU: Tombol create task PM, hanya muncul jika diotorisasi dan belum ada task PM --}}
-                @if ($isAuthorized && $pm_tasks->isEmpty())
-                    <a href="{{ route('tasks.v2.create.step1.by_type', ['project_code' => $project_code, 'type' => 'pm']) }}"
-                        class="btn btn-primary">
-                        <i class="bi bi-plus-circle-fill me-1"></i> Create Task PM
-                    </a>
+                @if ($isAuthorized)
+                    <div class="btn-group" role="group" aria-label="Task Actions PM">
+                        @if (!$pm_tasks->isEmpty())
+                            <button type="button" class="btn btn-primary" data-bs-toggle="modal"
+                                data-bs-target="#AddAccessModal" data-tipe-gate="PM">
+                                <i class="bi bi-node-plus-fill me-1"></i> Tambah Access
+                            </button>
+                        @endif
+                        <a href="{{ route('tasks.v2.create.step1.by_type', ['project_code' => $project_code, 'type' => 'pm']) }}"
+                            class="btn {{ !$pm_tasks->isEmpty() ? 'btn-outline-primary' : 'btn-primary' }}">
+                            <i class="bi bi-plus-circle-fill me-1"></i>
+                            {{ $pm_tasks->isEmpty() ? 'Create Task PM' : 'Tambah Kantong' }}
+                        </a>
+                    </div>
                 @endif
             </div>
             <div class="table-responsive">
@@ -239,6 +250,9 @@
                             @foreach ($taskColumns as $col)
                                 <th>{{ $col }}</th>
                             @endforeach
+                            @if ($isAuthorized)
+                                <th>Action</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -260,11 +274,13 @@
                                     @endif
                                     {{-- PC Name dan IP hanya bisa diedit oleh pengguna yang berwenang --}}
                                     <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal" @endif
-                                        data-nama-gate="{{ $nama_gate }}" data-ip-address="{{ $firstTask->ip ?? '' }}">
+                                        data-nama-gate="{{ $nama_gate }}"
+                                        data-ip-address="{{ $firstTask->ip ?? '' }}">
                                         {{ $nama_gate }}
                                     </td>
                                     <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditGateInfoModal" @endif
-                                        data-nama-gate="{{ $nama_gate }}" data-ip-address="{{ $firstTask->ip ?? '' }}">
+                                        data-nama-gate="{{ $nama_gate }}"
+                                        data-ip-address="{{ $firstTask->ip ?? '' }}">
                                         {{ $firstTask->ip ?? '-' }}
                                     </td>
                                     <td><span class="badge bg-info">{{ $firstTask->tipe_gate }}</span></td>
@@ -313,11 +329,20 @@
                                             @endif
                                         </td>
                                     @endforeach
+                                    @if ($isAuthorized)
+                                        <td class="text-center align-middle">
+                                            <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal"
+                                                data-bs-target="#DeleteGateModal" data-nama-gate="{{ $nama_gate }}">
+                                                <i class="bi bi-trash-fill"></i>
+                                            </button>
+                                        </td>
+                                    @endif
                                 </tr>
                             @endforeach
                         @empty
                             <tr>
-                                <td colspan="{{ count($taskColumns) + 4 }}" class="text-center text-muted py-4">
+                                <td colspan="{{ count($taskColumns) + ($isAuthorized ? 5 : 4) }}"
+                                    class="text-center text-muted py-4">
                                     Belum ada data tugas untuk Pintu Masuk (PM).
                                 </td>
                             </tr>
@@ -331,15 +356,22 @@
         <!-- Card untuk PERAKITAN ASSET PK -->
         <!-- =============================================================================== -->
         <div class="card rounded-4 p-4 mb-4">
-            {{-- DIUBAH: Header card dibuat flexbox untuk menampung judul dan tombol --}}
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h3 class="text-danger mb-0"><strong>PERAKITAN ASSET PK</strong></h3>
-                {{-- BARU: Tombol create task PK, hanya muncul jika diotorisasi dan belum ada task PK --}}
-                @if ($isAuthorized && $pk_tasks->isEmpty())
-                    <a href="{{ route('tasks.v2.create.step1.by_type', ['project_code' => $project_code, 'type' => 'pk']) }}"
-                        class="btn btn-danger">
-                        <i class="bi bi-plus-circle-fill me-1"></i> Create Task PK
-                    </a>
+                @if ($isAuthorized)
+                    <div class="btn-group" role="group" aria-label="Task Actions PK">
+                        @if (!$pk_tasks->isEmpty())
+                            <button type="button" class="btn btn-danger" data-bs-toggle="modal"
+                                data-bs-target="#AddAccessModal" data-tipe-gate="PK">
+                                <i class="bi bi-node-plus-fill me-1"></i> Tambah Access
+                            </button>
+                        @endif
+                        <a href="{{ route('tasks.v2.create.step1.by_type', ['project_code' => $project_code, 'type' => 'pk']) }}"
+                            class="btn {{ !$pk_tasks->isEmpty() ? 'btn-outline-danger' : 'btn-danger' }}">
+                            <i class="bi bi-plus-circle-fill me-1"></i>
+                            {{ $pk_tasks->isEmpty() ? 'Create Task PK' : 'Tambah Kantong' }}
+                        </a>
+                    </div>
                 @endif
             </div>
             <div class="table-responsive">
@@ -353,6 +385,9 @@
                             @foreach ($taskColumns as $col)
                                 <th>{{ $col }}</th>
                             @endforeach
+                            @if ($isAuthorized)
+                                <th>Action</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -429,11 +464,20 @@
                                             @endif
                                         </td>
                                     @endforeach
+                                    @if ($isAuthorized)
+                                        <td class="text-center align-middle">
+                                            <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal"
+                                                data-bs-target="#DeleteGateModal" data-nama-gate="{{ $nama_gate }}">
+                                                <i class="bi bi-trash-fill"></i>
+                                            </button>
+                                        </td>
+                                    @endif
                                 </tr>
                             @endforeach
                         @empty
                             <tr>
-                                <td colspan="{{ count($taskColumns) + 4 }}" class="text-center text-muted py-4">
+                                <td colspan="{{ count($taskColumns) + ($isAuthorized ? 5 : 4) }}"
+                                    class="text-center text-muted py-4">
                                     Belum ada data tugas untuk Pintu Keluar (PK).
                                 </td>
                             </tr>
@@ -466,7 +510,7 @@
                                 </div>
                             </div>
                             <div class="col-md-5">
-                                <label for="office_ip" class="form-label">Alamat IP</label>
+                                <label for="office_ip" class="form-label">IP Address</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-hdd-network"></i></span>
                                     <input type="text" class="form-control" id="office_ip" name="ip"
@@ -615,6 +659,58 @@
 
 
         {{-- MODALS SECTION --}}
+
+        {{-- =============================================================================== --}}
+        {{-- [BARU] Modal untuk Tambah Access Baru --}}
+        {{-- =============================================================================== --}}
+        <div class="modal fade" id="AddAccessModal" tabindex="-1" aria-labelledby="AddAccessModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="AddAccessModalLabel">Tambah Access Baru</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form id="addAccessForm" method="POST"
+                        action="{{ route('tasks.v2.add.access', ['project_code' => $project_code]) }}">
+                        @csrf
+                        <div class="modal-body">
+                            <input type="hidden" name="tipe_gate" id="modal_add_tipe_gate">
+
+                            <div class="mb-3">
+                                <label for="modal_add_nama_kantong" class="form-label">Nama Kantong</label>
+                                {{-- [FIX] Select options are now populated by JavaScript --}}
+                                <select name="nama_kantong" id="modal_add_nama_kantong" class="form-select" required>
+                                    <option value="" disabled selected>Pilih Kantong</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="modal_add_jenis" class="form-label">Jenis Kendaraan</label>
+                                <select name="jenis" id="modal_add_jenis" class="form-select" required>
+                                    <option value="Mobil">Mobil</option>
+                                    <option value="Motor">Motor</option>
+                                    <option value="Loading">Loading</option>
+                                    <option value="Fastlane">Fastlane</option>
+                                    <option value="MIX">MIX</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="modal_add_jumlah" class="form-label">Jumlah Gate</label>
+                                <input type="number" name="jumlah" id="modal_add_jumlah" class="form-control"
+                                    value="1" min="1" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary">Simpan & Buat Tugas</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
 
         {{-- [BARU] Modal untuk Membuat Custom Task --}}
         <div class="modal fade" id="createCustomTaskModal" tabindex="-1" aria-labelledby="createCustomTaskModalLabel"
@@ -803,7 +899,8 @@
                                         @foreach ($tasks as $task)
                                             <div class="d-none">
 
-                                                <input type="text" name="project_code[]" value="{{ $project_code }}">
+                                                <input type="text" name="project_code[]"
+                                                    value="{{ $project_code }}">
                                                 <input type="text" name="nama_kantong[]"
                                                     value="{{ $kantong->nama_kantong }}">
                                                 <input type="text" name="nama_access[]"
@@ -1232,7 +1329,7 @@
                                     required>
                             </div>
                             <div class="mb-3">
-                                <label for="edit_gate_ip_address" class="form-label">Alamat IP</label>
+                                <label for="edit_gate_ip_address" class="form-label">IP Address</label>
                                 <input type="text" class="form-control" id="edit_gate_ip_address" name="ip_address">
                             </div>
                         </div>
@@ -1245,6 +1342,35 @@
             </div>
         </div>
         <!-- END: MODAL BARU UNTUK EDIT INFO GATE (PM/PK) -->
+
+        <!-- START: MODAL BARU UNTUK DELETE GATE (PM/PK) -->
+        <div class="modal fade" id="DeleteGateModal" tabindex="-1" aria-labelledby="DeleteGateModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="DeleteGateModalLabel">Konfirmasi Hapus Gate</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form id="deleteGateForm" method="POST"
+                        action="{{ route('tasks.v2.gate.destroy', ['project_code' => $project_code]) }}">
+                        @csrf
+                        @method('DELETE')
+                        <div class="modal-body">
+                            <input type="hidden" name="nama_gate" id="delete_gate_nama_gate">
+                            <p>Apakah Anda yakin ingin menghapus seluruh baris untuk gate <strong
+                                    id="gateNameToDelete"></strong>? Tindakan ini akan menghapus semua task terkait dan
+                                tidak dapat dibatalkan.</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <!-- END: MODAL BARU UNTUK DELETE GATE (PM/PK) -->
 
 
         @if ($errors->any())
@@ -1273,8 +1399,53 @@
             const isAuthorized = {{ $isAuthorized ? 'true' : 'false' }};
             const isOperation = {{ $isOperation ? 'true' : 'false' }};
 
+            // [FIX] Define kantong lists from PHP for the dynamic dropdown
+            const pmKantongs = @json($pm_kantongs);
+            const pkKantongs = @json($pk_kantongs);
+
             const updateTaskModal = document.getElementById('UpdateTaskModal');
             const projectHistoryModalEl = document.getElementById('ProjectHistoryModal');
+            const addAccessModal = document.getElementById('AddAccessModal');
+            const deleteGateModal = document.getElementById('DeleteGateModal');
+
+            // BARU & DIPERBAIKI: Script untuk modal Tambah Access
+            if (addAccessModal) {
+                addAccessModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const tipeGate = button.getAttribute('data-tipe-gate');
+                    const modal = this;
+
+                    // Reset form completely first
+                    modal.querySelector('#addAccessForm').reset();
+
+                    // Set tipe gate di hidden input AFTER resetting
+                    modal.querySelector('#modal_add_tipe_gate').value = tipeGate;
+
+                    // Ganti judul modal
+                    const modalTitle = modal.querySelector('#AddAccessModalLabel');
+                    modalTitle.textContent = 'Tambah Access Baru (' + tipeGate + ')';
+
+                    // [FIX] Populate kantong dropdown dynamically based on tipeGate
+                    const kantongSelect = modal.querySelector('#modal_add_nama_kantong');
+                    // Clear previous options and add the default placeholder
+                    kantongSelect.innerHTML = '<option value="" disabled selected>Pilih Kantong</option>';
+
+                    // Determine which list of kantongs to use
+                    const kantongs = (tipeGate === 'PM') ? pmKantongs : pkKantongs;
+
+                    // Populate the dropdown
+                    kantongs.forEach(kantong => {
+                        // Check if kantong is not null or empty before adding
+                        if (kantong) {
+                            const option = document.createElement('option');
+                            option.value = kantong;
+                            option.textContent = kantong;
+                            kantongSelect.appendChild(option);
+                        }
+                    });
+                });
+            }
+
 
             if (updateTaskModal) {
                 updateTaskModal.addEventListener('show.bs.modal', function(event) {
@@ -1380,6 +1551,17 @@
                     modal.querySelector('#edit_gate_old_nama_gate').value = namaGate;
                     modal.querySelector('#edit_gate_nama_gate').value = namaGate;
                     modal.querySelector('#edit_gate_ip_address').value = ipAddress;
+                });
+            }
+
+            if (deleteGateModal) {
+                deleteGateModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const namaGate = button.getAttribute('data-nama-gate');
+
+                    const modal = this;
+                    modal.querySelector('#gateNameToDelete').textContent = namaGate;
+                    modal.querySelector('#delete_gate_nama_gate').value = namaGate;
                 });
             }
 

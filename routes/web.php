@@ -40,7 +40,10 @@ Route::middleware(['auth'])->group(function () {
         // --- BARU: Rute untuk pembuatan task terpisah berdasarkan tipe (PM/PK) ---
         Route::get('/project/{project_code}/tasks-v2/create-step1/{type}', 'createStep1ByType')->name('tasks.v2.create.step1.by_type');
         Route::post('/project/{project_code}/tasks-v2/store-step1/{type}', 'storeStep1ByType')->name('tasks.v2.store.step1.by_type');
-        // --- END BARU ---
+
+        // --- BARU: Rute untuk menambah access dari modal ---
+        Route::post('/project/{project_code}/tasks-v2/add-access', 'addAccess')->name('tasks.v2.add.access');
+
 
         Route::get('/project/{project_code}/tasks-v2/create-step2', 'createStep2')->name('tasks.v2.create.step2');
         Route::post('/project/{project_code}/tasks-v2/store-tasks', 'storeTasks')->name('tasks.v2.store.tasks');
@@ -48,6 +51,9 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/project/{project_code}/tasks-v2/office/update', 'updateOfficeInfo')->name('tasks.v2.office.update');
         Route::put('/project/{project_code}/tasks-v2/gate/update', 'updateGateInfo')->name('tasks.v2.gate.update');
         Route::delete('/project/{project_code}/tasks-v2/office/destroy', 'destroyOfficeTask')->name('tasks.v2.office.destroy');
+
+        // --- BARU: Rute untuk menghapus gate (PM/PK) ---
+        Route::delete('/project/{project_code}/tasks-v2/gate/destroy', 'destroyGate')->name('tasks.v2.gate.destroy');
     });
     Route::put('/tasks/v2/update', [TaskV2Controller::class, 'update'])->name('tasks.v2.update');
     Route::get('/tasks/v2/{id}/history', [App\Http\Controllers\TaskV2Controller::class, 'getHistory'])->name('tasks.v2.history');
