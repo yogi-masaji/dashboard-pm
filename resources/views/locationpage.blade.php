@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="{{ asset('css\styles.css') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <style>
         /* Custom styles for the new layout */
         .status-cell {
@@ -40,6 +41,19 @@
         .kantong-label {
             font-weight: bold;
             text-transform: uppercase;
+        }
+
+        /* [BARU] Style untuk timeline yang bisa diedit */
+        .editable-timeline {
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 5px;
+            transition: background-color 0.2s ease-in-out;
+        }
+
+        .editable-timeline:hover {
+            background-color: #f0f0f0;
+            /* Warna abu-abu muda saat hover */
         }
     </style>
 </head>
@@ -192,8 +206,6 @@
                 'BOOMGATE',
                 'STATUS GATE',
             ];
-            // Filter tasks for PM and PK
-
             $officeTaskColumns = [
                 'PC',
                 'MONITOR',
@@ -207,6 +219,8 @@
                 'FANVIL',
                 'NVR',
             ];
+
+            // Filter tasks for each type
             $office_tasks = $task_v2->where('tipe_gate', 'OFFICE');
             $pm_tasks = $task_v2->where('tipe_gate', 'PM');
             $pk_tasks = $task_v2->where('tipe_gate', 'PK');
@@ -214,6 +228,16 @@
             // [FIX] Define kantong lists for PM and PK separately for dynamic dropdown
             $pm_kantongs = $pm_tasks->pluck('nama_kantong')->unique()->filter()->values();
             $pk_kantongs = $pk_tasks->pluck('nama_kantong')->unique()->filter()->values();
+
+            // [BARU] Get timeline data for PM and PK
+            $pm_timeline_start = $pm_tasks->isNotEmpty() ? $pm_tasks->first()->start_date : null;
+            $pm_timeline_end = $pm_tasks->isNotEmpty() ? $pm_tasks->first()->end_date : null;
+            $pk_timeline_start = $pk_tasks->isNotEmpty() ? $pk_tasks->first()->start_date : null;
+            $pk_timeline_end = $pk_tasks->isNotEmpty() ? $pk_tasks->first()->end_date : null;
+
+            // [BARU] Get timeline data for Office
+            $office_timeline_start = $office_tasks->isNotEmpty() ? $office_tasks->first()->start_date : null;
+            $office_timeline_end = $office_tasks->isNotEmpty() ? $office_tasks->first()->end_date : null;
         @endphp
 
 
@@ -221,10 +245,30 @@
         <!-- Card untuk PERAKITAN ASSET PM -->
         <!-- =============================================================================== -->
         <div class="card rounded-4 p-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h3 class="text-primary mb-0"><strong>PERAKITAN ASSET PM</strong></h3>
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+                {{-- [DIUBAH] Grup judul dan timeline --}}
+                <div class="me-3">
+                    <h3 class="text-primary mb-0"><strong>PERAKITAN ASSET PM</strong></h3>
+                    @if ($pm_timeline_start && $pm_timeline_end)
+                        <div class="timeline-container @if ($isAuthorized) editable-timeline @endif"
+                            @if ($isAuthorized) data-bs-toggle="modal" 
+                                 data-bs-target="#EditTimelineModal" 
+                                 data-type="PM" 
+                                 data-start-date="{{ \Carbon\Carbon::parse($pm_timeline_start)->format('Y-m-d') }}" 
+                                 data-end-date="{{ \Carbon\Carbon::parse($pm_timeline_end)->format('Y-m-d') }}" @endif>
+                            <p class="text-muted mb-0 small">
+                                <i class="bi bi-calendar-range me-1"></i>
+                                <strong>Timeline:</strong>
+                                {{ \Carbon\Carbon::parse($pm_timeline_start)->format('d M Y') }} -
+                                {{ \Carbon\Carbon::parse($pm_timeline_end)->format('d M Y') }}
+                            </p>
+                        </div>
+                    @endif
+                </div>
+
+
                 @if ($isAuthorized)
-                    <div class="btn-group" role="group" aria-label="Task Actions PM">
+                    <div class="btn-group mt-2 mt-md-0" role="group" aria-label="Task Actions PM">
                         @if (!$pm_tasks->isEmpty())
                             <button type="button" class="btn btn-primary" data-bs-toggle="modal"
                                 data-bs-target="#AddAccessModal" data-tipe-gate="PM">
@@ -268,7 +312,8 @@
                                 @endphp
                                 <tr>
                                     @if ($loop->first)
-                                        <td rowspan="{{ $kantongRowspan }}" class="text-center align-middle kantong-label">
+                                        <td rowspan="{{ $kantongRowspan }}"
+                                            class="text-center align-middle kantong-label">
                                             {{ $nama_kantong }}
                                         </td>
                                     @endif
@@ -358,10 +403,30 @@
         <!-- Card untuk PERAKITAN ASSET PK -->
         <!-- =============================================================================== -->
         <div class="card rounded-4 p-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h3 class="text-danger mb-0"><strong>PERAKITAN ASSET PK</strong></h3>
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+                {{-- [DIUBAH] Grup judul dan timeline --}}
+                <div class="me-3">
+                    <h3 class="text-danger mb-0"><strong>PERAKITAN ASSET PK</strong></h3>
+                    @if ($pk_timeline_start && $pk_timeline_end)
+                        <div class="timeline-container @if ($isAuthorized) editable-timeline @endif"
+                            @if ($isAuthorized) data-bs-toggle="modal" 
+                                 data-bs-target="#EditTimelineModal" 
+                                 data-type="PK" 
+                                 data-start-date="{{ \Carbon\Carbon::parse($pk_timeline_start)->format('Y-m-d') }}" 
+                                 data-end-date="{{ \Carbon\Carbon::parse($pk_timeline_end)->format('Y-m-d') }}" @endif>
+                            <p class="text-muted mb-0 small">
+                                <i class="bi bi-calendar-range me-1"></i>
+                                <strong>Timeline:</strong>
+                                {{ \Carbon\Carbon::parse($pk_timeline_start)->format('d M Y') }} -
+                                {{ \Carbon\Carbon::parse($pk_timeline_end)->format('d M Y') }}
+                            </p>
+                        </div>
+                    @endif
+                </div>
+
+
                 @if ($isAuthorized)
-                    <div class="btn-group" role="group" aria-label="Task Actions PK">
+                    <div class="btn-group mt-2 mt-md-0" role="group" aria-label="Task Actions PK">
                         @if (!$pk_tasks->isEmpty())
                             <button type="button" class="btn btn-danger" data-bs-toggle="modal"
                                 data-bs-target="#AddAccessModal" data-tipe-gate="PK">
@@ -495,45 +560,38 @@
         <!-- Card untuk PERAKITAN ASSET OFFICE -->
         <!-- =============================================================================== -->
         <div class="card rounded-4 p-4 mb-4">
-            @if ($isAuthorized)
-                <div class="card shadow-sm border-0 mb-4">
-                    <div class="card-header text-success">
-                        <h4 class="mb-0"><i class="bi bi-building me-2"></i>Perakitan Asset Office</h4>
-                    </div>
-                    <div class="card-body">
-                        <h5 class="mb-3 text-secondary">Tambah Baris Office Baru</h5>
-                        <form action="{{ route('tasks.v2.office.store', ['project_code' => $project_code]) }}"
-                            method="POST" class="row gy-3 align-items-end">
-                            @csrf
-                            <div class="col-md-5">
-                                <label for="office_name" class="form-label">Nama Office</label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
-                                    <input type="text" class="form-control" id="office_name" name="nama"
-                                        placeholder="e.g., admin-164" required>
-                                </div>
-                            </div>
-                            <div class="col-md-5">
-                                <label for="office_ip" class="form-label">IP Address</label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-hdd-network"></i></span>
-                                    <input type="text" class="form-control" id="office_ip" name="ip"
-                                        placeholder="e.g., 10.18.96.51" required>
-                                </div>
-                            </div>
-                            <div class="col-md-2 d-grid">
-                                <button type="submit" class="btn btn-success">
-                                    <i class="bi bi-floppy-fill me-1"></i> Simpan
-                                </button>
-                            </div>
-                        </form>
-                    </div>
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+                {{-- [DIUBAH] Grup judul, timeline, dan tombol --}}
+                <div class="me-3">
+                    <h3 class="text-success mb-0"><strong>PERAKITAN ASSET OFFICE</strong></h3>
+                    @if ($office_timeline_start && $office_timeline_end)
+                        <div class="timeline-container @if ($isAuthorized) editable-timeline @endif"
+                            @if ($isAuthorized) data-bs-toggle="modal" 
+                                 data-bs-target="#EditTimelineModal" 
+                                 data-type="OFFICE" 
+                                 data-start-date="{{ \Carbon\Carbon::parse($office_timeline_start)->format('Y-m-d') }}" 
+                                 data-end-date="{{ \Carbon\Carbon::parse($office_timeline_end)->format('Y-m-d') }}" @endif>
+                            <p class="text-muted mb-0 small">
+                                <i class="bi bi-calendar-range me-1"></i>
+                                <strong>Timeline:</strong>
+                                {{ \Carbon\Carbon::parse($office_timeline_start)->format('d M Y') }} -
+                                {{ \Carbon\Carbon::parse($office_timeline_end)->format('d M Y') }}
+                            </p>
+                        </div>
+                    @endif
                 </div>
-            @else
-                <div class="card-header text-success">
-                    <h4 class="mb-0"><i class="bi bi-building me-2"></i>Perakitan Asset Office</h4>
-                </div>
-            @endif
+
+
+                @if ($isAuthorized)
+                    <div class="btn-group mt-2 mt-md-0">
+                        <button type="button" class="btn btn-success" data-bs-toggle="modal"
+                            data-bs-target="#AddOfficeModal">
+                            <i class="bi bi-plus-circle-fill me-1"></i>
+                            {{ $office_tasks->isEmpty() ? 'Create Task Office' : 'Tambah Task Office' }}
+                        </button>
+                    </div>
+                @endif
+            </div>
 
             <div class="table-responsive">
                 <table class="table table-bordered table-hover">
@@ -663,6 +721,61 @@
 
 
         {{-- MODALS SECTION --}}
+
+        <!-- =============================================================================== -->
+        <!-- [BARU] Modal untuk Tambah Asset Office -->
+        <!-- =============================================================================== -->
+        <div class="modal fade" id="AddOfficeModal" tabindex="-1" aria-labelledby="AddOfficeModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="AddOfficeModalLabel">Tambah Asset Office Baru</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="{{ route('tasks.v2.office.store', ['project_code' => $project_code]) }}"
+                        method="POST">
+                        @csrf
+                        <div class="modal-body">
+                            {{-- [DIUBAH] Tampilkan date picker hanya jika ini adalah pembuatan pertama kali --}}
+                            @if ($office_tasks->isEmpty())
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Timeline Office</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-calendar-start"></i></span>
+                                        <input type="text" name="start_date" class="form-control datepicker-office"
+                                            placeholder="Start Date" required>
+                                        <span class="input-group-text">s/d</span>
+                                        <span class="input-group-text"><i class="bi bi-calendar-end"></i></span>
+                                        <input type="text" name="end_date" class="form-control datepicker-office"
+                                            placeholder="End Date" required>
+                                    </div>
+                                </div>
+                                <hr>
+                            @endif
+
+                            <div class="mb-3">
+                                <label for="modal_office_name" class="form-label">Nama Office</label>
+                                <input type="text" class="form-control" id="modal_office_name" name="nama"
+                                    placeholder="e.g., admin-164" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="modal_office_ip" class="form-label">IP Address</label>
+                                <input type="text" class="form-control" id="modal_office_ip" name="ip"
+                                    placeholder="e.g., 10.18.96.51" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-floppy-fill me-1"></i> Simpan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
 
         {{-- =============================================================================== --}}
         {{-- [BARU] Modal untuk Tambah Access Baru --}}
@@ -1378,6 +1491,45 @@
         </div>
         <!-- END: MODAL BARU UNTUK DELETE GATE (PM/PK) -->
 
+        <!-- [BARU] Modal untuk Edit Timeline Keseluruhan -->
+        <div class="modal fade" id="EditTimelineModal" tabindex="-1" aria-labelledby="EditTimelineModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="EditTimelineModalLabel">Edit Timeline</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <!-- [DIUBAH] Atribut action akan diisi oleh JavaScript -->
+                    <form id="editTimelineForm" method="POST" action="">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-body">
+                            <!-- [DIUBAH] Input hidden untuk 'type' dihapus dari sini -->
+                            <p>Anda akan mengubah timeline untuk semua task di <strong
+                                    id="timeline_type_display"></strong>.</p>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Timeline Baru</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-calendar-start"></i></span>
+                                    <input type="text" name="start_date" id="timeline_start_date"
+                                        class="form-control datepicker-timeline" placeholder="Start Date" required>
+                                    <span class="input-group-text">s/d</span>
+                                    <span class="input-group-text"><i class="bi bi-calendar-end"></i></span>
+                                    <input type="text" name="end_date" id="timeline_end_date"
+                                        class="form-control datepicker-timeline" placeholder="End Date" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
 
         @if ($errors->any())
             <div class="toast-container position-fixed top-0 end-0">
@@ -1399,11 +1551,23 @@
 
     @endsection
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             // Definisikan variabel otorisasi di JavaScript untuk akses mudah
             const isAuthorized = {{ $isAuthorized ? 'true' : 'false' }};
             const isOperation = {{ $isOperation ? 'true' : 'false' }};
+
+            // [BARU] Inisialisasi Flatpickr untuk modal office
+            flatpickr(".datepicker-office", {
+                dateFormat: "Y-m-d",
+            });
+
+            // [BARU] Inisialisasi Flatpickr untuk modal timeline
+            flatpickr(".datepicker-timeline", {
+                dateFormat: "Y-m-d",
+            });
+
 
             // [FIX] Define kantong lists from PHP for the dynamic dropdown
             const pmKantongs = @json($pm_kantongs);
@@ -1413,6 +1577,39 @@
             const projectHistoryModalEl = document.getElementById('ProjectHistoryModal');
             const addAccessModal = document.getElementById('AddAccessModal');
             const deleteGateModal = document.getElementById('DeleteGateModal');
+            const editTimelineModal = document.getElementById('EditTimelineModal'); // [BARU]
+
+            // [DIUBAH] Event listener untuk modal edit timeline
+            if (editTimelineModal) {
+                editTimelineModal.addEventListener('show.bs.modal', function(event) {
+                    const trigger = event.relatedTarget;
+                    const type = trigger.getAttribute('data-type');
+                    const startDate = trigger.getAttribute('data-start-date');
+                    const endDate = trigger.getAttribute('data-end-date');
+
+                    const modal = this;
+                    const form = modal.querySelector('#editTimelineForm');
+
+                    // [DIUBAH] URL action form di-set secara dinamis menggunakan URL hardcode
+                    const baseUrl = "/projects/{{ $project_code }}/tasks/v2/timeline";
+                    form.setAttribute('action', baseUrl + '/' + type);
+
+                    modal.querySelector('#EditTimelineModalLabel').textContent = 'Edit Timeline ' + type;
+                    modal.querySelector('#timeline_type_display').textContent = 'PERAKITAN ASSET ' +
+                        type;
+
+                    // [DIUBAH] Logic untuk hidden input sudah dihapus
+
+                    // Gunakan instance Flatpickr untuk set tanggal
+                    flatpickr(modal.querySelector('#timeline_start_date'), {
+                        dateFormat: "Y-m-d"
+                    }).setDate(startDate, true);
+                    flatpickr(modal.querySelector('#timeline_end_date'), {
+                        dateFormat: "Y-m-d"
+                    }).setDate(endDate, true);
+                });
+            }
+
 
             // BARU & DIPERBAIKI: Script untuk modal Tambah Access
             if (addAccessModal) {
@@ -1559,7 +1756,7 @@
                     modal.querySelector('#edit_gate_nama_gate').value = namaGate;
                     modal.querySelector('#edit_gate_ip_address').value = ipAddress;
                     modal.querySelector('#edit_gate_nama_kantong').value =
-                    namaKantong; // [FIX] Set value untuk hidden input
+                        namaKantong; // [FIX] Set value untuk hidden input
                 });
             }
 
@@ -1665,53 +1862,6 @@
     </script>
 
 
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const isAuthorized = {{ $isAuthorized ? 'true' : 'false' }};
-            const isOperation = {{ $isOperation ? 'true' : 'false' }};
-
-            const updateItemGroupModal = document.getElementById('UpdateItemGroupModal');
-            if (updateItemGroupModal) {
-                updateItemGroupModal.addEventListener('show.bs.modal', function(event) {
-                    const button = event.relatedTarget;
-                    const modal = this;
-
-                    // Ekstrak informasi dari atribut data-*
-                    const itemName = button.getAttribute('data-item-name');
-                    const quantity = button.getAttribute('data-quantity');
-                    const status = button.getAttribute('data-status');
-                    const originalItems = button.getAttribute('data-original-items');
-
-                    // Perbarui konten modal
-                    modal.querySelector('#group_nama_item').value = itemName;
-                    modal.querySelector('#group_quantity').value = quantity;
-                    modal.querySelector('#group_status').value = status;
-                    modal.querySelector('#group_original_items').value = originalItems;
-                    modal.querySelector('#group_bukti').value = '';
-
-                    // Ambil elemen modal untuk dimanipulasi
-                    const modalTitle = modal.querySelector('#updateItemGroupModalTitle');
-                    const buktiSection = modal.querySelector('#group_bukti_section');
-                    const statusSelect = modal.querySelector('#group_status');
-                    const saveButton = modal.querySelector('#saveItemGroupChangesBtn');
-
-                    // Atur modal berdasarkan peran (LOGIKA DIPERBAIKI)
-                    if (isOperation) {
-                        modalTitle.textContent = 'Update Item Group';
-                        buktiSection.style.display = 'block';
-                        statusSelect.disabled = false;
-                        saveButton.style.display = 'block';
-                    } else if (isAuthorized) {
-                        modalTitle.textContent = 'Lihat Item Group';
-                        buktiSection.style.display = 'none'; // Sembunyikan opsi upload
-                        statusSelect.disabled = true; // Nonaktifkan pilihan status
-                        saveButton.style.display = 'none'; // Sembunyikan tombol simpan
-                    }
-                });
-            }
-        });
-    </script>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -2008,6 +2158,54 @@
                         alert('Gagal menghapus kartu: ' + error.message);
                     }
                 }
+            }
+        });
+    </script>
+
+    {{-- Pindahkan script ini ke bawah agar bisa mengakses variabel isAuthorized yang didefinisikan di script sebelumnya --}}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const isAuthorized = {{ $isAuthorized ? 'true' : 'false' }};
+            const isOperation = {{ $isOperation ? 'true' : 'false' }};
+
+            const updateItemGroupModal = document.getElementById('UpdateItemGroupModal');
+            if (updateItemGroupModal) {
+                updateItemGroupModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const modal = this;
+
+                    // Ekstrak informasi dari atribut data-*
+                    const itemName = button.getAttribute('data-item-name');
+                    const quantity = button.getAttribute('data-quantity');
+                    const status = button.getAttribute('data-status');
+                    const originalItems = button.getAttribute('data-original-items');
+
+                    // Perbarui konten modal
+                    modal.querySelector('#group_nama_item').value = itemName;
+                    modal.querySelector('#group_quantity').value = quantity;
+                    modal.querySelector('#group_status').value = status;
+                    modal.querySelector('#group_original_items').value = originalItems;
+                    modal.querySelector('#group_bukti').value = '';
+
+                    // Ambil elemen modal untuk dimanipulasi
+                    const modalTitle = modal.querySelector('#updateItemGroupModalTitle');
+                    const buktiSection = modal.querySelector('#group_bukti_section');
+                    const statusSelect = modal.querySelector('#group_status');
+                    const saveButton = modal.querySelector('#saveItemGroupChangesBtn');
+
+                    // Atur modal berdasarkan peran (LOGIKA DIPERBAIKI)
+                    if (isOperation) {
+                        modalTitle.textContent = 'Update Item Group';
+                        buktiSection.style.display = 'block';
+                        statusSelect.disabled = false;
+                        saveButton.style.display = 'block';
+                    } else if (isAuthorized) {
+                        modalTitle.textContent = 'Lihat Item Group';
+                        buktiSection.style.display = 'none'; // Sembunyikan opsi upload
+                        statusSelect.disabled = true; // Nonaktifkan pilihan status
+                        saveButton.style.display = 'none'; // Sembunyikan tombol simpan
+                    }
+                });
             }
         });
     </script>

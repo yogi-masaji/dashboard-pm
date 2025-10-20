@@ -40,7 +40,24 @@ class TaskV2Controller extends Controller
             abort(404);
         }
         $project = Project::where('project_code', $project_code)->firstOrFail();
-        return view('add_kantong_pm_pk', compact('project_code', 'project', 'type'));
+
+        // [DIUBAH] Cek apakah sudah ada task untuk tipe ini untuk menentukan mode form
+        $existingTask = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', strtoupper($type))
+            ->first();
+
+        $isAddingKantong = !is_null($existingTask);
+        $existingStartDate = $existingTask->start_date ?? null;
+        $existingEndDate = $existingTask->end_date ?? null;
+
+        return view('add_kantong_pm_pk', compact(
+            'project_code',
+            'project',
+            'type',
+            'isAddingKantong',   // Flag untuk view: true jika hanya menambah kantong
+            'existingStartDate', // Kirim tanggal yang ada ke view
+            'existingEndDate'    // Kirim tanggal yang ada ke view
+        ));
     }
 
 
@@ -56,6 +73,11 @@ class TaskV2Controller extends Controller
         $request->validate([
             'kantong_pm.*' => 'nullable|string|max:255',
             'kantong_pk.*' => 'nullable|string|max:255',
+            // BARU: Validasi untuk timeline
+            'start_date_pm' => 'nullable|date',
+            'end_date_pm' => 'nullable|date|after_or_equal:start_date_pm',
+            'start_date_pk' => 'nullable|date',
+            'end_date_pk' => 'nullable|date|after_or_equal:start_date_pk',
         ]);
 
         // Filter input yang kosong
@@ -69,6 +91,11 @@ class TaskV2Controller extends Controller
         $kantongData = [
             'pm' => $kantong_pm,
             'pk' => $kantong_pk,
+            // BARU: Simpan timeline ke array
+            'start_date_pm' => $request->input('start_date_pm'),
+            'end_date_pm' => $request->input('end_date_pm'),
+            'start_date_pk' => $request->input('start_date_pk'),
+            'end_date_pk' => $request->input('end_date_pk'),
         ];
 
         // Simpan ke session untuk digunakan di langkah berikutnya
@@ -93,23 +120,40 @@ class TaskV2Controller extends Controller
 
         $kantong_pm = [];
         $kantong_pk = [];
+        $kantongData = [];
 
         if ($type == 'pm') {
-            $request->validate(['kantong_pm.*' => 'nullable|string|max:255']);
+            $request->validate([
+                'kantong_pm.*' => 'nullable|string|max:255',
+                'start_date_pm' => 'required|date',
+                'end_date_pm' => 'required|date|after_or_equal:start_date_pm',
+            ]);
             $kantong_pm = array_filter($request->input('kantong_pm', []));
+            $kantongData = [
+                'pm' => $kantong_pm,
+                'pk' => [],
+                'start_date_pm' => $request->input('start_date_pm'),
+                'end_date_pm' => $request->input('end_date_pm'),
+            ];
         } else { // type == 'pk'
-            $request->validate(['kantong_pk.*' => 'nullable|string|max:255']);
+            $request->validate([
+                'kantong_pk.*' => 'nullable|string|max:255',
+                'start_date_pk' => 'required|date',
+                'end_date_pk' => 'required|date|after_or_equal:start_date_pk',
+            ]);
             $kantong_pk = array_filter($request->input('kantong_pk', []));
+            $kantongData = [
+                'pm' => [],
+                'pk' => $kantong_pk,
+                'start_date_pk' => $request->input('start_date_pk'),
+                'end_date_pk' => $request->input('end_date_pk'),
+            ];
         }
 
         if (empty($kantong_pm) && empty($kantong_pk)) {
             return redirect()->back()->withErrors(['msg' => 'Harap isi setidaknya satu kantong.'])->withInput();
         }
 
-        $kantongData = [
-            'pm' => $kantong_pm,
-            'pk' => $kantong_pk,
-        ];
 
         // Simpan ke session untuk digunakan di langkah berikutnya
         Session::put('kantong_data_' . $project_code, $kantongData);
@@ -150,6 +194,14 @@ class TaskV2Controller extends Controller
     {
         $project = Project::where('project_code', $project_code)->firstOrFail();
         $accessData = $request->input('access', []);
+
+        // [FIX]: Ambil data timeline LANGSUNG DARI SESSION untuk memastikan data tidak hilang
+        $kantongData = Session::get('kantong_data_' . $project_code);
+
+        $startDatePm = $kantongData['start_date_pm'] ?? null;
+        $endDatePm = $kantongData['end_date_pm'] ?? null;
+        $startDatePk = $kantongData['start_date_pk'] ?? null;
+        $endDatePk = $kantongData['end_date_pk'] ?? null;
 
         // Daftar standar task yang akan dibuat untuk setiap gate
         $tasksList = [
@@ -195,6 +247,8 @@ class TaskV2Controller extends Controller
                                     'nama_gate' => $nama_gate,
                                     'task' => $taskName,
                                     'status' => 'Belum Dikerjakan',
+                                    'start_date' => $startDatePm,
+                                    'end_date' => $endDatePm,
                                     'created_at' => $now,
                                     'updated_at' => $now,
                                 ];
@@ -221,6 +275,8 @@ class TaskV2Controller extends Controller
                                     'nama_gate' => $nama_gate,
                                     'task' => $taskName,
                                     'status' => 'Belum Dikerjakan',
+                                    'start_date' => $startDatePk,
+                                    'end_date' => $endDatePk,
                                     'created_at' => $now,
                                     'updated_at' => $now,
                                 ];
@@ -252,6 +308,7 @@ class TaskV2Controller extends Controller
      */
     public function addAccess(Request $request, $project_code)
     {
+        // [FIX] Validasi disederhanakan, tanggal tidak lagi diinput dari modal
         $validator = Validator::make($request->all(), [
             'nama_kantong' => 'required|string|max:255',
             'tipe_gate' => 'required|string|in:PM,PK',
@@ -267,6 +324,17 @@ class TaskV2Controller extends Controller
         $tipe_gate = $request->input('tipe_gate');
         $jenis = $request->input('jenis');
         $jumlah = $request->input('jumlah');
+
+        // [FIX] Ambil timeline yang sudah ada secara OTOMATIS dari task lain dengan tipe yang sama
+        $existingTask = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', $tipe_gate)
+            ->select('start_date', 'end_date')
+            ->first();
+
+        // Gunakan tanggal yang ada, atau NULL jika tidak ditemukan
+        $start_date = $existingTask->start_date ?? null;
+        $end_date = $existingTask->end_date ?? null;
+
 
         // 1. Cari nomor gate terakhir untuk jenis kendaraan ini
         $existingGates = TaskV2::where('project_code', $project_code)
@@ -325,6 +393,8 @@ class TaskV2Controller extends Controller
                     'nama_gate'    => $nama_gate,
                     'task'         => $taskName,
                     'status'       => 'Belum Dikerjakan',
+                    'start_date'   => $start_date, // [FIX] Gunakan tanggal yang sudah ada
+                    'end_date'     => $end_date,   // [FIX] Gunakan tanggal yang sudah ada
                     'created_at'   => $now,
                     'updated_at'   => $now,
                 ];
@@ -336,6 +406,7 @@ class TaskV2Controller extends Controller
             TaskV2::insert($tasksToInsert);
         }
 
+        // [FIX] Query update tidak lagi diperlukan karena tanggal sudah konsisten
         return redirect()->back()->with('success', "{$jumlah} access baru untuk {$nama_kantong} berhasil ditambahkan.");
     }
 
@@ -349,10 +420,33 @@ class TaskV2Controller extends Controller
      */
     public function storeOfficeTask(Request $request, $project_code)
     {
+        // [DIUBAH] Logika untuk menangani timeline office
         $request->validate([
             'nama' => 'required|string|max:255',
             'ip'   => 'required|string|max:255',
         ]);
+
+        $startDate = null;
+        $endDate = null;
+
+        // Cek apakah sudah ada task office sebelumnya di proyek ini
+        $existingOfficeTask = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'OFFICE')
+            ->first();
+
+        if ($existingOfficeTask) {
+            // Jika sudah ada, gunakan timeline yang ada
+            $startDate = $existingOfficeTask->start_date;
+            $endDate = $existingOfficeTask->end_date;
+        } else {
+            // Jika ini yang pertama, validasi dan ambil tanggal dari request
+            $request->validate([
+                'start_date' => 'required|date',
+                'end_date'   => 'required|date|after_or_equal:start_date',
+            ]);
+            $startDate = $request->input('start_date');
+            $endDate = $request->input('end_date');
+        }
 
         $officeTasksList = [
             'PC',
@@ -379,6 +473,8 @@ class TaskV2Controller extends Controller
                 'task'         => $taskName,
                 'status'       => 'Belum Dikerjakan',
                 'executor'     => Auth::user()->name,
+                'start_date'   => $startDate, // Terapkan timeline
+                'end_date'     => $endDate,   // Terapkan timeline
                 'created_at'   => $now,
                 'updated_at'   => $now,
             ]);
@@ -607,5 +703,51 @@ class TaskV2Controller extends Controller
             ->delete();
 
         return redirect()->back()->with('success', 'Gate ' . $nama_gate . ' beserta semua tugasnya berhasil dihapus.');
+    }
+
+    /**
+     * [DIUBAH] Memperbarui timeline untuk semua task dalam satu grup (PM, PK, atau OFFICE).
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @param string $type Tipe yang didapat dari URL (PM, PK, OFFICE)
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function updateTimeline(Request $request, $project_code, $type)
+    {
+        $validator = Validator::make($request->all(), [
+            'start_date' => 'required|date',
+            'end_date'   => 'required|date|after_or_equal:start_date',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+
+        // Validasi tipe dari parameter URL
+        if (!in_array($type, ['PM', 'PK', 'OFFICE'])) {
+            return redirect()->back()->withErrors(['msg' => 'Tipe timeline tidak valid.']);
+        }
+
+        $tipe_gate = $type;
+
+        // Cek apakah ada task untuk tipe tersebut
+        $tasksExist = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', $tipe_gate)
+            ->exists();
+
+        if (!$tasksExist) {
+            return redirect()->back()->withErrors(['msg' => 'Tidak ada tugas yang ditemukan untuk tipe ' . $tipe_gate . '.']);
+        }
+
+        // Lakukan update massal
+        TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', $tipe_gate)
+            ->update([
+                'start_date' => $request->input('start_date'),
+                'end_date'   => $request->input('end_date'),
+            ]);
+
+        return redirect()->back()->with('success', 'Timeline untuk ' . $tipe_gate . ' berhasil diperbarui.');
     }
 }

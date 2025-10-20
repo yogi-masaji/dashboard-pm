@@ -94,7 +94,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/project/{project_code}/add-item', [ItemController::class, 'store'])->name('additem.store');
     Route::get('/project/{project_code}/edit-item', [ItemController::class, 'edit'])->name('edititem');
     Route::put('/project/{project_code}/edit-item', [ItemController::class, 'update'])->name('edititem.update');
-
+    Route::put('/projects/{project_code}/tasks/v2/timeline/{type}', [TaskV2Controller::class, 'updateTimeline'])->name('tasks.v2.timeline.update');
     // [BARU] Rute untuk log histori item
     Route::get('/project/{project_code}/item-logs', [ItemController::class, 'showLogDates'])->name('item-logs.dates');
     Route::get('/project/{project_code}/item-logs/{date}', [ItemController::class, 'showLogByDate'])->name('item-logs.details');

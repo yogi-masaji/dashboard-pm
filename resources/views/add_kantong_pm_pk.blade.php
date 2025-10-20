@@ -12,6 +12,8 @@
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
         {{-- Added Bootstrap Icons --}}
         <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+        {{-- [BARU] Flatpickr CSS for easy date picking --}}
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     </head>
 
     <body>
@@ -47,12 +49,45 @@
                                 <div class="card-header bg-primary text-white">
                                     <h5 class="mb-0">Access PM (Pintu Masuk)</h5>
                                 </div>
-                                <div class="card-body" id="kantong-pm-container">
-                                    <div class="input-group mb-2">
-                                        <input type="text" name="kantong_pm[]" class="form-control"
-                                            placeholder="Nama Kantong Masuk">
-                                        <button class="btn btn-outline-danger remove-row-btn" type="button"><i
-                                                class="bi bi-trash"></i></button>
+                                <div class="card-body">
+                                    {{-- [FIX] Tampilkan timeline atau date picker secara kondisional --}}
+                                    @if (isset($isAddingKantong) && $isAddingKantong)
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold">Timeline PM</label>
+                                            <div class="alert alert-info py-2">
+                                                <i class="bi bi-info-circle-fill me-1"></i>
+                                                Menggunakan timeline yang sudah ada:
+                                                <strong>{{ \Carbon\Carbon::parse($existingStartDate)->format('d M Y') }} -
+                                                    {{ \Carbon\Carbon::parse($existingEndDate)->format('d M Y') }}</strong>
+                                            </div>
+                                            {{-- [FIX] Hidden inputs ditambahkan untuk mengirim data tanggal yang ada --}}
+                                            <input type="hidden" name="start_date_pm" value="{{ $existingStartDate }}">
+                                            <input type="hidden" name="end_date_pm" value="{{ $existingEndDate }}">
+                                        </div>
+                                    @else
+                                        {{-- Tampilkan date picker hanya jika ini adalah pembuatan task baru --}}
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold">Timeline PM</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="bi bi-calendar-start"></i></span>
+                                                <input type="text" name="start_date_pm" class="form-control datepicker"
+                                                    placeholder="Start Date" required>
+                                                <span class="input-group-text">s/d</span>
+                                                <span class="input-group-text"><i class="bi bi-calendar-end"></i></span>
+                                                <input type="text" name="end_date_pm" class="form-control datepicker"
+                                                    placeholder="End Date" required>
+                                            </div>
+                                        </div>
+                                    @endif
+                                    <hr>
+                                    <div id="kantong-pm-container">
+                                        <label class="form-label">Nama Kantong PM</label>
+                                        <div class="input-group mb-2">
+                                            <input type="text" name="kantong_pm[]" class="form-control"
+                                                placeholder="Nama Kantong Masuk">
+                                            <button class="btn btn-outline-danger remove-row-btn" type="button"><i
+                                                    class="bi bi-trash"></i></button>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="card-footer bg-light">
@@ -68,15 +103,48 @@
                     @if ($isPk || $isBoth)
                         <div class="{{ $isBoth ? 'col-md-6' : 'col-md-12' }}">
                             <div class="card shadow-sm">
-                                <div class="card-header bg-danger text-dark">
+                                <div class="card-header bg-danger text-white">
                                     <h5 class="mb-0">Access PK (Pintu Keluar)</h5>
                                 </div>
-                                <div class="card-body" id="kantong-pk-container">
-                                    <div class="input-group mb-2">
-                                        <input type="text" name="kantong_pk[]" class="form-control"
-                                            placeholder="Nama Kantong Keluar">
-                                        <button class="btn btn-outline-danger remove-row-btn" type="button"><i
-                                                class="bi bi-trash"></i></button>
+                                <div class="card-body">
+                                    {{-- [FIX] Tampilkan timeline atau date picker secara kondisional --}}
+                                    @if (isset($isAddingKantong) && $isAddingKantong)
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold">Timeline PK</label>
+                                            <div class="alert alert-info py-2">
+                                                <i class="bi bi-info-circle-fill me-1"></i>
+                                                Menggunakan timeline yang sudah ada:
+                                                <strong>{{ \Carbon\Carbon::parse($existingStartDate)->format('d M Y') }} -
+                                                    {{ \Carbon\Carbon::parse($existingEndDate)->format('d M Y') }}</strong>
+                                            </div>
+                                            {{-- [FIX] Hidden inputs ditambahkan untuk mengirim data tanggal yang ada --}}
+                                            <input type="hidden" name="start_date_pk" value="{{ $existingStartDate }}">
+                                            <input type="hidden" name="end_date_pk" value="{{ $existingEndDate }}">
+                                        </div>
+                                    @else
+                                        {{-- Tampilkan date picker hanya jika ini adalah pembuatan task baru --}}
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold">Timeline PK</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="bi bi-calendar-start"></i></span>
+                                                <input type="text" name="start_date_pk" class="form-control datepicker"
+                                                    placeholder="Start Date" required>
+                                                <span class="input-group-text">s/d</span>
+                                                <span class="input-group-text"><i class="bi bi-calendar-end"></i></span>
+                                                <input type="text" name="end_date_pk" class="form-control datepicker"
+                                                    placeholder="End Date" required>
+                                            </div>
+                                        </div>
+                                    @endif
+                                    <hr>
+                                    <div id="kantong-pk-container">
+                                        <label class="form-label">Nama Kantong PK</label>
+                                        <div class="input-group mb-2">
+                                            <input type="text" name="kantong_pk[]" class="form-control"
+                                                placeholder="Nama Kantong Keluar">
+                                            <button class="btn btn-outline-danger remove-row-btn" type="button"><i
+                                                    class="bi bi-trash"></i></button>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="card-footer bg-light">
@@ -97,6 +165,18 @@
             </form>
         </div>
 
+        {{-- [FIX] Hanya muat & jalankan script jika datepicker benar-benar diperlukan --}}
+        @if (!isset($isAddingKantong) || $isAddingKantong === false)
+            <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+            <script>
+                // Inisialisasi Flatpickr hanya jika elemennya ada
+                flatpickr(".datepicker", {
+                    dateFormat: "Y-m-d",
+                });
+            </script>
+        @endif
+
+
         <script>
             function addRow(type) {
                 const container = document.getElementById(`kantong-${type}-container`);
@@ -111,8 +191,7 @@
 
             document.body.addEventListener('click', function(e) {
                 if (e.target && e.target.closest('.remove-row-btn')) {
-                    // Pastikan tidak menghapus baris input terakhir
-                    const container = e.target.closest('.card-body');
+                    const container = e.target.closest('.card-body').querySelector('[id^="kantong-"]');
                     if (container.querySelectorAll('.input-group').length > 1) {
                         e.target.closest('.input-group').remove();
                     }

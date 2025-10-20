@@ -42,6 +42,8 @@ class TaskV2 extends Model
         'status',
         'notes',
         'outstanding',
+        'start_date',
+        'end_date',
     ];
 
     /**
