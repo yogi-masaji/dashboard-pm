@@ -67,9 +67,8 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/custom-tasks/{customTask}', [CustomTaskController::class, 'destroy'])->name('custom-tasks.destroy');
 
     Route::middleware(['role:Admin,Manajer'])->group(function () {
-        Route::get('/add-project', function () {
-            return view('addproject');
-        })->name('addproject');
+        // MODIFIED: Menggunakan controller untuk bisa passing data users ke view
+        Route::get('/add-project', [ProjectController::class, 'create'])->name('addproject');
 
         Route::post('/add-project', [ProjectController::class, 'newProject'])
             ->name('addproject.store');

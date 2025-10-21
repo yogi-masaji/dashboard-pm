@@ -23,6 +23,7 @@ class Project extends Model
         'pic',
         'pic_ops',
         'pic_it',
+        'helpers',
         'bidang_usaha',
         'alamat',
         'target_live_project',
@@ -35,6 +36,11 @@ class Project extends Model
         'status',
         'notes',
     ];
+
+    protected $casts = [
+        'helpers' => 'array',
+    ];
+
     public function kantongs()
     {
         return $this->hasMany(Kantong::class, 'project_code', 'project_code');

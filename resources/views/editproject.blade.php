@@ -9,6 +9,12 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Tom Select CSS for creatable dropdowns -->
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
+
+    <!-- BARU: Select2 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,6 +68,21 @@
             border-radius: 8px;
             border-color: #d1d9e2;
             height: 44px;
+        }
+
+        /* BARU: Penyesuaian untuk Select2 */
+        .input-group-icon .select2-container--bootstrap-5 .select2-selection {
+            padding-left: 2.2rem;
+            min-height: 44px;
+            border-radius: 8px;
+            border-color: #d1d9e2;
+            padding-top: 5px;
+        }
+
+        .input-group-icon .select2-container--bootstrap-5.select2-container--focus .select2-selection,
+        .input-group-icon .select2-container--bootstrap-5.select2-container--open .select2-selection {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
         }
 
         .input-group-icon .input-icon {
@@ -362,14 +383,42 @@
                                     placeholder="PIC IT" value="{{ old('pic_it', $project->pic_it) }}" required>
                             </div>
                         </div>
+
+                        <!-- BARU: Field untuk Helper -->
+                        <div class="form-group">
+                            <label for="helpers" class="form-label">Helper (Max. 3 Orang)</label>
+                            <div class="input-group-icon">
+                                <i class="bi bi-people-fill input-icon"></i>
+                                <select id="helpers" name="helpers[]" class="form-select" multiple="multiple">
+                                    {{-- Pastikan variable $users dikirim dari controller --}}
+                                    @php
+                                        // Pastikan helpers adalah array, default ke array kosong jika null atau tidak ada.
+                                        $projectHelpers = $project->helpers ?? [];
+                                    @endphp
+                                    @foreach ($users as $user)
+                                        {{-- Gunakan old() untuk menjaga state saat validasi gagal, fallback ke data dari database --}}
+                                        <option value="{{ $user->id }}"
+                                            {{ in_array($user->id, old('helpers', $projectHelpers)) ? 'selected' : '' }}>
+                                            {{ $user->name }} - ({{ $user->role }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+
+
                         <div class="form-group">
                             <label for="notes" class="form-label">Notes</label>
-                            <div class="input-group-icon">
-                                <i class="bi bi-journal-text input-icon" style="top: 1rem; transform: translateY(0);"></i>
-                                <textarea id="notes" class="form-control" name="notes" rows="5"
+                            <div class="input-group-icon" style="position: relative; width: 100%;">
+                                <i class="bi bi-journal-text input-icon"
+                                    style="position: absolute; left: 10px; top: 20px; font-size: 1.2rem; color: #6c757d;"></i>
+
+                                <textarea id="notes" class="form-control ps-5" name="notes" rows="8"
+                                    style="height: 220px !important; font-size: 1rem; padding-top: 12px; resize: vertical;"
                                     placeholder="Tambahkan catatan untuk proyek ini...">{{ old('notes', $project->notes) }}</textarea>
                             </div>
                         </div>
+
 
                         <!-- Submit Button -->
                         <div class="d-flex justify-content-end mt-4">
@@ -382,8 +431,15 @@
         </div>
     @endsection
 
+    <!-- BARU: jQuery (diperlukan untuk Select2) -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
     <!-- Tom Select JS for creatable dropdowns -->
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+
+    <!-- BARU: Select2 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             // Function to initialize TomSelect and set the value
@@ -420,6 +476,16 @@
             // Initialize Standard Selects with search
             new TomSelect('#projectCategory', {});
             new TomSelect('#ModelParkir', {});
+        });
+
+        // BARU: Inisialisasi Select2 untuk Helper
+        $(document).ready(function() {
+            $('#helpers').select2({
+                theme: "bootstrap-5",
+                placeholder: 'Pilih maksimal 3 helper',
+                maximumSelectionLength: 3,
+                allowClear: true
+            });
         });
     </script>
 </body>

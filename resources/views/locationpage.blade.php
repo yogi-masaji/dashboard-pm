@@ -64,10 +64,24 @@
 
         {{-- Menentukan otorisasi di awal untuk penggunaan berulang --}}
         @php
-            $isAuthorized =
-                auth()->check() &&
-                ((auth()->user()->role == 'Staff' && auth()->user()->division == 'IT') ||
-                    auth()->user()->role == 'Manajer');
+            // Mengambil data project secara langsung di view untuk mengakses field 'helpers'.
+            // Ini adalah solusi praktis karena variabel $project_code sudah tersedia.
+            $project = \App\Models\Project::where('project_code', $project_code)->first();
+
+            // Cek role dasar
+            $isStaffIT = auth()->check() && (auth()->user()->role == 'Staff' && auth()->user()->division == 'IT');
+            $isManager = auth()->check() && auth()->user()->role == 'Manajer';
+
+            // Cek apakah user adalah helper untuk project ini.
+            $projectHelpers = $project->helpers ?? []; // Ambil data helper, default array kosong jika tidak ada atau project null.
+            $isHelper = auth()->check() && in_array(auth()->id(), $projectHelpers);
+
+            // Otorisasi diberikan jika user adalah Staff IT, Manajer, ATAU seorang helper.
+            $isAuthorized = $isManager || $isHelper;
+
+            $isAuthorizedViewChecklist = $isManager || $isStaffIT || $isHelper;
+
+            // Otorisasi untuk operation tetap sama
             $isOperation = auth()->check() && auth()->user()->role == 'Operation';
         @endphp
 
@@ -102,6 +116,25 @@
                         </div>
                         <div class="mb-3">
                             <strong>PIC IT:</strong> <span class="text-muted">{{ $pic_it }}</span>
+                        </div>
+                        @php
+                            $helperIds = $project->helpers ?? [];
+
+                            if (is_string($helperIds)) {
+                                $helperIds = json_decode($helperIds, true);
+                            }
+
+                            $helpers = \App\Models\User::whereIn('id', $helperIds)->get(['name']);
+                        @endphp
+                        <div class="mb-3">
+                            <strong>HELPER: </strong>
+                            <span class="text-muted">
+                                @if ($helpers->isNotEmpty())
+                                    {{ $helpers->pluck('name')->join(', ') }}
+                                @else
+                                    -
+                                @endif
+                            </span>
                         </div>
                         <div class="mb-3">
                             <strong>Alamat:</strong> <span class="text-muted">{{ $alamat }}</span>
@@ -263,6 +296,14 @@
                                 {{ \Carbon\Carbon::parse($pm_timeline_end)->format('d M Y') }}
                             </p>
                         </div>
+                    @elseif (!$pm_tasks->isEmpty() && $isAuthorized)
+                        <div class="timeline-container editable-timeline" data-bs-toggle="modal"
+                            data-bs-target="#EditTimelineModal" data-type="PM" data-start-date="" data-end-date="">
+                            <p class="text-muted mb-0 small">
+                                <i class="bi bi-calendar-plus me-1"></i>
+                                <strong>Set Timeline</strong>
+                            </p>
+                        </div>
                     @endif
                 </div>
 
@@ -368,6 +409,9 @@
                                                         case 'Terseting Belum Terpasang':
                                                             $badgeClass = 'bg-info text-dark';
                                                             break;
+                                                        case 'Belum Ada Asset':
+                                                            $badgeClass = 'bg-light text-dark';
+                                                            break;
                                                     }
                                                 @endphp
                                                 <span class="badge {{ $badgeClass }}">{{ $currentTask->status }}</span>
@@ -419,6 +463,14 @@
                                 <strong>Timeline:</strong>
                                 {{ \Carbon\Carbon::parse($pk_timeline_start)->format('d M Y') }} -
                                 {{ \Carbon\Carbon::parse($pk_timeline_end)->format('d M Y') }}
+                            </p>
+                        </div>
+                    @elseif (!$pk_tasks->isEmpty() && $isAuthorized)
+                        <div class="timeline-container editable-timeline" data-bs-toggle="modal"
+                            data-bs-target="#EditTimelineModal" data-type="PK" data-start-date="" data-end-date="">
+                            <p class="text-muted mb-0 small">
+                                <i class="bi bi-calendar-plus me-1"></i>
+                                <strong>Set Timeline</strong>
                             </p>
                         </div>
                     @endif
@@ -525,6 +577,9 @@
                                                         case 'Terseting Belum Terpasang':
                                                             $badgeClass = 'bg-info text-dark';
                                                             break;
+                                                        case 'Belum Ada Asset':
+                                                            $badgeClass = 'bg-light text-dark';
+                                                            break;
                                                     }
                                                 @endphp
                                                 <span class="badge {{ $badgeClass }}">{{ $currentTask->status }}</span>
@@ -578,6 +633,14 @@
                                 {{ \Carbon\Carbon::parse($office_timeline_end)->format('d M Y') }}
                             </p>
                         </div>
+                    @elseif (!$office_tasks->isEmpty() && $isAuthorized)
+                        <div class="timeline-container editable-timeline" data-bs-toggle="modal"
+                            data-bs-target="#EditTimelineModal" data-type="OFFICE" data-start-date="" data-end-date="">
+                            <p class="text-muted mb-0 small">
+                                <i class="bi bi-calendar-plus me-1"></i>
+                                <strong>Set Timeline</strong>
+                            </p>
+                        </div>
                     @endif
                 </div>
 
@@ -597,7 +660,7 @@
                 <table class="table table-bordered table-hover">
                     <thead class="table-light text-center">
                         <tr>
-                            <th>Office</th>
+                            <th>Asset Office</th>
                             <th>IP</th>
                             @foreach ($officeTaskColumns as $col)
                                 <th>{{ $col }}</th>
@@ -657,6 +720,9 @@
                                                         break;
                                                     case 'Terseting Belum Terpasang':
                                                         $badgeClass = 'bg-info text-dark';
+                                                        break;
+                                                    case 'Belum Ada Asset':
+                                                        $badgeClass = 'bg-light text-dark';
                                                         break;
                                                 }
                                             @endphp
@@ -918,6 +984,7 @@
                                     <option value="Belum Aktif">Belum Aktif</option>
                                     <option value="Tidak Pakai">Tidak Pakai</option>
                                     <option value="Terseting Belum Terpasang">Terseting Belum Terpasang</option>
+                                    <option value="Belum Ada Asset">Belum Ada Asset</option>
                                 </select>
                             </div>
 
@@ -1120,7 +1187,7 @@
                                         </td>
                                         <td>
                                             {{-- Logika terbalik: Operation bisa update, yang lain lihat --}}
-                                            @if ($isOperation || $isAuthorized)
+                                            @if ($isOperation || $isAuthorizedViewChecklist)
                                                 <button type="button" class="btn btn-primary btn-sm edit-item-group-btn"
                                                     data-bs-toggle="modal" data-bs-target="#UpdateItemGroupModal"
                                                     data-item-name="{{ $item->nama_item }}"
@@ -1594,19 +1661,25 @@
                     const baseUrl = "/projects/{{ $project_code }}/tasks/v2/timeline";
                     form.setAttribute('action', baseUrl + '/' + type);
 
-                    modal.querySelector('#EditTimelineModalLabel').textContent = 'Edit Timeline ' + type;
+                    // [DIUBAH] Judul modal dinamis
+                    if (startDate && endDate) {
+                        modal.querySelector('#EditTimelineModalLabel').textContent = 'Edit Timeline ' +
+                            type;
+                    } else {
+                        modal.querySelector('#EditTimelineModalLabel').textContent = 'Set Timeline ' +
+                            type;
+                    }
+
                     modal.querySelector('#timeline_type_display').textContent = 'PERAKITAN ASSET ' +
                         type;
 
-                    // [DIUBAH] Logic untuk hidden input sudah dihapus
-
-                    // Gunakan instance Flatpickr untuk set tanggal
+                    // Gunakan instance Flatpickr untuk set tanggal. Menggunakan `|| null` untuk menangani string kosong.
                     flatpickr(modal.querySelector('#timeline_start_date'), {
                         dateFormat: "Y-m-d"
-                    }).setDate(startDate, true);
+                    }).setDate(startDate || null, true);
                     flatpickr(modal.querySelector('#timeline_end_date'), {
                         dateFormat: "Y-m-d"
-                    }).setDate(endDate, true);
+                    }).setDate(endDate || null, true);
                 });
             }
 
@@ -2165,7 +2238,7 @@
     {{-- Pindahkan script ini ke bawah agar bisa mengakses variabel isAuthorized yang didefinisikan di script sebelumnya --}}
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const isAuthorized = {{ $isAuthorized ? 'true' : 'false' }};
+            const isAuthorized = {{ $isAuthorizedViewChecklist ? 'true' : 'false' }};
             const isOperation = {{ $isOperation ? 'true' : 'false' }};
 
             const updateItemGroupModal = document.getElementById('UpdateItemGroupModal');

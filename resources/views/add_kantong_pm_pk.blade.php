@@ -53,13 +53,13 @@
                                     {{-- [FIX] Tampilkan timeline atau date picker secara kondisional --}}
                                     @if (isset($isAddingKantong) && $isAddingKantong)
                                         <div class="mb-3">
-                                            <label class="form-label fw-bold">Timeline PM</label>
-                                            <div class="alert alert-info py-2">
-                                                <i class="bi bi-info-circle-fill me-1"></i>
-                                                Menggunakan timeline yang sudah ada:
-                                                <strong>{{ \Carbon\Carbon::parse($existingStartDate)->format('d M Y') }} -
-                                                    {{ \Carbon\Carbon::parse($existingEndDate)->format('d M Y') }}</strong>
-                                            </div>
+
+                                            <i class="bi bi-info-circle-fill me-1"></i>
+                                            <label class="form-label fw-bold">Timeline PM:</label>
+
+                                            <strong>{{ \Carbon\Carbon::parse($existingStartDate)->format('d M Y') }} -
+                                                {{ \Carbon\Carbon::parse($existingEndDate)->format('d M Y') }}</strong>
+
                                             {{-- [FIX] Hidden inputs ditambahkan untuk mengirim data tanggal yang ada --}}
                                             <input type="hidden" name="start_date_pm" value="{{ $existingStartDate }}">
                                             <input type="hidden" name="end_date_pm" value="{{ $existingEndDate }}">
@@ -110,13 +110,15 @@
                                     {{-- [FIX] Tampilkan timeline atau date picker secara kondisional --}}
                                     @if (isset($isAddingKantong) && $isAddingKantong)
                                         <div class="mb-3">
-                                            <label class="form-label fw-bold">Timeline PK</label>
-                                            <div class="alert alert-info py-2">
-                                                <i class="bi bi-info-circle-fill me-1"></i>
-                                                Menggunakan timeline yang sudah ada:
-                                                <strong>{{ \Carbon\Carbon::parse($existingStartDate)->format('d M Y') }} -
-                                                    {{ \Carbon\Carbon::parse($existingEndDate)->format('d M Y') }}</strong>
-                                            </div>
+                                            <i class="bi bi-info-circle-fill me-1"></i>
+                                            <label class="form-label fw-bold">Timeline PK:</label>
+
+                                            <strong>{{ \Carbon\Carbon::parse($existingStartDate)->format('d M Y') }} -
+                                                {{ \Carbon\Carbon::parse($existingEndDate)->format('d M Y') }}</strong>
+
+                                            {{-- [FIX] Hidden inputs ditambahkan untuk mengirim data tanggal yang ada --}}
+                                            <input type="hidden" name="start_date_pm" value="{{ $existingStartDate }}">
+                                            <input type="hidden" name="end_date_pm" value="{{ $existingEndDate }}">
                                             {{-- [FIX] Hidden inputs ditambahkan untuk mengirim data tanggal yang ada --}}
                                             <input type="hidden" name="start_date_pk" value="{{ $existingStartDate }}">
                                             <input type="hidden" name="end_date_pk" value="{{ $existingEndDate }}">

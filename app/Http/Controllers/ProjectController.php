@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule; // Import Rule
 use Illuminate\Support\Str;      // NEW: Import Str untuk generate random string
 use Illuminate\Support\Facades\DB; // NEW: Import DB untuk transaction
+use App\Models\User; // DITAMBAHKAN: Import model User
 
 // NEW: Tambahkan model dan fasad yang diperlukan untuk membuat board
 use App\Models\Board;
@@ -26,6 +27,15 @@ use Illuminate\Support\Facades\Auth;
 
 class ProjectController extends Controller
 {
+    // METHOD BARU: Untuk menampilkan form addproject dan mengirim data user
+    public function create()
+    {
+        // Mengambil semua user untuk ditampilkan di dropdown helper
+        // Anda bisa filter user berdasarkan role jika perlu, contoh: User::whereIn('role', ['Staff', 'Operation'])->get();
+        $users = User::all();
+        return view('addproject', compact('users'));
+    }
+
 
     public function newProject(Request $request)
     {
@@ -47,6 +57,8 @@ class ProjectController extends Controller
             'status_asset' => 'nullable|string|max:255',
             'project_category' => 'nullable|string|max:255',
             'model_parkir' => 'nullable|string|max:255',
+            'helpers' => 'nullable|array|max:3', // DITAMBAHKAN: validasi untuk helper, maks 3
+            'helpers.*' => 'exists:users,id', // DITAMBAHKAN: memastikan setiap value helper adalah id user yang valid
         ]);
 
         // Logic to generate id_por_ir
@@ -89,6 +101,7 @@ class ProjectController extends Controller
             'project_category' => $request->project_category,
             'model_parkir' => $request->model_parkir,
             'notes' => $request->notes,
+            'helpers' => $request->helpers, // DITAMBAHKAN: Menyimpan data helper
             'status' => 'New Project',
         ]);
 
@@ -169,7 +182,8 @@ class ProjectController extends Controller
     public function edit($project_code)
     {
         $project = Project::where('project_code', $project_code)->firstOrFail();
-        return view('editproject', compact('project'));
+        $users = User::all(); // DITAMBAHKAN: Mengambil semua user
+        return view('editproject', compact('project', 'users')); // DITAMBAHKAN: Mengirim data users ke view
     }
 
     public function update(Request $request, $project_code)
@@ -199,6 +213,8 @@ class ProjectController extends Controller
             'status_asset' => 'nullable|string|max:255',
             'project_category' => 'nullable|string|max:255',
             'model_parkir' => 'nullable|string|max:255',
+            'helpers' => 'nullable|array|max:3', // DITAMBAHKAN: validasi untuk helper
+            'helpers.*' => 'exists:users,id',   // DITAMBAHKAN: validasi untuk helper
         ]);
 
         DB::statement('SET FOREIGN_KEY_CHECKS=0;');
@@ -219,6 +235,7 @@ class ProjectController extends Controller
                     'pic' => $request->pic,
                     'pic_ops' => $request->pic_ops,
                     'pic_it' => $request->pic_it,
+                    'helpers' => $request->helpers, // DITAMBAHKAN: Menyimpan data helper
                     'bidang_usaha' => $request->bidang_usaha,
                     'alamat' => $request->alamat,
                     'target_live_project' => $request->targetliveproject,

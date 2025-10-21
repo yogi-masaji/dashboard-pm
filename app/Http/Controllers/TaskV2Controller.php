@@ -493,7 +493,7 @@ class TaskV2Controller extends Controller
     {
         $request->validate([
             'id_task' => 'required|integer|exists:tasks_v2,id_task',
-            'status' => 'required|string|in:Belum Dikerjakan,Terpasang,Aktif,Belum Aktif,Tidak Pakai,Terseting Belum Terpasang',
+            'status' => 'required|string|in:Belum Dikerjakan,Terpasang,Aktif,Belum Aktif,Tidak Pakai,Terseting Belum Terpasang,Belum Ada Asset',
             'executor' => 'required|string|max:255', // Validasi untuk executor
             'bukti_pekerjaan' => 'nullable|file|image|max:15120',
             'notes' => 'nullable|string',
