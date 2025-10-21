@@ -272,6 +272,13 @@ class BoardController extends Controller
                             return response()->json(['message' => 'Unauthorized to edit this card.'], 403);
                         }
 
+                        // [LOGIC BARU] Mencegah update manual progress untuk kartu perakitan
+                        if (Str::startsWith($card['title'], 'Perakitan Asset') && $request->has('progress')) {
+                            $requestData = $request->all();
+                            unset($requestData['progress']);
+                            $request->replace($requestData);
+                        }
+
                         foreach ($request->all() as $key => $value) {
                             if ($key === 'progress' || $key === 'qty') {
                                 $card[$key] = is_numeric($value) ? $value : null;

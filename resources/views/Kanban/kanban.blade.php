@@ -287,8 +287,7 @@
                                 value="0" class="progress-slider" id="cardProgress"><span class="progress-value"
                                 id="cardProgressValue">0%</span></div>
                     </div>
-                    <div class="modal-section"><button class="btn btn-secondary" id="markAsCompleteBtn"><span
-                                id="markAsCompleteBtnIcon">✓</span> Mark as complete</button></div>
+                    {{-- [DIHAPUS] Tombol Mark as Complete dipindahkan ke dalam logika createCardElement --}}
                 </div>
                 <div class="modal-sidebar">
                     <div class="section-title" style="margin-top: 20px;">Comments</div>
@@ -467,8 +466,6 @@
             document.getElementById('addCommentBtn').addEventListener('click', handleAddComment);
             document.getElementById('membersSearch').addEventListener('input', (e) => filterMembersDropdown(e.target
                 .value));
-            document.getElementById('markAsCompleteBtn').addEventListener('click', () => toggleCardComplete(null, appState
-                .currentCard.id));
             document.getElementById('toggleDetailsBtn').addEventListener('click', (e) => {
                 const container = document.getElementById('activityContainer');
                 container.classList.toggle('hidden');
@@ -714,7 +711,7 @@
             column.innerHTML =
                 `<div class="column-header"><div class="column-title-wrapper">${titleIcon}<span class="column-title">${list.title.toUpperCase()}</span>${!isLockedTitle ? `<input type="text" class="column-title-input" value="${list.title.toUpperCase()}">` : ''}</div><span class="card-count">${list.cards.length}</span></div><div class="cards-container"></div><div class="add-card-form"><textarea placeholder="Enter a title for this card..."></textarea><div class="add-card-form-details"><input type="number" class="input-field qty-input" placeholder="Qty"><select class="unit-select" placeholder="Select unit..."></select></div><div class="add-card-form-actions"><button class="btn btn-primary">Add card</button><button class="btn btn-secondary close-form">✕</button></div></div><div class="add-card-button">+ Add a card</div>`;
             const cardsContainer = column.querySelector('.cards-container');
-            list.cards.forEach(card => cardsContainer.appendChild(createCardElement(card)));
+            list.cards.forEach(card => cardsContainer.appendChild(createCardElement(card, list)));
             const addCardButton = column.querySelector('.add-card-button');
             const addCardForm = column.querySelector('.add-card-form');
             const closeFormButton = column.querySelector('.close-form');
@@ -792,7 +789,7 @@
             return column;
         }
 
-        function createCardElement(card) {
+        function createCardElement(card, list) {
             const cardEl = document.createElement('div');
             cardEl.className = `card ${card.is_completed ? 'completed' : ''}`;
             cardEl.dataset.cardId = card.id;
@@ -829,8 +826,16 @@
                 '';
             const qtyUnitHTML = (card.qty && card.unit) ? `<span class="card-qty-unit">${card.qty} ${card.unit}</span>` :
                 '';
+
+            // [LOGIC BARU] Tampilkan marker complete hanya jika di kolom 'Done'
+            const listTitleLower = list.title.toLowerCase();
+            const completeMarkerHTML = listTitleLower.includes('done') ?
+                `<div class="card-complete-marker" onclick="toggleCardComplete(event, '${card.id}')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>` :
+                '';
+
             cardEl.innerHTML =
-                `<div class="card-header"><div class="card-title-container"><div class="card-title">${card.title}</div><div class="card-labels">${labelsHTML}</div><textarea class="card-title-edit">${card.title}</textarea></div><div class="card-complete-marker" onclick="toggleCardComplete(event, '${card.id}')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div></div><div class="card-meta"><div class="card-assignees">${assigneesHTML}</div><div class="card-meta-right">${qtyUnitHTML} ${dateHTML}</div></div>${commentsHTML}`;
+                `<div class="card-header"><div class="card-title-container"><div class="card-title">${card.title}</div><div class="card-labels">${labelsHTML}</div><textarea class="card-title-edit">${card.title}</textarea></div>${completeMarkerHTML}</div><div class="card-meta"><div class="card-assignees">${assigneesHTML}</div><div class="card-meta-right">${qtyUnitHTML} ${dateHTML}</div></div>${commentsHTML}`;
+
             const titleDiv = cardEl.querySelector('.card-title');
             const titleEdit = cardEl.querySelector('.card-title-edit');
             titleDiv.addEventListener('click', (e) => {
@@ -971,6 +976,13 @@
             const toList = toDivision.lists.find(l => l.id == toListId);
             toList.cards.splice(evt.newDraggableIndex, 0, movedCardData);
 
+            // [LOGIC BARU] Otomatis set status complete jika dipindah ke 'Done'
+            if (toList.title.toLowerCase().includes('done')) {
+                movedCardData.is_completed = true;
+            } else {
+                movedCardData.is_completed = false;
+            }
+
             if (fromList.id !== toList.id) {
                 const activity = {
                     user: USER.name,
@@ -1041,7 +1053,6 @@
             document.getElementById('cardDescription').value = appState.currentCard.description || '';
             document.getElementById('cardQty').value = appState.currentCard.qty || '';
             setupUnitPicker();
-            updateMarkAsCompleteButton(appState.currentCard.is_completed);
             renderSelectedMembers();
             renderSelectedLabels();
             renderComments();
@@ -1052,10 +1063,16 @@
             const progress = appState.currentCard.progress || 0;
             progressSlider.value = progress;
             progressValue.textContent = `${progress}%`;
-            const canEdit = USER.role === 'Manajer' || USER.division === division.division;
+
+            // [LOGIC BARU] Nonaktifkan slider progress jika ini adalah kartu perakitan
+            const isAssemblyCard = appState.currentCard.title.startsWith('Perakitan Asset');
+            const canEdit = (USER.role === 'Manajer' || USER.division === division.division) && !
+                isAssemblyCard;
+
             progressSlider.disabled = !canEdit;
             progressSlider.closest('.progress-container').style.opacity = canEdit ? '1' : '0.6';
             progressSlider.closest('.progress-container').style.cursor = canEdit ? 'pointer' : 'not-allowed';
+
             openModal('cardModal');
         }
         async function saveCardDetails(updateData) {
@@ -1102,7 +1119,6 @@
             card.is_completed = newStatus;
             if (appState.currentCard && appState.currentCard.id === cardId) {
                 appState.currentCard.is_completed = newStatus;
-                updateMarkAsCompleteButton(newStatus);
                 renderActivityLog();
             }
             renderActiveBoard();
@@ -1152,13 +1168,6 @@
         function autosizeTextarea(textarea) {
             textarea.style.height = 'auto';
             textarea.style.height = (textarea.scrollHeight) + 'px';
-        }
-
-        function updateMarkAsCompleteButton(isCompleted) {
-            const btn = document.getElementById('markAsCompleteBtn');
-            btn.innerHTML = isCompleted ? `<span id="markAsCompleteBtnIcon">✓</span> Marked as complete` :
-                `<span id="markAsCompleteBtnIcon"></span> Mark as complete`;
-            btn.style.backgroundColor = isCompleted ? '#10b981' : '#6b7280';
         }
 
         function setupUnitPicker() {

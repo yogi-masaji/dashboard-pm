@@ -650,7 +650,7 @@
                         <button type="button" class="btn btn-success" data-bs-toggle="modal"
                             data-bs-target="#AddOfficeModal">
                             <i class="bi bi-plus-circle-fill me-1"></i>
-                            {{ $office_tasks->isEmpty() ? 'Create Task Office' : 'Tambah Task Office' }}
+                            {{ $office_tasks->isEmpty() ? 'Create Task Office' : 'Tambah Asset' }}
                         </button>
                     </div>
                 @endif
@@ -662,90 +662,91 @@
                         <tr>
                             <th>Asset Office</th>
                             <th>IP</th>
-                            @foreach ($officeTaskColumns as $col)
-                                <th>{{ $col }}</th>
-                            @endforeach
+                            <th>Status</th>
+                            <th>Keterangan</th>
                             @if ($isAuthorized)
                                 <th>Action</th>
                             @endif
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse ($office_tasks->groupBy('nama') as $nama_office => $tasksInOffice)
-                            @php
-                                $ip_office = $tasksInOffice->first()->ip;
-                                $tasksMap = $tasksInOffice->keyBy('task');
-                            @endphp
+                        @forelse ($office_tasks as $task)
                             <tr>
-                                <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditOfficeInfoModal" @endif
-                                    data-nama="{{ $nama_office }}" data-ip="{{ $ip_office }}">
-                                    {{ $nama_office }}
+                                <td class="align-middle">{{ $task->nama }}</td>
+                                <td class="align-middle">{{ $task->ip }}</td>
+                                <td class="status-cell align-middle {{ $isAuthorized || $isOperation ? 'authorized' : '' }}"
+                                    data-bs-toggle="modal" data-bs-target="#UpdateTaskModal"
+                                    data-id-task="{{ $task->id_task }}" data-task=""
+                                    data-nama-gate="Office: {{ $task->nama }}" data-status="{{ $task->status }}"
+                                    data-executor="{{ $task->executor ?? '' }}" data-notes="{{ $task->notes }}"
+                                    data-outstanding="{{ $task->outstanding }}"
+                                    data-bukti-pekerjaan="{{ $task->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $task->bukti_pekerjaan) : '' }}">
+                                    @if ($task->status)
+                                        @php
+                                            $badgeClass = 'bg-dark'; // Default
+                                            switch ($task->status) {
+                                                case 'Terpasang':
+                                                    $badgeClass = 'bg-primary';
+                                                    break;
+                                                case 'Aktif':
+                                                    $badgeClass = 'bg-success';
+                                                    break;
+                                                case 'Belum Aktif':
+                                                    $badgeClass = 'bg-danger';
+                                                    break;
+                                                case 'Tidak Pakai':
+                                                    $badgeClass = 'bg-secondary';
+                                                    break;
+                                                case 'Belum Dikerjakan':
+                                                    $badgeClass = 'bg-warning text-dark';
+                                                    break;
+                                                case 'Terseting Belum Terpasang':
+                                                    $badgeClass = 'bg-info text-dark';
+                                                    break;
+                                                case 'Belum Ada Asset':
+                                                    $badgeClass = 'bg-light text-dark';
+                                                    break;
+                                            }
+                                        @endphp
+                                        <span class="badge {{ $badgeClass }}">{{ $task->status }}</span>
+                                    @else
+                                        <span class="badge bg-light text-dark">-</span>
+                                    @endif
                                 </td>
-                                <td @if ($isAuthorized) class="editable-cell" data-bs-toggle="modal" data-bs-target="#EditOfficeInfoModal" @endif
-                                    data-nama="{{ $nama_office }}" data-ip="{{ $ip_office }}">
-                                    {{ $ip_office }}
-                                </td>
-                                @foreach ($officeTaskColumns as $taskName)
-                                    @php $currentTask = $tasksMap->get($taskName); @endphp
-                                    <td class="status-cell {{ $isAuthorized || $isOperation ? 'authorized' : '' }}"
-                                        @if ($currentTask) data-bs-toggle="modal"
-                                            data-bs-target="#UpdateTaskModal"
-                                            data-id-task="{{ $currentTask->id_task }}"
-                                            data-task="{{ $currentTask->task }}"
-                                            data-nama-gate="Office: {{ $currentTask->nama }}"
-                                            data-status="{{ $currentTask->status }}"
-                                            data-executor="{{ $currentTask->executor ?? '' }}"
-                                            data-notes="{{ $currentTask->notes }}"
-                                            data-outstanding="{{ $currentTask->outstanding }}"
-                                            data-bukti-pekerjaan="{{ $currentTask->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan) : '' }}" @endif>
-                                        {{-- Logika badge tetap sama --}}
-                                        @if ($currentTask && $currentTask->status)
-                                            @php
-                                                $badgeClass = 'bg-dark'; // Default
-                                                switch ($currentTask->status) {
-                                                    case 'Terpasang':
-                                                        $badgeClass = 'bg-primary';
-                                                        break;
-                                                    case 'Aktif':
-                                                        $badgeClass = 'bg-success';
-                                                        break;
-                                                    case 'Belum Aktif':
-                                                        $badgeClass = 'bg-danger';
-                                                        break;
-                                                    case 'Tidak Pakai':
-                                                        $badgeClass = 'bg-secondary';
-                                                        break;
-                                                    case 'Belum Dikerjakan':
-                                                        $badgeClass = 'bg-warning text-dark';
-                                                        break;
-                                                    case 'Terseting Belum Terpasang':
-                                                        $badgeClass = 'bg-info text-dark';
-                                                        break;
-                                                    case 'Belum Ada Asset':
-                                                        $badgeClass = 'bg-light text-dark';
-                                                        break;
-                                                }
-                                            @endphp
-                                            <span class="badge {{ $badgeClass }}">{{ $currentTask->status }}</span>
-                                        @else
-                                            <span class="badge bg-light text-dark">-</span>
+                                <td class="align-middle" style="white-space: normal; min-width: 250px;">
+                                    @if ($task->notes || $task->outstanding)
+                                        @if ($task->notes)
+                                            <strong>Notes:</strong> {{ $task->notes }}<br>
                                         @endif
-                                    </td>
-                                @endforeach
-                                {{-- Tombol Hapus hanya untuk pengguna yang berwenang --}}
+                                        @if ($task->outstanding)
+                                            <strong>Outstanding:</strong> {{ $task->outstanding }}
+                                        @endif
+                                    @else
+                                        -
+                                    @endif
+                                </td>
                                 @if ($isAuthorized)
                                     <td class="text-center align-middle">
-                                        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal"
-                                            data-bs-target="#DeleteOfficeModal" data-nama-office="{{ $nama_office }}">
-                                            <i class="bi bi-trash-fill"></i>
-                                        </button>
+                                        <div class="btn-group">
+                                            <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal"
+                                                data-bs-target="#EditOfficeInfoModal" data-nama="{{ $task->nama }}"
+                                                data-ip="{{ $task->ip }}">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal"
+                                                data-bs-target="#DeleteOfficeModal"
+                                                data-nama-office="{{ $task->nama }}">
+                                                <i class="bi bi-trash-fill"></i>
+                                            </button>
+                                        </div>
                                     </td>
                                 @endif
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ $isAuthorized ? count($officeTaskColumns) + 3 : count($officeTaskColumns) + 2 }}"
-                                    class="text-center text-muted">Belum ada data tugas untuk Asset Office.</td>
+                                <td colspan="{{ $isAuthorized ? 5 : 4 }}" class="text-center text-muted py-3">Belum
+                                    ada
+                                    data tugas untuk Asset Office.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -753,6 +754,7 @@
             </div>
             <hr>
         </div>
+
 
         {{-- =============================================================================== --}}
         {{-- Bagian untuk CUSTOM TASKS --}}
@@ -1704,7 +1706,8 @@
                     // [FIX] Populate kantong dropdown dynamically based on tipeGate
                     const kantongSelect = modal.querySelector('#modal_add_nama_kantong');
                     // Clear previous options and add the default placeholder
-                    kantongSelect.innerHTML = '<option value="" disabled selected>Pilih Kantong</option>';
+                    kantongSelect.innerHTML =
+                        '<option value="" disabled selected>Pilih Kantong</option>';
 
                     // Determine which list of kantongs to use
                     const kantongs = (tipeGate === 'PM') ? pmKantongs : pkKantongs;
@@ -1747,6 +1750,14 @@
                     modal.querySelector('#modal_notes').value = notes || '';
                     modal.querySelector('#modal_outstanding').value = outstanding || '';
                     modal.querySelector('#modal_bukti_pekerjaan').value = '';
+
+                    // [MODIFIED] Hide task name field if it's empty
+                    const taskFormGroup = modal.querySelector('#modal_task').closest('.mb-3');
+                    if (task && task.trim() !== '') {
+                        taskFormGroup.style.display = 'block';
+                    } else {
+                        taskFormGroup.style.display = 'none';
+                    }
 
                     // Atur visibilitas dan status elemen berdasarkan peran pengguna
                     const modalTitle = modal.querySelector('#updateTaskModalTitle');
@@ -1805,9 +1816,10 @@
             const editOfficeInfoModal = document.getElementById('EditOfficeInfoModal');
             if (editOfficeInfoModal) {
                 editOfficeInfoModal.addEventListener('show.bs.modal', function(event) {
-                    const cell = event.relatedTarget;
-                    const nama = cell.getAttribute('data-nama');
-                    const ip = cell.getAttribute('data-ip');
+                    // [MODIFIED] Trigger can be a button or a cell
+                    const trigger = event.relatedTarget;
+                    const nama = trigger.getAttribute('data-nama');
+                    const ip = trigger.getAttribute('data-ip');
 
                     const modal = this;
                     modal.querySelector('#edit_office_old_nama').value = nama;
@@ -1900,7 +1912,7 @@
         <div>
     Access Admin ${namaKantong}<br>
     @if ($kantongs->get($index))
-            @php   $kantong = $kantongs->get($index); @endphp
+            @php $kantong = $kantongs->get($index); @endphp
             <div class="d-none">
             @for ($k = 1; $k <= 5; $k++)
                        <input type="text" name="project_code[]" value="{{ $project_code }}">
