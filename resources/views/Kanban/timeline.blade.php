@@ -432,7 +432,7 @@
                     const latestBoardData = await api.get(url);
 
                     if (JSON.stringify(appState.activeBoardData.data) !== JSON.stringify(latestBoardData
-                        .data)) {
+                            .data)) {
                         console.log('Timeline data has changed, re-rendering.');
                         appState.activeBoardData = latestBoardData;
                         renderGanttChart(appState.activeBoardData.data);
@@ -583,7 +583,7 @@
                         tableHtml += `<td style="text-align:center;">${cardIndex + 1}</td>`;
                         tableHtml += `<td class="activity-cell">${statusIndicatorHtml}${card.title}</td>`;
                         tableHtml +=
-                            `<td>${card.qty || ''}</td><td>${card.unit || ''}</td><td>${diffDays}</td><td>${members}</td>`;
+                            `<td>${card.qty || ''}</td><td>${card.unit || ''}</td><td>${diffDays}</td><td class="task-description-cell">${members}</td>`;
                         tableHtml += `<td style="text-align:center;">${card.progress || 0}%</td>`;
                         tableHtml +=
                             `<td class="task-description-cell" title="${card.description || ''}">${card.description || ''}</td></tr>`;

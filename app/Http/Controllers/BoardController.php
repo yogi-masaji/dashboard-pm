@@ -196,35 +196,46 @@ class BoardController extends Controller
      */
     public function storeCard(Request $request, Board $board, $listId)
     {
+        // [MODIFIKASI] Validasi diperluas untuk menerima semua data dari modal
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'division_id' => 'required|integer',
             'qty' => 'nullable|numeric',
-            'unit' => 'nullable|string|max:50'
+            'unit' => 'nullable|string|max:50',
+            'description' => 'nullable|string',
+            'members' => 'nullable|array',
+            'labels' => 'nullable|array',
+            'start_date' => 'nullable|date_format:Y-m-d',
+            'due_date' => 'nullable|date_format:Y-m-d|after_or_equal:start_date',
+            'progress' => 'nullable|integer|min:0|max:100',
+            'priority' => 'nullable|string|in:urgent,high,normal,low', // [BARU] Validasi priority
         ]);
 
         $data = $board->data;
         $divisionFound = false;
         $listFound = false;
 
+        // [MODIFIKASI] Objek kartu baru diisi dengan semua data tervalidasi
         $newCard = [
             'id' => (string) Str::uuid(),
             'title' => $validated['title'],
-            'description' => '',
+            'description' => $validated['description'] ?? '',
             'qty' => $validated['qty'] ?? null,
             'unit' => $validated['unit'] ?? null,
-            'members' => [],
-            'labels' => [],
-            'start_date' => null,
-            'due_date' => null,
-            'progress' => 0,
+            'members' => $validated['members'] ?? [],
+            'labels' => $validated['labels'] ?? [],
+            'start_date' => $validated['start_date'] ?? null,
+            'due_date' => $validated['due_date'] ?? null,
+            'progress' => $validated['progress'] ?? 0,
+            'priority' => $validated['priority'] ?? null, // [BARU] Tambahkan priority
             'is_completed' => false,
-            'comments' => [],
+            'comments' => [], // Komentar ditambahkan terpisah
+            'checklist' => [], // [BARU] Tambahkan array checklist kosong
             'activities' => [
                 [
                     'user' => Auth::user()->name,
                     'text' => 'created this card.',
-                    'timestamp' => now()->toIso8601String(),
+                    'timestamp' => now()->toIso8601String(), // [PERBAIKAN] Typo: 801 -> 8601
                 ]
             ],
         ];
@@ -273,19 +284,32 @@ class BoardController extends Controller
                         }
 
                         // [LOGIC BARU] Mencegah update manual progress untuk kartu perakitan
-                        if (Str::startsWith($card['title'], 'Perakitan Asset') && $request->has('progress')) {
+                        // ATAU jika kartu sudah memiliki checklist
+                        $hasChecklist = isset($card['checklist']); // Cek apakah properti checklist ada
+                        if ((Str::startsWith($card['title'], 'Perakitan Asset') || $hasChecklist) && $request->has('progress')) {
                             $requestData = $request->all();
-                            unset($requestData['progress']);
+                            unset($requestData['progress']); // Hapus progress dari request
                             $request->replace($requestData);
                         }
 
                         foreach ($request->all() as $key => $value) {
-                            if ($key === 'progress' || $key === 'qty') {
+                            // [MODIFIKASI] Handle 'priority' saat null
+                            if ($key === 'priority') {
+                                $card[$key] = $value; // Terima null atau string
+                            } elseif ($key === 'progress' || $key === 'qty') {
                                 $card[$key] = is_numeric($value) ? $value : null;
                             } else {
                                 $card[$key] = $value;
                             }
                         }
+
+                        // [BARU] Inisialisasi checklist jika belum ada (misal saat menambah checklist pertama kali)
+                        if ($request->has('checklist') && !isset($card['checklist'])) {
+                            $card['checklist'] = $request->input('checklist');
+                            // Langsung hitung progress saat checklist pertama kali dibuat
+                            $this->recalculateCardProgress($card);
+                        }
+
                         break 3;
                     }
                 }
@@ -354,5 +378,286 @@ class BoardController extends Controller
         $board->save();
 
         return response()->json($newComment, 201);
+    }
+
+    /**
+     * [BARU] Delete a specific card.
+     */
+    public function destroyCard(Request $request, Board $board, $cardId)
+    {
+        $user = Auth::user();
+        $data = $board->data;
+        $cardFound = false;
+
+        foreach ($data['divisions'] as &$division) {
+            foreach ($division['lists'] as &$list) {
+                foreach ($list['cards'] as $key => $card) {
+                    if ($card['id'] == $cardId) {
+                        $cardFound = true;
+
+                        // Otorisasi: Hanya Manajer atau user dari divisi yg sama
+                        if ($user->role !== 'Manajer' && $user->division !== $division['division']) {
+                            return response()->json(['message' => 'Unauthorized to delete this card.'], 403);
+                        }
+
+                        // Hapus kartu dari array
+                        array_splice($list['cards'], $key, 1);
+                        break 3;
+                    }
+                }
+            }
+        }
+
+        if (!$cardFound) {
+            return response()->json(['message' => 'Card not found.'], 404);
+        }
+
+        $board->data = $data;
+        $board->save();
+
+        return response()->json(['message' => 'Card deleted successfully.'], 200);
+    }
+
+    /**
+     * [BARU] Update a specific comment.
+     */
+    public function updateComment(Request $request, Board $board, $cardId, $commentId)
+    {
+        $validated = $request->validate(['text' => 'required|string']);
+        $user = Auth::user();
+        $data = $board->data;
+        $commentFound = false;
+        $updatedComment = null;
+
+        foreach ($data['divisions'] as &$division) {
+            foreach ($division['lists'] as &$list) {
+                foreach ($list['cards'] as &$card) {
+                    if ($card['id'] == $cardId) {
+                        if (!isset($card['comments'])) {
+                            continue;
+                        }
+                        foreach ($card['comments'] as &$comment) {
+                            if ($comment['id'] == $commentId) {
+                                $commentFound = true;
+
+                                // Otorisasi: Hanya user yg buat komen
+                                if ($comment['user'] !== $user->name) {
+                                    return response()->json(['message' => 'Unauthorized to edit this comment.'], 403);
+                                }
+
+                                $comment['text'] = $validated['text'];
+                                $updatedComment = $comment;
+                                break 4;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!$commentFound) {
+            return response()->json(['message' => 'Comment not found.'], 404);
+        }
+
+        $board->data = $data;
+        $board->save();
+
+        return response()->json($updatedComment, 200);
+    }
+
+    /**
+     * [BARU] Delete a specific comment.
+     */
+    public function destroyComment(Request $request, Board $board, $cardId, $commentId)
+    {
+        $user = Auth::user();
+        $data = $board->data;
+        $commentFound = false;
+
+        foreach ($data['divisions'] as &$division) {
+            foreach ($division['lists'] as &$list) {
+                foreach ($list['cards'] as &$card) {
+                    if ($card['id'] == $cardId) {
+                        if (!isset($card['comments'])) {
+                            continue;
+                        }
+                        foreach ($card['comments'] as $key => &$comment) {
+                            if ($comment['id'] == $commentId) {
+                                $commentFound = true;
+
+                                // Otorisasi: Manajer atau user yg buat komen
+                                if ($user->role !== 'Manajer' && $comment['user'] !== $user->name) {
+                                    return response()->json(['message' => 'Unauthorized to delete this comment.'], 403);
+                                }
+
+                                array_splice($card['comments'], $key, 1);
+                                break 4;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!$commentFound) {
+            return response()->json(['message' => 'Comment not found.'], 404);
+        }
+
+        $board->data = $data;
+        $board->save();
+
+        return response()->json(null, 204);
+    }
+
+    // --- [BARU] FUNGSI HELPER UNTUK CHECKLIST ---
+
+    /**
+     * Helper untuk menghitung ulang progress kartu berdasarkan checklist.
+     */
+    private function recalculateCardProgress(&$card)
+    {
+        if (isset($card['checklist']) && count($card['checklist']) > 0) {
+            $totalItems = count($card['checklist']);
+            $completedItems = 0;
+            foreach ($card['checklist'] as $item) {
+                if ($item['is_completed']) {
+                    $completedItems++;
+                }
+            }
+            $card['progress'] = round(($completedItems / $totalItems) * 100);
+        } else {
+            // Jika checklist kosong (misal item terakhir dihapus), progress kembali ke 0
+            $card['progress'] = 0;
+        }
+    }
+
+    /**
+     * [BARU] Tambah item checklist baru ke kartu.
+     */
+    public function storeChecklistItem(Request $request, Board $board, $cardId)
+    {
+        $validated = $request->validate(['text' => 'required|string|max:255']);
+        $data = $board->data;
+        $cardFound = false;
+        $updatedCard = null;
+
+        $newItem = [
+            'id' => (string) Str::uuid(),
+            'text' => $validated['text'],
+            'is_completed' => false,
+        ];
+
+        foreach ($data['divisions'] as &$division) {
+            foreach ($division['lists'] as &$list) {
+                foreach ($list['cards'] as &$card) {
+                    if ($card['id'] == $cardId) {
+                        $cardFound = true;
+                        if (!isset($card['checklist'])) {
+                            $card['checklist'] = [];
+                        }
+                        array_push($card['checklist'], $newItem);
+                        $this->recalculateCardProgress($card); // Hitung ulang progress
+                        $updatedCard = $card;
+                        break 3;
+                    }
+                }
+            }
+        }
+
+        if (!$cardFound) {
+            return response()->json(['message' => 'Card not found.'], 404);
+        }
+
+        $board->data = $data;
+        $board->save();
+
+        return response()->json($updatedCard); // Kembalikan kartu yg terupdate (termasuk progress baru)
+    }
+
+    /**
+     * [BARU] Update item checklist (teks atau status).
+     */
+    public function updateChecklistItem(Request $request, Board $board, $cardId, $checklistItemId)
+    {
+        $validated = $request->validate([
+            'text' => 'nullable|string|max:255',
+            'is_completed' => 'nullable|boolean',
+        ]);
+
+        $data = $board->data;
+        $cardFound = false;
+        $updatedCard = null;
+
+        foreach ($data['divisions'] as &$division) {
+            foreach ($division['lists'] as &$list) {
+                foreach ($list['cards'] as &$card) {
+                    if ($card['id'] == $cardId) {
+                        $cardFound = true;
+                        if (isset($card['checklist'])) {
+                            foreach ($card['checklist'] as &$item) {
+                                if ($item['id'] == $checklistItemId) {
+                                    if ($request->has('text')) {
+                                        $item['text'] = $validated['text'];
+                                    }
+                                    if ($request->has('is_completed')) {
+                                        $item['is_completed'] = $validated['is_completed'];
+                                    }
+                                    break;
+                                }
+                            }
+                            $this->recalculateCardProgress($card); // Hitung ulang progress
+                            $updatedCard = $card;
+                        }
+                        break 3;
+                    }
+                }
+            }
+        }
+
+        if (!$cardFound) {
+            return response()->json(['message' => 'Card not found.'], 404);
+        }
+
+        $board->data = $data;
+        $board->save();
+
+        return response()->json($updatedCard);
+    }
+
+    /**
+     * [BARU] Hapus item checklist dari kartu.
+     */
+    public function destroyChecklistItem(Request $request, Board $board, $cardId, $checklistItemId)
+    {
+        $data = $board->data;
+        $cardFound = false;
+        $updatedCard = null;
+
+        foreach ($data['divisions'] as &$division) {
+            foreach ($division['lists'] as &$list) {
+                foreach ($list['cards'] as &$card) {
+                    if ($card['id'] == $cardId) {
+                        $cardFound = true;
+                        if (isset($card['checklist'])) {
+                            $card['checklist'] = array_values(array_filter($card['checklist'], function ($item) use ($checklistItemId) {
+                                return $item['id'] != $checklistItemId;
+                            }));
+                            $this->recalculateCardProgress($card); // Hitung ulang progress
+                            $updatedCard = $card;
+                        }
+                        break 3;
+                    }
+                }
+            }
+        }
+
+        if (!$cardFound) {
+            return response()->json(['message' => 'Card not found.'], 404);
+        }
+
+        $board->data = $data;
+        $board->save();
+
+        return response()->json($updatedCard);
     }
 }

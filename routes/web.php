@@ -141,10 +141,19 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/boards/{id}', [BoardController::class, 'show'])->name('boards.show');
         Route::put('/boards/{id}', [BoardController::class, 'update'])->name('boards.update');
         Route::get('/boards/{id}/full', [BoardController::class, 'showFull'])->name('boards.show.full'); // [BARU] Route API untuk Gantt
+        Route::delete('/boards/{board}/cards/{cardId}', [BoardController::class, 'destroyCard'])->name('boards.cards.destroy');
 
         Route::post('/boards/{board}/lists/{listId}/cards', [BoardController::class, 'storeCard'])->name('boards.lists.cards.store');
         Route::put('/boards/{board}/cards/{cardId}', [BoardController::class, 'updateCard'])->name('boards.cards.update');
+
         Route::post('/boards/{board}/cards/{cardId}/comments', [BoardController::class, 'storeComment'])->name('boards.cards.comments.store');
+        Route::put('/boards/{board}/cards/{cardId}/comments/{commentId}', [BoardController::class, 'updateComment'])->name('boards.cards.comments.update'); // [BARU] Update Comment
+        Route::delete('/boards/{board}/cards/{cardId}/comments/{commentId}', [BoardController::class, 'destroyComment'])->name('boards.cards.comments.destroy');
+
+        // [BARU] Rute untuk Checklist
+        Route::post('/boards/{board}/cards/{cardId}/checklist', [BoardController::class, 'storeChecklistItem'])->name('boards.cards.checklist.store');
+        Route::put('/boards/{board}/cards/{cardId}/checklist/{checklistItemId}', [BoardController::class, 'updateChecklistItem'])->name('boards.cards.checklist.update');
+        Route::delete('/boards/{board}/cards/{cardId}/checklist/{checklistItemId}', [BoardController::class, 'destroyChecklistItem'])->name('boards.cards.checklist.destroy');
     });
 });
 
