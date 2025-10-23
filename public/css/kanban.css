@@ -950,3 +950,966 @@
             gap: 10px;
             justify-content: space-between;
         }
+
+        .header-actions {
+            margin-left: 20px;
+        }
+
+        /* [MODIFIKASI] Form inline tidak lagi diperlukan */
+        .add-card-form {
+            display: none;
+            /* Kita biarkan style-nya kalau-kalau terpakai di tempat lain, tapi kita akan hapus HTML-nya */
+        }
+
+        .card-qty-unit {
+            font-size: 12px;
+            color: #4b5563;
+            background-color: #e5e7eb;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .card-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        /* [PERBAIKAN 1 & 3] Style untuk card assignees */
+        .card-assignees {
+            display: flex;
+            /* flex-wrap: wrap; */
+            /* [DIHAPUS] Tidak wrap lagi */
+            gap: 4px;
+            /* Memberi jarak antar avatar */
+            min-height: 28px;
+            /* Jaga tinggi konsisten meski kosong */
+            flex: 1;
+            /* Agar bisa menyusut jika meta-right terlalu lebar */
+            align-items: center;
+            /* [BARU] Menjaga avatar tetap di tengah */
+        }
+
+        /* [BARU] Style untuk indikator "+X" assignee */
+        .assignee-more {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background-color: #e5e7eb;
+            color: #4b5563;
+            font-size: 12px;
+            font-weight: 600;
+            flex-shrink: 0;
+            cursor: default;
+        }
+
+        .card-meta-right {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-shrink: 0;
+            /* Mencegah bagian ini ter-wrap */
+        }
+
+        .ts-control {
+            border-color: #dfe1e6 !important;
+            border-radius: 4px !important;
+            padding: 6px 10px !important;
+            background-color: #fafbfc;
+        }
+
+        .ts-dropdown {
+            z-index: 20;
+        }
+
+        .column {
+            border-radius: 12px;
+            overflow: hidden;
+            width: 280px;
+            /* [MODIFIKASI] Menetapkan lebar kolom yang konsisten */
+            flex-shrink: 0;
+            /* [MODIFIKASI] Mencegah kolom menyusut */
+        }
+
+        .column-title-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .column-title-icon {
+            flex-shrink: 0;
+        }
+
+        .column.to-do {
+            background-color: #f1f5f9;
+        }
+
+        .column.to-do .column-header {
+            color: #475569;
+        }
+
+        .column.in-progress {
+            background-color: #e0f2fe;
+        }
+
+        .column.in-progress .column-header {
+            color: #0369a1;
+        }
+
+        .column.done {
+            background-color: #f0fdf4;
+        }
+
+        .column.done .column-header {
+            color: #16a34a;
+        }
+
+        /* [BARU] Styles untuk Tampilan Manajer */
+        .kanban-board {
+            display: flex;
+            gap: 16px;
+            overflow-x: auto;
+            /* Memungkinkan scroll horizontal */
+            padding-bottom: 16px;
+            /* Memberi ruang untuk scrollbar */
+            align-items: flex-start;
+            /* Jaga agar bagian atas wrapper sejajar */
+        }
+
+        .division-wrapper {
+            flex-shrink: 0;
+            /* Mencegah wrapper menyusut */
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background-color: #f8fafc;
+            /* Warna latar belakang untuk membedakan */
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .division-header {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e293b;
+            padding: 4px 8px;
+            border-bottom: 2px solid #cbd5e1;
+            margin-bottom: 4px;
+        }
+
+        .division-columns {
+            display: flex;
+            gap: 16px;
+        }
+
+        /* [MODIFIKASI] Styles untuk Aksi Komentar (Bubble Style) */
+        .comment {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+        }
+
+        .comment.is-current-user {
+            /* flex-direction: row-reverse; */
+        }
+
+        .comment-avatar {
+            margin-top: 0;
+            /* Reset margin */
+        }
+
+        .comment-bubble-wrapper {
+            display: flex;
+            /* [PERBAIKAN] Mengaktifkan flexbox */
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            flex-grow: 1;
+            /* max-width: calc(100% - 40px); */
+            /* Wrapper bubble + tombol ... */
+        }
+
+        .comment.is-current-user .comment-bubble-wrapper {
+            justify-content: flex-end;
+            /* [PERBAIKAN] Hapus 'flex-direction: row-reverse;' agar tombol tetap di kanan */
+        }
+
+        .comment-bubble {
+            background-color: #f1f5f9;
+            /* Default bubble color (abu-abu) */
+            border-radius: 16px;
+            padding: 8px 12px;
+            max-width: 100%;
+            word-break: break-word;
+            /* [PERBAIKAN] Menetapkan warna teks default yang kontras */
+            color: #1e293b;
+            flex-grow: 1;
+            /* [PERBAIKAN] Membuat bubble melebar penuhi ruang */
+        }
+
+        .comment-text {
+            color: #000 !important;
+        }
+
+        .comment.is-current-user .comment-bubble {
+            background-color: #e0f2fe;
+            /* Bubble color (biru) untuk user saat ini */
+            color: #0c4a6e;
+            /* [PERBAIKAN] Warna ini sudah bagus dan kontras */
+        }
+
+        .comment-header {
+            display: block;
+            /* [MODIFIKASI] Ubah dari flex ke block */
+            margin-bottom: 4px;
+        }
+
+        .comment-author {
+            font-weight: 600;
+            /* [PERBAIKAN] Ukuran font penulis */
+            font-size: 14px;
+            margin-right: 8px;
+            display: block;
+            /* [BARU] */
+        }
+
+        .comment-time {
+            /* [PERBAIKAN] Ukuran dan warna timestamp */
+            font-size: 12px;
+            color: #4b5563;
+        }
+
+        .comment-text {
+            /* [PERBAIKAN] Ukuran font teks komentar */
+            font-size: 15px;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            /* Agar \n terbaca */
+        }
+
+        .comment-actions-trigger {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #6b7280;
+            /* [PERBAIKAN] Perbesar hitbox */
+            padding: 8px;
+            /* Sebelumnya 4px */
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .comment-actions-trigger:hover {
+            background-color: #e5e7eb;
+        }
+
+        .comment-actions-menu {
+            position: absolute;
+            top: 28px;
+            /* Posisi disesuaikan oleh logic user (kiri/kanan) */
+            background-color: #fff;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+            overflow: hidden;
+            display: none;
+            /* Ditampilkan via JS */
+            width: 100px;
+            right: 0;
+            /* [PERBAIKAN] Selalu posisikan menu di kanan */
+        }
+
+        /* [PERBAIKAN] Hapus rule 'left: 0' untuk user saat ini */
+        /*
+                                                                                                                                                                                                        .comment.is-current-user .comment-actions-menu {
+                                                                                                                                                                                                            left: 0;
+                                                                                                                                                                                                        }
+                                                                                                                                                                                                        */
+
+        .comment-action-item {
+            display: block;
+            width: 100%;
+            padding: 8px 12px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .comment-action-item:hover {
+            background-color: #f1f5f9;
+        }
+
+        .comment-action-item[data-action="delete"] {
+            color: #ef4444;
+        }
+
+        .comment-edit-area {
+            margin-top: 8px;
+        }
+
+        /* [HAPUS] .comment-content dan .comment-actions lama */
+        /* .comment-content { ... } */
+        /* .comment-actions { ... } */
+
+        .btn-comment-action {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+            color: #4b5563;
+        }
+
+        .btn-comment-action:hover {
+            color: #000;
+        }
+
+        .btn-sm {
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+
+        /* [BARU] Style untuk Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: -100px;
+            /* Mulai dari luar layar */
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #333;
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 1001;
+            font-size: 14px;
+            transition: bottom 0.5s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .toast.show {
+            bottom: 20px;
+            /* Muncul ke layar */
+        }
+
+        .toast.error {
+            background-color: #ef4444;
+            /* Merah untuk error */
+        }
+
+        /* --- [MODIFIKASI] STYLING UNTUK CHECKLIST --- */
+        .checklist-progress-container {
+            display: flex;
+            align-items: center;
+            /* gap: 12px; */
+            margin-bottom: 12px;
+        }
+
+        .checklist-progress-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: #ffffff;
+            /* [MODIFIKASI] Tetap putih agar kontras */
+            width: 40px;
+            /* Lebar tetap agar layout stabil */
+        }
+
+        .checklist-progress-bar-bg {
+            flex-grow: 1;
+            height: 8px;
+            background-color: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .checklist-progress-bar-fg {
+            height: 100%;
+            width: 0%;
+            /* Diatur oleh JS */
+            background-color: #3b82f6;
+            /* Biru */
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .checklist-progress-bar-fg.is-done {
+            background-color: #10b981;
+            /* Hijau jika 100% */
+        }
+
+        /* [MODIFIKASI] Checklist Item Grid Layout */
+        #checklistContainer {
+            border-top: 1px solid #e2e8f0;
+            /* Garis pemisah atas */
+        }
+
+        .checklist-item {
+            display: grid;
+            grid-template-columns: auto 1fr auto auto auto;
+            /* Checkbox, Name, Priority, Due Date, Actions */
+            gap: 12px;
+            /* Jarak antar kolom */
+            align-items: center;
+            padding: 10px 8px;
+            /* Padding atas-bawah dan samping */
+            border-bottom: 1px solid #e2e8f0;
+            /* Garis pemisah antar item */
+            position: relative;
+            /* Hapus positioning absolute */
+            padding-bottom: 10px;
+            /* Reset padding bottom */
+            transition: background-color 0.2s;
+        }
+
+
+        .checklist-item:hover {
+            background-color: #515151;
+        }
+
+        .checklist-item-checkbox {
+            margin-top: 0;
+            /* Reset margin */
+            grid-column: 1 / 2;
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        /* [MODIFIKASI] Checklist Item Text (Kolom Nama) */
+        .checklist-item-content {
+            grid-column: 2 / 3;
+            /* Kolom kedua */
+            min-width: 0;
+            /* Mencegah overflow */
+            display: flex;
+            /* Aktifkan flex untuk text */
+            flex-direction: column;
+            /* Tumpuk text */
+        }
+
+        .checklist-item-text {
+            font-size: 14px;
+            /* Sedikit lebih kecil */
+            line-height: 1.4;
+            color: #ffffff;
+            /* Warna teks gelap */
+            cursor: default;
+            /* Tidak bisa diklik lagi */
+            word-break: break-word;
+            /* Wrap text panjang */
+        }
+
+        .checklist-item-text.is-completed {
+            text-decoration: line-through;
+            color: #ffffff;
+            /* Warna abu-abu saat completed */
+        }
+
+        /* [MODIFIKASI] Kolom Prioritas */
+        .checklist-item-priority {
+            grid-column: 3 / 4;
+            /* Kolom ketiga */
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 13px;
+            /* Ukuran font */
+            color: #ffffff;
+            /* Warna teks */
+            white-space: nowrap;
+            /* Mencegah wrap */
+            background-color: #3d3d3d;
+            padding: 5px;
+            border-radius: 5px;
+        }
+
+        .checklist-item-priority .priority-svg-flag {
+            width: 14px;
+            /* Ukuran ikon flag */
+            height: 14px;
+        }
+
+        /* [MODIFIKASI] Kolom Due Date */
+        .checklist-item-due-date {
+            grid-column: 4 / 5;
+            /* Kolom keempat */
+            font-size: 13px;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+
+        .checklist-item-due-date.overdue {
+            color: #ef4444;
+            /* Merah jika overdue */
+            font-weight: 500;
+        }
+
+        /* [MODIFIKASI] Kolom Actions */
+        .checklist-item-actions {
+            grid-column: 5 / 6;
+            /* Kolom kelima */
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            /* Sembunyi by default */
+            transition: opacity 0.2s;
+            justify-self: end;
+            /* Rata kanan */
+        }
+
+        .checklist-item:hover .checklist-item-actions {
+            opacity: 1;
+            /* Tampil saat hover item */
+        }
+
+        .btn-checklist-action {
+            background: none;
+            border: none;
+            color: #ffffff;
+            /* Warna ikon abu-abu */
+            cursor: pointer;
+            font-size: 16px;
+            /* Ukuran ikon */
+            padding: 4px;
+            display: flex;
+            /* Untuk align ikon */
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+
+        .btn-checklist-action:hover {
+            background-color: #e5e7eb;
+            /* Latar saat hover */
+            color: #1e293b;
+            /* Warna ikon lebih gelap */
+        }
+
+        .btn-checklist-action.delete:hover {
+            color: #ef4444;
+            /* Warna merah saat hover delete */
+        }
+
+        /* [DIHAPUS] .checklist-item-details tidak diperlukan lagi */
+
+        /* [MODIFIKASI] Inline Editor styling */
+        .checklist-item-editor {
+            display: none;
+            grid-column: 2 / 6;
+            /* Span dari kolom nama sampai actions */
+            padding: 10px;
+            background-color: #f8fafc;
+            /* Latar sedikit beda */
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin-top: 8px;
+            color: #1e293b;
+            z-index: 5;
+        }
+
+        .checklist-item-editor .checklist-item-text-input {
+            width: 100%;
+            margin-bottom: 10px;
+            /* Jarak lebih besar */
+            color: #ffffff;
+            padding: 8px 12px;
+            /* Padding input */
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+        }
+
+        .checklist-item-editor-fields {
+            display: flex;
+            gap: 12px;
+            /* Jarak antar field */
+            margin-bottom: 10px;
+        }
+
+        .checklist-item-editor-fields>div {
+            flex: 1;
+        }
+
+        .checklist-item-editor-fields label {
+            color: #475569;
+            font-size: 12px;
+            /* Label lebih kecil */
+            margin-bottom: 4px;
+            /* Jarak label ke input */
+            display: block;
+        }
+
+        .checklist-item-editor-fields input,
+        .checklist-item-editor-fields select {
+            width: 100%;
+            padding: 8px 10px;
+            /* Padding input/select */
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background-color: #fff;
+            font-size: 14px;
+            color: #1e293b;
+        }
+
+        .checklist-item-editor-actions {
+            margin-top: 0;
+            /* Hapus margin atas */
+            display: flex;
+            justify-content: flex-end;
+            /* Tombol rata kanan */
+            gap: 8px;
+        }
+
+        /* [MODIFIKASI] Form Add Task */
+        .checklist-add-form {
+            display: flex;
+            flex-direction: column;
+            /* Tumpuk vertikal */
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e2e8f0;
+            /* Garis pemisah */
+        }
+
+        #newChecklistItemText {
+            flex-basis: auto;
+            /* Reset basis */
+            padding: 8px 12px;
+            /* Sesuaikan padding */
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+        }
+
+        .checklist-add-fields {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .checklist-add-fields>div {
+            flex: 1;
+        }
+
+        /* Tombol "Add Checklist" */
+        #addChecklistBtn {
+            margin-top: 8px;
+        }
+
+        /* [PERBAIKAN 2] Style untuk Modal Card */
+        #cardModal .modal-content {
+            /* Menambahkan max-width agar tidak terlalu sempit */
+            max-width: 900px;
+            width: 90vw;
+            /* Responsif */
+        }
+
+        /* [BARU] Wrapper untuk layout 2 kolom di modal */
+        .modal-row-wrapper {
+            display: flex;
+            flex-direction: column;
+            /* Default stack on mobile */
+            gap: 16px;
+            width: 100%;
+        }
+
+        /* Terapkan 2 kolom untuk layar medium ke atas */
+        @media (min-width: 768px) {
+            .modal-row-wrapper {
+                flex-direction: row;
+                /* Side-by-side on larger screens */
+            }
+        }
+
+        .modal-row-wrapper>.modal-section {
+            flex: 1;
+            min-width: 0;
+            /* Mencegah item flex meluap */
+        }
+
+        .modal-main-content {
+            /* Mengatur jarak antar section di modal */
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            /* Mengurangi jarak vertikal antar section */
+            padding-bottom: 24px;
+            /* Menambah padding di bagian bawah */
+        }
+
+        .modal-sidebar {
+            padding-bottom: 24px;
+            /* Menambah padding di bagian bawah */
+        }
+
+        /* Wrapper untuk Qty & Unit */
+        .qty-unit-wrapper {
+            display: flex;
+            gap: 16px;
+        }
+
+        .qty-unit-wrapper>div:first-child {
+            flex-basis: 120px;
+            flex-shrink: 0;
+        }
+
+        .qty-unit-wrapper>div:last-child {
+            flex-grow: 1;
+        }
+
+        /* [BARU] Styling untuk Priority */
+        #priorityDropdown .dropdown-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            justify-content: flex-start;
+            background-color: #fafbfc;
+            border-color: #dfe1e6;
+            text-align: left;
+            color: #1e293b;
+            /* Warna teks default */
+        }
+
+        #priorityDropdown .dropdown-menu {
+            width: 100%;
+            /* z-index needs to be high */
+            z-index: 25;
+        }
+
+        .priority-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .priority-flag {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        /* Colors for flags */
+        .priority-flag.urgent,
+        .priority-item[data-priority="urgent"] {
+            color: #ef4444 !important;
+            /* Warna teks di dropdown */
+        }
+
+        .priority-flag.urgent {
+            background-color: #ef4444;
+        }
+
+        .priority-flag.high,
+        .priority-item[data-priority="high"] {
+            color: #f59e0b !important;
+            /* Warna teks di dropdown */
+        }
+
+        .priority-flag.high {
+            background-color: #f59e0b;
+        }
+
+        .priority-flag.normal,
+        .priority-item[data-priority="normal"] {
+            color: #3b82f6 !important;
+            /* Warna teks di dropdown */
+        }
+
+        .priority-flag.normal {
+            background-color: #3b82f6;
+        }
+
+        .priority-flag.low,
+        .priority-item[data-priority="low"] {
+            color: #6b7280 !important;
+            /* Warna teks di dropdown */
+        }
+
+        .priority-flag.low {
+            background-color: #6b7280;
+        }
+
+        /* Style for the main button */
+        #priorityDropdownToggle.priority-urgent {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        #priorityDropdownToggle.priority-high {
+            color: #f59e0b;
+            font-weight: 600;
+        }
+
+        #priorityDropdownToggle.priority-normal {
+            color: #3b82f6;
+            font-weight: 600;
+        }
+
+        #priorityDropdownToggle.priority-low {
+            color: #6b7280;
+            font-weight: 600;
+        }
+
+        #priorityDropdownToggle.priority-none {
+            color: #1e293b;
+        }
+
+        /* [BARU] Style untuk ikon SVG di tombol dropdown */
+        #priorityDropdownToggle .priority-svg-flag-btn {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* [BARU] Styling untuk flag prioritas di card */
+        .priority-flag-sm {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            flex-shrink: 0;
+            margin-right: 6px;
+        }
+
+        .priority-flag-sm.urgent {
+            background-color: #ef4444;
+        }
+
+        .priority-flag-sm.high {
+            background-color: #f59e0b;
+        }
+
+        .priority-flag-sm.normal {
+            background-color: #3b82f6;
+        }
+
+        .priority-flag-sm.low {
+            background-color: #6b7280;
+        }
+
+        .card-title-container {
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+            /* Agar container title melebar */
+            min-width: 0;
+            /* Mencegah overflow */
+        }
+
+        .card-title {
+            flex-grow: 1;
+            /* Title tetap melebar */
+            white-space: normal;
+            /* [PERBAIKAN] Izinkan title wrap jika perlu */
+            margin-right: 4px;
+        }
+
+        /* [BARU] Styling untuk SVG Flag Prioritas di Kartu */
+        .priority-svg-flag {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .priority-svg-flag.urgent {
+            color: #ef4444;
+        }
+
+        .priority-svg-flag.high {
+            color: #f59e0b;
+        }
+
+        .priority-svg-flag.normal {
+            color: #3b82f6;
+        }
+
+        .priority-svg-flag.low {
+            color: #6b7280;
+        }
+
+        /* [BARU] Wrapper untuk title row dan labels */
+        .card-title-wrapper {
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            min-width: 0;
+            /* Mencegah overflow */
+        }
+
+        /* [BARU] Baris untuk title dan flag */
+        .card-title-row {
+            display: flex;
+            justify-content: space-between;
+            /* Title di kiri, flag di kanan */
+            align-items: flex-start;
+            /* Sejajarkan bagian atas */
+            gap: 4px;
+        }
+
+        .card-title {
+            flex-grow: 1;
+            /* Title mengambil sisa ruang */
+            white-space: normal;
+            margin-right: 0;
+            /* Dihapus, diganti gap */
+        }
+
+        /* [MODIFIKASI] Pastikan labels punya margin atas */
+        .card-labels {
+            margin-top: 4px;
+            /* Memberi jarak dari baris title */
+        }
+
+        /* [BARU] Styling untuk Priority Text di Card Header */
+        .card-priority-text {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            /* Jarak antara ikon dan teks */
+            font-size: 12px;
+            /* Ukuran font lebih kecil */
+            font-weight: 500;
+            flex-shrink: 0;
+            /* Mencegah teks terpotong */
+            margin-left: 8px;
+            background-color: #f1f5f9;
+            padding: 3px;
+            border-radius: 5px;
+            border: 1px #d6d8db solid;
+            /* Jarak dari judul */
+        }
+
+        .card-priority-text.urgent {
+            color: #ef4444;
+        }
+
+        .card-priority-text.high {
+            color: #f59e0b;
+        }
+
+        .card-priority-text.normal {
+            color: #3b82f6;
+        }
+
+        .card-priority-text.low {
+            color: #6b7280;
+        }
+
+        /* [MODIFIKASI] Ubah card-title-row untuk menampung teks prioritas */
+        .card-title-row {
+            align-items: center;
+            /* Sejajarkan ikon dan teks */
+        }

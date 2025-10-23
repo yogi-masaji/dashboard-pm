@@ -520,7 +520,8 @@ class BoardController extends Controller
             $totalItems = count($card['checklist']);
             $completedItems = 0;
             foreach ($card['checklist'] as $item) {
-                if ($item['is_completed']) {
+                // [MODIFIKASI] Hitung berdasarkan status 'complete'
+                if (isset($item['status']) && $item['status'] === 'complete') {
                     $completedItems++;
                 }
             }
@@ -531,20 +532,31 @@ class BoardController extends Controller
         }
     }
 
+
     /**
      * [BARU] Tambah item checklist baru ke kartu.
      */
     public function storeChecklistItem(Request $request, Board $board, $cardId)
     {
-        $validated = $request->validate(['text' => 'required|string|max:255']);
+        // [MODIFIKASI] Validasi untuk field baru
+        $validated = $request->validate([
+            'text' => 'required|string|max:255',
+            'priority' => 'nullable|string|in:urgent,high,normal,low',
+            'due_date' => 'nullable|date_format:Y-m-d',
+        ]);
+
         $data = $board->data;
         $cardFound = false;
         $updatedCard = null;
 
+        // [MODIFIKASI] Tambahkan field baru ke item
         $newItem = [
             'id' => (string) Str::uuid(),
             'text' => $validated['text'],
             'is_completed' => false,
+            'status' => 'no_action', // [MODIFIKASI] Ubah default status menjadi 'no_action'
+            'priority' => $validated['priority'] ?? null, // [BARU]
+            'due_date' => $validated['due_date'] ?? null, // [BARU]
         ];
 
         foreach ($data['divisions'] as &$division) {
@@ -579,9 +591,14 @@ class BoardController extends Controller
      */
     public function updateChecklistItem(Request $request, Board $board, $cardId, $checklistItemId)
     {
+        // [MODIFIKASI] Validasi untuk field baru
         $validated = $request->validate([
             'text' => 'nullable|string|max:255',
             'is_completed' => 'nullable|boolean',
+            // [MODIFIKASI] Tambah validasi status 'no_action'
+            'status' => 'nullable|string|in:no_action,pending,on_progress,complete',
+            'priority' => 'nullable|string|in:urgent,high,normal,low',
+            'due_date' => 'nullable|date_format:Y-m-d|nullable', // Izinkan null
         ]);
 
         $data = $board->data;
@@ -596,12 +613,29 @@ class BoardController extends Controller
                         if (isset($card['checklist'])) {
                             foreach ($card['checklist'] as &$item) {
                                 if ($item['id'] == $checklistItemId) {
+
                                     if ($request->has('text')) {
                                         $item['text'] = $validated['text'];
                                     }
-                                    if ($request->has('is_completed')) {
-                                        $item['is_completed'] = $validated['is_completed'];
+                                    if ($request->has('priority')) {
+                                        $item['priority'] = $validated['priority'];
                                     }
+                                    if ($request->has('due_date')) {
+                                        $item['due_date'] = $validated['due_date'];
+                                    }
+
+                                    // [MODIFIKASI] Logika baru untuk Status dan is_completed
+                                    if ($request->has('status')) {
+                                        $item['status'] = $validated['status'];
+                                        $item['is_completed'] = ($validated['status'] === 'complete');
+                                    } elseif ($request->has('is_completed')) {
+                                        // Handle toggle checkbox lama (jika masih ada)
+                                        // Jika dicentang -> complete, jika tidak -> kembali ke no_action
+                                        $item['is_completed'] = $validated['is_completed'];
+                                        $item['status'] = $validated['is_completed'] ? 'complete' : 'no_action';
+                                    }
+                                    // [AKHIR MODIFIKASI]
+
                                     break;
                                 }
                             }

@@ -293,10 +293,10 @@
 
     /* [PERBAIKAN] Hapus rule 'left: 0' untuk user saat ini */
     /*
-                                                                                                                .comment.is-current-user .comment-actions-menu {
-                                                                                                                    left: 0;
-                                                                                                                }
-                                                                                                                */
+                                                                                                                                                                                                        .comment.is-current-user .comment-actions-menu {
+                                                                                                                                                                                                            left: 0;
+                                                                                                                                                                                                        }
+                                                                                                                                                                                                        */
 
     .comment-action-item {
         display: block;
@@ -369,7 +369,7 @@
         /* Merah untuk error */
     }
 
-    /* --- [BARU] STYLING UNTUK CHECKLIST --- */
+    /* --- [MODIFIKASI] STYLING UNTUK CHECKLIST --- */
     .checklist-progress-container {
         display: flex;
         align-items: center;
@@ -381,6 +381,7 @@
         font-size: 13px;
         font-weight: 600;
         color: #ffffff;
+        /* [MODIFIKASI] Tetap putih agar kontras */
         width: 40px;
         /* Lebar tetap agar layout stabil */
     }
@@ -408,85 +409,258 @@
         /* Hijau jika 100% */
     }
 
+    /* [MODIFIKASI] Checklist Item Grid Layout */
+    #checklistContainer {
+        border-top: 1px solid #e2e8f0;
+        /* Garis pemisah atas */
+    }
+
     .checklist-item {
-        display: flex;
-        align-items: flex-start;
-        /* Ubah ke flex-start */
-        gap: 8px;
-        padding: 6px 4px;
-        border-radius: 4px;
+        display: grid;
+        grid-template-columns: auto 1fr auto auto auto;
+        /* Checkbox, Name, Priority, Due Date, Actions */
+        gap: 12px;
+        /* Jarak antar kolom */
+        align-items: center;
+        padding: 10px 8px;
+        /* Padding atas-bawah dan samping */
+        border-bottom: 1px solid #e2e8f0;
+        /* Garis pemisah antar item */
+        position: relative;
+        /* Hapus positioning absolute */
+        padding-bottom: 10px;
+        /* Reset padding bottom */
         transition: background-color 0.2s;
     }
 
+
     .checklist-item:hover {
-        background-color: #f1f5f9;
-        color: #000 !important;
+        background-color: #515151;
     }
 
     .checklist-item-checkbox {
-        margin-top: 2px;
-        /* Sesuaikan posisi checkbox */
+        margin-top: 0;
+        /* Reset margin */
+        grid-column: 1 / 2;
         width: 16px;
         height: 16px;
         flex-shrink: 0;
         cursor: pointer;
     }
 
+    /* [MODIFIKASI] Checklist Item Text (Kolom Nama) */
+    .checklist-item-content {
+        grid-column: 2 / 3;
+        /* Kolom kedua */
+        min-width: 0;
+        /* Mencegah overflow */
+        display: flex;
+        /* Aktifkan flex untuk text */
+        flex-direction: column;
+        /* Tumpuk text */
+    }
+
     .checklist-item-text {
-        flex-grow: 1;
-        font-size: 15px;
+        font-size: 14px;
+        /* Sedikit lebih kecil */
         line-height: 1.4;
         color: #ffffff;
-        cursor: text;
+        /* Warna teks gelap */
+        cursor: default;
+        /* Tidak bisa diklik lagi */
+        word-break: break-word;
+        /* Wrap text panjang */
     }
-
-    .checklist-item-text:hover {
-        color: #000000;
-    }
-
 
     .checklist-item-text.is-completed {
         text-decoration: line-through;
         color: #ffffff;
+        /* Warna abu-abu saat completed */
     }
 
-    .checklist-item-text.is-completed:hover {
-        text-decoration: line-through;
-        color: #000000;
+    /* [MODIFIKASI] Kolom Prioritas */
+    .checklist-item-priority {
+        grid-column: 3 / 4;
+        /* Kolom ketiga */
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+        /* Ukuran font */
+        color: #ffffff;
+        /* Warna teks */
+        white-space: nowrap;
+        /* Mencegah wrap */
+        background-color: #3d3d3d;
+        padding: 5px;
+        border-radius: 5px;
     }
 
+    .checklist-item-priority .priority-svg-flag {
+        width: 14px;
+        /* Ukuran ikon flag */
+        height: 14px;
+    }
+
+    /* [MODIFIKASI] Kolom Due Date */
+    .checklist-item-due-date {
+        grid-column: 4 / 5;
+        /* Kolom keempat */
+        font-size: 13px;
+        color: #ffffff;
+        white-space: nowrap;
+    }
+
+    .checklist-item-due-date.overdue {
+        color: #ef4444;
+        /* Merah jika overdue */
+        font-weight: 500;
+    }
+
+    /* [MODIFIKASI] Kolom Actions */
     .checklist-item-actions {
-        flex-shrink: 0;
+        grid-column: 5 / 6;
+        /* Kolom kelima */
+        display: flex;
+        gap: 4px;
+        opacity: 0;
+        /* Sembunyi by default */
+        transition: opacity 0.2s;
+        justify-self: end;
+        /* Rata kanan */
     }
 
-    .btn-checklist-delete {
+    .checklist-item:hover .checklist-item-actions {
+        opacity: 1;
+        /* Tampil saat hover item */
+    }
+
+    .btn-checklist-action {
         background: none;
         border: none;
-        color: #9ca3af;
+        color: #6b7280;
+        /* Warna ikon abu-abu */
         cursor: pointer;
         font-size: 16px;
-        padding: 0 4px;
-        display: none;
-        /* Tampil saat hover */
+        /* Ukuran ikon */
+        padding: 4px;
+        display: flex;
+        /* Untuk align ikon */
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
     }
 
-    .checklist-item:hover .btn-checklist-delete {
-        display: inline-block;
+    .btn-checklist-action:hover {
+        background-color: #e5e7eb;
+        /* Latar saat hover */
+        color: #1e293b;
+        /* Warna ikon lebih gelap */
     }
 
-    .btn-checklist-delete:hover {
+    .btn-checklist-action.delete:hover {
         color: #ef4444;
+        /* Warna merah saat hover delete */
     }
 
-    /* Form tambah item */
+    /* [DIHAPUS] .checklist-item-details tidak diperlukan lagi */
+
+    /* [MODIFIKASI] Inline Editor styling */
+    .checklist-item-editor {
+        display: none;
+        grid-column: 2 / 6;
+        /* Span dari kolom nama sampai actions */
+        padding: 10px;
+        background-color: #f8fafc;
+        /* Latar sedikit beda */
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        margin-top: 8px;
+        color: #1e293b;
+        z-index: 5;
+    }
+
+    .checklist-item-editor .checklist-item-text-input {
+        width: 100%;
+        margin-bottom: 10px;
+        /* Jarak lebih besar */
+        color: #ffffff;
+        padding: 8px 12px;
+        /* Padding input */
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+    }
+
+    .checklist-item-editor-fields {
+        display: flex;
+        gap: 12px;
+        /* Jarak antar field */
+        margin-bottom: 10px;
+    }
+
+    .checklist-item-editor-fields>div {
+        flex: 1;
+    }
+
+    .checklist-item-editor-fields label {
+        color: #475569;
+        font-size: 12px;
+        /* Label lebih kecil */
+        margin-bottom: 4px;
+        /* Jarak label ke input */
+        display: block;
+    }
+
+    .checklist-item-editor-fields input,
+    .checklist-item-editor-fields select {
+        width: 100%;
+        padding: 8px 10px;
+        /* Padding input/select */
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        background-color: #fff;
+        font-size: 14px;
+        color: #1e293b;
+    }
+
+    .checklist-item-editor-actions {
+        margin-top: 0;
+        /* Hapus margin atas */
+        display: flex;
+        justify-content: flex-end;
+        /* Tombol rata kanan */
+        gap: 8px;
+    }
+
+    /* [MODIFIKASI] Form Add Task */
     .checklist-add-form {
         display: flex;
-        gap: 8px;
-        margin-top: 12px;
+        flex-direction: column;
+        /* Tumpuk vertikal */
+        gap: 10px;
+        margin-top: 15px;
+        padding-top: 15px;
+        border-top: 1px solid #e2e8f0;
+        /* Garis pemisah */
     }
 
     #newChecklistItemText {
-        flex-grow: 1;
+        flex-basis: auto;
+        /* Reset basis */
+        padding: 8px 12px;
+        /* Sesuaikan padding */
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+    }
+
+    .checklist-add-fields {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+    }
+
+    .checklist-add-fields>div {
+        flex: 1;
     }
 
     /* Tombol "Add Checklist" */
@@ -554,10 +728,276 @@
     .qty-unit-wrapper>div:last-child {
         flex-grow: 1;
     }
+
+    /* [BARU] Styling untuk Priority */
+    #priorityDropdown .dropdown-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        justify-content: flex-start;
+        background-color: #fafbfc;
+        border-color: #dfe1e6;
+        text-align: left;
+        color: #1e293b;
+        /* Warna teks default */
+    }
+
+    #priorityDropdown .dropdown-menu {
+        width: 100%;
+        /* z-index needs to be high */
+        z-index: 25;
+    }
+
+    .priority-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+
+    .priority-flag {
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        flex-shrink: 0;
+    }
+
+    /* Colors for flags */
+    .priority-flag.urgent,
+    .priority-item[data-priority="urgent"] {
+        color: #ef4444 !important;
+        /* Warna teks di dropdown */
+    }
+
+    .priority-flag.urgent {
+        background-color: #ef4444;
+    }
+
+    .priority-flag.high,
+    .priority-item[data-priority="high"] {
+        color: #f59e0b !important;
+        /* Warna teks di dropdown */
+    }
+
+    .priority-flag.high {
+        background-color: #f59e0b;
+    }
+
+    .priority-flag.normal,
+    .priority-item[data-priority="normal"] {
+        color: #3b82f6 !important;
+        /* Warna teks di dropdown */
+    }
+
+    .priority-flag.normal {
+        background-color: #3b82f6;
+    }
+
+    .priority-flag.low,
+    .priority-item[data-priority="low"] {
+        color: #6b7280 !important;
+        /* Warna teks di dropdown */
+    }
+
+    .priority-flag.low {
+        background-color: #6b7280;
+    }
+
+    /* Style for the main button */
+    #priorityDropdownToggle.priority-urgent {
+        color: #ef4444;
+        font-weight: 600;
+    }
+
+    #priorityDropdownToggle.priority-high {
+        color: #f59e0b;
+        font-weight: 600;
+    }
+
+    #priorityDropdownToggle.priority-normal {
+        color: #3b82f6;
+        font-weight: 600;
+    }
+
+    #priorityDropdownToggle.priority-low {
+        color: #6b7280;
+        font-weight: 600;
+    }
+
+    #priorityDropdownToggle.priority-none {
+        color: #1e293b;
+    }
+
+    /* [BARU] Style untuk ikon SVG di tombol dropdown */
+    #priorityDropdownToggle .priority-svg-flag-btn {
+        width: 16px;
+        height: 16px;
+    }
+
+    /* [BARU] Styling untuk flag prioritas di card */
+    .priority-flag-sm {
+        width: 16px;
+        height: 16px;
+        border-radius: 3px;
+        flex-shrink: 0;
+        margin-right: 6px;
+    }
+
+    .priority-flag-sm.urgent {
+        background-color: #ef4444;
+    }
+
+    .priority-flag-sm.high {
+        background-color: #f59e0b;
+    }
+
+    .priority-flag-sm.normal {
+        background-color: #3b82f6;
+    }
+
+    .priority-flag-sm.low {
+        background-color: #6b7280;
+    }
+
+    .card-title-container {
+        display: flex;
+        align-items: center;
+        flex-grow: 1;
+        /* Agar container title melebar */
+        min-width: 0;
+        /* Mencegah overflow */
+    }
+
+    .card-title {
+        flex-grow: 1;
+        /* Title tetap melebar */
+        white-space: normal;
+        /* [PERBAIKAN] Izinkan title wrap jika perlu */
+        margin-right: 4px;
+    }
+
+    /* [BARU] Styling untuk SVG Flag Prioritas di Kartu */
+    .priority-svg-flag {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+    }
+
+    .priority-svg-flag.urgent {
+        color: #ef4444;
+    }
+
+    .priority-svg-flag.high {
+        color: #f59e0b;
+    }
+
+    .priority-svg-flag.normal {
+        color: #3b82f6;
+    }
+
+    .priority-svg-flag.low {
+        color: #6b7280;
+    }
+
+    /* [BARU] Wrapper untuk title row dan labels */
+    .card-title-wrapper {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+        min-width: 0;
+        /* Mencegah overflow */
+    }
+
+    /* [BARU] Baris untuk title dan flag */
+    .card-title-row {
+        display: flex;
+        justify-content: space-between;
+        /* Title di kiri, flag di kanan */
+        align-items: flex-start;
+        /* Sejajarkan bagian atas */
+        gap: 4px;
+    }
+
+    .card-title {
+        flex-grow: 1;
+        /* Title mengambil sisa ruang */
+        white-space: normal;
+        margin-right: 0;
+        /* Dihapus, diganti gap */
+    }
+
+    /* [MODIFIKASI] Pastikan labels punya margin atas */
+    .card-labels {
+        margin-top: 4px;
+        /* Memberi jarak dari baris title */
+    }
+
+    /* [BARU] Styling untuk Priority Text di Card Header */
+    .card-priority-text {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        /* Jarak antara ikon dan teks */
+        font-size: 12px;
+        /* Ukuran font lebih kecil */
+        font-weight: 500;
+        flex-shrink: 0;
+        /* Mencegah teks terpotong */
+        margin-left: 8px;
+        background-color: #f1f5f9;
+        padding: 3px;
+        border-radius: 5px;
+        border: 1px #d6d8db solid;
+        /* Jarak dari judul */
+    }
+
+    .card-priority-text.urgent {
+        color: #ef4444;
+    }
+
+    .card-priority-text.high {
+        color: #f59e0b;
+    }
+
+    .card-priority-text.normal {
+        color: #3b82f6;
+    }
+
+    .card-priority-text.low {
+        color: #6b7280;
+    }
+
+    /* [MODIFIKASI] Ubah card-title-row untuk menampung teks prioritas */
+    .card-title-row {
+        align-items: center;
+        /* Sejajarkan ikon dan teks */
+    }
 </style>
 @endpush
 
 @section('content')
+<!-- [BARU] SVG Symbol Definition (Sprite) -->
+<svg width="0" height="0" style="position:absolute; display:none;">
+    {{-- [MODIFIKASI] Mengganti symbol id dan path sesuai SVG baru --}}
+    <symbol id="priority-flag-icon" viewBox="0 0 24 24" fill="currentColor">
+        <path
+            d="M5.75 1C6.16421 1 6.5 1.33579 6.5 1.75V3.6L8.22067 3.25587C9.8712 2.92576 11.5821 3.08284 13.1449 3.70797L13.3486 3.78943C14.9097 4.41389 16.628 4.53051 18.2592 4.1227C19.0165 3.93339 19.75 4.50613 19.75 5.28669V12.6537C19.75 13.298 19.3115 13.8596 18.6864 14.0159L18.472 14.0695C16.7024 14.5119 14.8385 14.3854 13.1449 13.708C11.5821 13.0828 9.8712 12.9258 8.22067 13.2559L6.5 13.6V21.75C6.5 22.1642 6.16421 22.5 5.75 22.5C5.33579 22.5 5 22.1642 5 21.75V1.75C5 1.33579 5.33579 1 5.75 1Z"
+            fill="currentColor" />
+    </symbol>
+    {{-- [BARU] SVG Ikon untuk Actions --}}
+    <symbol id="icon-edit" viewBox="0 0 16 16" fill="currentColor">
+        <path
+            d="M12.854.146a.5.5 0 0 0-.707 0L10.5 1.793 14.207 5.5l1.647-1.646a.5.5 0 0 0 0-.708l-3-3zm-1.137 2.34L3.737 10.46 3 13l2.54-1.263 7.98-7.98L11.717 2.486z" />
+    </symbol>
+    <symbol id="icon-trash" viewBox="0 0 16 16" fill="currentColor">
+        <path
+            d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z" />
+        <path fill-rule="evenodd"
+            d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z" />
+    </symbol>
+</svg>
+
 <div class="content-header">
     <h2 class="board-title" id="board-title">Loading...</h2>
 </div>
@@ -613,7 +1053,8 @@
     <div class="modal-content" style="max-width: 400px; background: #f4f5f7; color: var(--text-dark);">
         <div class="modal-header" style="border-bottom: 1px solid var(--border-color);">
             <h3 class="modal-header-title">Create Board</h3>
-            <button class="close-btn" style="color: #42526e;" onclick="closeModal('createBoardModal')">&times;</button>
+            <button class="close-btn" style="color: #42526e;"
+                onclick="closeModal('createBoardModal')">&times;</button>
         </div>
         <div class="modal-body" style="display:block;">
             <input type="text" class="input-field" id="newBoardName" placeholder="Enter board title..."
@@ -647,7 +1088,48 @@
                     <textarea class="textarea-field" id="cardDescription" placeholder="Add a more detailed description..."></textarea>
                 </div>
 
-                <!-- 3. [BARU] Wrapper Dates | Qty/Unit -->
+                <!-- [BARU] Priority -->
+                <div class="modal-section">
+                    <div class="section-title">Priority</div>
+                    <div class="dropdown" id="priorityDropdown">
+                        <button class="btn dropdown-toggle" id="priorityDropdownToggle" type="button">
+                            Select Priority
+                        </button>
+                        <div class="dropdown-menu" id="priorityOptions">
+                            <a class="dropdown-item priority-item" data-priority="urgent">
+                                {{-- [MODIFIKASI] Gunakan SVG untuk flag di dropdown juga --}}
+                                <svg class="priority-svg-flag urgent" style="width:14px; height:14px;">
+                                    <use href="#priority-flag-icon"></use>
+                                </svg>
+                                Urgent
+                            </a>
+                            <a class="dropdown-item priority-item" data-priority="high">
+                                <svg class="priority-svg-flag high" style="width:14px; height:14px;">
+                                    <use href="#priority-flag-icon"></use>
+                                </svg>
+                                High
+                            </a>
+                            <a class="dropdown-item priority-item" data-priority="normal">
+                                <svg class="priority-svg-flag normal" style="width:14px; height:14px;">
+                                    <use href="#priority-flag-icon"></use>
+                                </svg>
+                                Normal
+                            </a>
+                            <a class="dropdown-item priority-item" data-priority="low">
+                                <svg class="priority-svg-flag low" style="width:14px; height:14px;">
+                                    <use href="#priority-flag-icon"></use>
+                                </svg>
+                                Low
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item priority-item" data-priority="none">
+                                Hapus Priority
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Wrapper Dates | Qty/Unit -->
                 <div class="modal-row-wrapper">
                     <!-- Dates -->
                     <div class="modal-section">
@@ -697,10 +1179,27 @@
                     <div id="checklistContainer">
                         <!-- Item checklist akan dirender di sini oleh JS -->
                     </div>
+                    {{-- [MODIFIKASI] Form tambah item checklist --}}
                     <div class="checklist-add-form">
                         <input type="text" class="input-field" id="newChecklistItemText"
                             placeholder="Add New Task">
-                        <button class="btn btn-secondary" id="addChecklistItemBtn">Add</button>
+                        <!-- [BARU] Fields untuk priority dan due date -->
+                        <div class="checklist-add-fields">
+                            <div>
+                                <select id="newChecklistPriority" class="checklist-priority-select">
+                                    <option value="">No Priority</option>
+                                    <option value="low">Low</option>
+                                    <option value="normal">Normal</option>
+                                    <option value="high">High</option>
+                                    <option value="urgent">Urgent</option>
+                                </select>
+                            </div>
+                            <div>
+                                <input type="date" id="newChecklistDueDate">
+                            </div>
+                            <button class="btn btn-secondary btn-sm" id="addChecklistItemBtn">Add Task</button>
+                            {{-- [MODIFIKASI] Ubah teks & ukuran tombol --}}
+                        </div>
                     </div>
                 </div>
 
@@ -1041,10 +1540,24 @@
         // [BARU] Event listener untuk aksi di kontainer komentar (delegasi)
         document.getElementById('commentsContainer').addEventListener('click', handleCommentAction);
 
-        // [BARU] Event listener untuk Checklist
+        // [MODIFIKASI] Event listener untuk Checklist (Container)
         document.getElementById('addChecklistBtn').addEventListener('click', handleAddChecklist);
         document.getElementById('addChecklistItemBtn').addEventListener('click', handleAddChecklistItem);
-        // Listener untuk item checklist (delete/toggle) ditambahkan di renderChecklist
+        document.getElementById('checklistContainer').addEventListener('click',
+            handleChecklistAction); // Listener di container
+
+        // [BARU] Event listener untuk Priority
+        document.getElementById('priorityOptions').addEventListener('click', handlePrioritySelect);
+        document.getElementById('priorityDropdownToggle').addEventListener('click', (e) => {
+            e.stopPropagation();
+            // Tutup dropdown lain
+            document.querySelectorAll('.dropdown').forEach(d => {
+                if (d.id !== 'priorityDropdown') d.classList.remove('show');
+            });
+            // Toggle dropdown ini
+            document.getElementById('priorityDropdown').classList.toggle('show');
+        });
+
 
         const progressSlider = document.getElementById('cardProgress');
         progressSlider.addEventListener('input', () => {
@@ -1057,6 +1570,8 @@
             toggle.addEventListener('click', function(e) {
                 e.stopPropagation();
                 const parentDropdown = this.closest('.dropdown');
+                // [MODIFIKASI] Jangan jalankan jika ini adalah priority toggle
+                if (parentDropdown && parentDropdown.id === 'priorityDropdown') return;
                 const wasOpen = parentDropdown.classList.contains('show');
                 document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('show'));
                 if (!wasOpen) {
@@ -1086,6 +1601,14 @@
             if (!e.target.closest('.comment-actions-menu') && !e.target.closest(
                     '.comment-actions-trigger')) {
                 document.querySelectorAll('.comment-actions-menu').forEach(m => m.style.display = 'none');
+            }
+            // [BARU] Sembunyikan editor checklist jika klik di luar editor atau itemnya
+            if (!e.target.closest('.checklist-item-editor') && !e.target.closest('.checklist-item')) {
+                document.querySelectorAll('.checklist-item-editor').forEach(ed => ed.style.display = 'none');
+                document.querySelectorAll('.checklist-item-content').forEach(c => c.style.display =
+                    'flex'); // Use flex here
+                document.querySelectorAll('.checklist-item-actions').forEach(a => a.style.display =
+                    'flex'); // Use flex here
             }
         });
     }
@@ -1402,9 +1925,36 @@
                 `;
         }
 
-        // [MODIFIKASI] Hapus textarea .card-title-edit dari innerHTML
+        // [BARU] Logika Priority - Menampilkan teks dan ikon
+        let priorityDisplayHTML = '';
+        if (card.priority) {
+            const priorityText = card.priority.charAt(0).toUpperCase() + card.priority.slice(1); // Capitalize
+            priorityDisplayHTML = `
+                    <div class="card-priority-text ${card.priority}" title="Priority: ${priorityText}">
+                        <svg data-testid="icon" class="priority-svg-flag ${card.priority}">
+                            <use href="#priority-flag-icon"></use>
+                        </svg>
+                         <span>${priorityText}</span>
+                    </div>`;
+        }
+
+        // [MODIFIKASI] Struktur header kartu diubah
         cardEl.innerHTML =
-            `<div class="card-header"><div class="card-title-container"><div class="card-title">${card.title}</div><div class="card-labels">${labelsHTML}</div></div>${completeMarkerHTML}</div><div class="card-meta"><div class="card-assignees">${assigneesHTML}</div><div class="card-meta-right"> ${dateHTML}</div></div><div class="card-footer-container">${checklistHTML}${commentsHTML}</div>`;
+            `<div class="card-header">
+                    <div class="card-title-wrapper">
+                        <div class="card-title-row">
+                            <div class="card-title">${card.title}</div>
+                            ${priorityDisplayHTML} <!-- Teks dan ikon prioritas -->
+                        </div>
+                        <div class="card-labels">${labelsHTML}</div>
+                    </div>
+                    ${completeMarkerHTML}
+                </div>
+                <div class="card-meta">
+                    <div class="card-assignees">${assigneesHTML}</div>
+                    <div class="card-meta-right"> ${dateHTML}</div>
+                </div>
+                <div class="card-footer-container">${checklistHTML}${commentsHTML}</div>`;
 
         // Perbaiki styling card-footer-container jika ada isinya
         const footerContainer = cardEl.querySelector('.card-footer-container');
@@ -1676,6 +2226,7 @@
         renderComments();
         renderActivityLog();
         setupDatePicker();
+        updatePriorityUI(appState.currentCard.priority || null); // [BARU] Set UI Priority
 
         // --- [LOGIKA BARU] Progress Slider vs Checklist ---
         const progressSlider = document.getElementById('cardProgress');
@@ -1733,6 +2284,7 @@
             description: '',
             qty: null,
             unit: null,
+            priority: null, // [BARU]
             members: [],
             labels: [],
             start_date: null,
@@ -1756,6 +2308,7 @@
         renderComments(); // Kosong
         renderActivityLog(); // Kosong
         setupDatePicker(); // Kosong
+        updatePriorityUI(null); // [BARU] Set UI Priority ke default
 
         // Tampilkan slider progress manual (karena 'checklist' undefined)
         const progressSection = document.querySelector('.progress-section');
@@ -2445,7 +2998,7 @@
 
             const actionsTriggerHTML = `
                     <button class="btn-comment-action comment-actions-trigger" data-action="toggle-menu">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="white" viewBox="0 0 16 16">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
                             <path d="M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>
                         </svg>
                     </button>
@@ -2496,7 +3049,70 @@
         });
     }
 
-    // --- [BARU] FUNGSI-FUNGSI CHECKLIST ---
+    // --- [BARU] FUNGSI-FUNGSI PRIORITAS ---
+    function handlePrioritySelect(e) {
+        e.preventDefault();
+        const item = e.target.closest('.priority-item');
+        if (!item) return;
+
+        const priority = item.dataset.priority;
+
+        // Save the change
+        saveCardDetails({
+            priority: priority === 'none' ? null : priority
+        });
+
+        // Update the UI
+        updatePriorityUI(priority);
+
+        // Close the dropdown
+        document.getElementById('priorityDropdown').classList.remove('show');
+    }
+
+    function updatePriorityUI(priority) {
+        const toggleBtn = document.getElementById('priorityDropdownToggle');
+        toggleBtn.classList.remove('priority-urgent', 'priority-high', 'priority-normal', 'priority-low',
+            'priority-none');
+
+        let htmlContent = '';
+        let priorityText = 'Select Priority'; // Default text
+
+        // [MODIFIKASI] Tambahkan SVG ke konten tombol
+        let svgIconHTML = '';
+        if (priority && priority !== 'none') {
+            svgIconHTML =
+                `<svg class="priority-svg-flag-btn ${priority}" style="width:16px; height:16px; margin-right: 5px;"><use href="#priority-flag-icon"></use></svg>`; // Menggunakan ID baru
+        }
+
+
+        switch (priority) {
+            case 'urgent':
+                toggleBtn.classList.add('priority-urgent');
+                priorityText = 'Urgent';
+                break;
+            case 'high':
+                toggleBtn.classList.add('priority-high');
+                priorityText = 'High';
+                break;
+            case 'normal':
+                toggleBtn.classList.add('priority-normal');
+                priorityText = 'Normal';
+                break;
+            case 'low':
+                toggleBtn.classList.add('priority-low');
+                priorityText = 'Low';
+                break;
+            default:
+                toggleBtn.classList.add('priority-none');
+                // priorityText tetap 'Select Priority'
+                break;
+        }
+        toggleBtn.innerHTML = svgIconHTML + priorityText; // Gabungkan SVG dan teks
+    }
+    // --- END FUNGSI PRIORITAS ---
+
+
+    // --- [MODIFIKASI] FUNGSI-FUNGSI CHECKLIST ---
 
     /**
      * Mengubah kartu biasa menjadi kartu dengan checklist (saat tombol "Add Checklist" diklik)
@@ -2517,11 +3133,11 @@
     }
 
     /**
-     * Merender daftar item checklist di modal
+     * [MODIFIKASI] Merender daftar item checklist di modal (dengan layout baru)
      */
     function renderChecklist() {
         const container = document.getElementById('checklistContainer');
-        container.innerHTML = '';
+        container.innerHTML = ''; // Kosongkan container
         const items = appState.currentCard.checklist || [];
 
         items.forEach(item => {
@@ -2529,27 +3145,107 @@
             itemEl.className = 'checklist-item';
             itemEl.dataset.itemId = item.id;
 
+            let priorityHTML = '';
+            if (item.priority) {
+                priorityHTML = `
+                        <div class="checklist-item-priority" title="Priority: ${item.priority}">
+                            <svg class="priority-svg-flag ${item.priority}">
+                                <use href="#priority-flag-icon"></use>
+                            </svg>
+                            ${item.priority.charAt(0).toUpperCase() + item.priority.slice(1)}
+                        </div>`;
+            } else {
+                priorityHTML =
+                    `<div class="checklist-item-priority"></div>`; // Placeholder agar grid tetap align
+            }
+
+            let dueDateHTML = '';
+            let isOverdue = false;
+            if (item.due_date) {
+                const parts = item.due_date.split('-');
+                // Cek jika format tanggal valid
+                if (parts.length === 3) {
+                    const dueDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])); // Gunakan UTC
+                    // Cek jika tanggal valid
+                    if (!isNaN(dueDate.getTime())) {
+                        isOverdue = new Date(dueDate.getUTCFullYear(), dueDate.getUTCMonth(), dueDate
+                            .getUTCDate()) < new Date(new Date().setUTCHours(0, 0, 0, 0));
+                        dueDateHTML = `
+                                <div class="checklist-item-due-date ${isOverdue ? 'overdue' : ''}" title="Due Date">
+                                    ${dueDate.toLocaleDateString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' })} {{-- Format YYYY-MM-DD --}}
+                                </div>`;
+                    } else {
+                        console.warn("Invalid date found in checklist item:", item.due_date);
+                        dueDateHTML = `<div class="checklist-item-due-date">Invalid Date</div>`;
+                    }
+                } else {
+                    console.warn("Invalid date format found in checklist item:", item.due_date);
+                    dueDateHTML = `<div class="checklist-item-due-date">Invalid Date</div>`;
+                }
+            } else {
+                dueDateHTML = `<div class="checklist-item-due-date"></div>`; // Placeholder
+            }
+
+
+            // [MODIFIKASI] HTML untuk item checklist dengan layout grid
             itemEl.innerHTML = `
                     <input type="checkbox" class="checklist-item-checkbox" ${item.is_completed ? 'checked' : ''}>
-                    <div class="checklist-item-text ${item.is_completed ? 'is-completed' : ''}">${item.text}</div>
+
+                    <div class="checklist-item-content">
+                        <div class="checklist-item-text ${item.is_completed ? 'is-completed' : ''}">${item.text}</div>
+                    </div>
+
+                    ${priorityHTML}
+                    ${dueDateHTML}
+
                     <div class="checklist-item-actions">
-                        <button class="btn-checklist-delete" title="Delete item">&times;</button>
+                         <button class="btn-checklist-action edit" title="Edit item" data-action="edit">
+                             <svg width="16" height="16"><use href="#icon-edit"></use></svg>
+                         </button>
+                         <button class="btn-checklist-action delete" title="Delete item" data-action="delete">
+                              <svg width="16" height="16"><use href="#icon-trash"></use></svg>
+                         </button>
+                    </div>
+
+                    <!-- [MODIFIKASI] Inline Editor (Hidden) -->
+                    <div class="checklist-item-editor">
+                        <textarea class="input-field checklist-item-text-input">${item.text}</textarea>
+                        <div class="checklist-item-editor-fields">
+                            <div>
+                                <label>Priority</label>
+                                <select class="checklist-priority-select checklist-item-priority-input">
+                                    <option value="">No Priority</option>
+                                    <option value="low" ${item.priority === 'low' ? 'selected' : ''}>Low</option>
+                                    <option value="normal" ${item.priority === 'normal' ? 'selected' : ''}>Normal</option>
+                                    <option value="high" ${item.priority === 'high' ? 'selected' : ''}>High</option>
+                                    <option value="urgent" ${item.priority === 'urgent' ? 'selected' : ''}>Urgent</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label>Due Date</label>
+                                <input type="date" class="checklist-item-due-date-input" value="${item.due_date || ''}">
+                            </div>
+                        </div>
+                        <div class="checklist-item-editor-actions">
+                            <button class="btn btn-primary btn-sm checklist-item-save-btn" data-action="save">Save</button>
+                            <button class="btn btn-secondary btn-sm checklist-item-cancel-btn" data-action="cancel">Cancel</button>
+                        </div>
                     </div>
                 `;
 
-            // Event listener untuk checkbox
-            itemEl.querySelector('.checklist-item-checkbox').addEventListener('change', (e) => {
-                handleToggleChecklistItem(item.id, e.target.checked);
-            });
-
-            // Event listener untuk tombol delete
-            itemEl.querySelector('.btn-checklist-delete').addEventListener('click', () => {
-                handleDeleteChecklistItem(item.id);
-            });
-
             container.appendChild(itemEl);
         });
+
+        // Pastikan style ditambahkan (jika belum)
+        if (!document.getElementById('checklist-style')) {
+            const styleSheet = document.createElement("style");
+            styleSheet.id = 'checklist-style';
+            styleSheet.type = "text/css";
+            // Style dari CSS di atas akan diterapkan
+            document.head.appendChild(styleSheet);
+        }
     }
+
 
     /**
      * Update tampilan progress bar checklist
@@ -2570,12 +3266,18 @@
     }
 
     /**
-     * Menambah item checklist baru
+     * [MODIFIKASI] Menambah item checklist baru
      */
     async function handleAddChecklistItem() {
         const input = document.getElementById('newChecklistItemText');
+        const priorityInput = document.getElementById('newChecklistPriority'); // [BARU]
+        const dueDateInput = document.getElementById('newChecklistDueDate'); // [BARU]
+
         const text = input.value.trim();
         if (!text) return;
+
+        const priority = priorityInput.value || null; // [BARU]
+        const dueDate = dueDateInput.value || null; // [BARU]
 
         const cardId = appState.currentCard.id;
         const url = ROUTES.checklist_store
@@ -2583,9 +3285,13 @@
             .replace(':cardId', cardId);
 
         try {
+            // [MODIFIKASI] Kirim data baru
             const updatedCard = await api.post(url, {
-                text
+                text,
+                priority,
+                due_date: dueDate
             });
+
             // Update state lokal
             appState.currentCard.checklist = updatedCard.checklist;
             appState.currentCard.progress = updatedCard.progress;
@@ -2597,6 +3303,9 @@
             originalCard.progress = updatedCard.progress;
 
             input.value = ''; // Kosongkan input
+            priorityInput.value = ''; // [BARU] Reset priority
+            dueDateInput.value = ''; // [BARU] Reset due date
+
             renderChecklist(); // Render ulang daftar checklist
             updateChecklistProgress(updatedCard.progress); // Update progress bar
             renderActiveBoard(); // Update tampilan kartu di board (untuk ikon checklist)
@@ -2607,9 +3316,105 @@
     }
 
     /**
+     * [MODIFIKASI] Handle aksi pada item checklist (delegasi event)
+     */
+    function handleChecklistAction(e) {
+        const target = e.target;
+        const itemEl = target.closest('.checklist-item');
+        if (!itemEl) return; // Klik di luar item
+
+        const itemId = itemEl.dataset.itemId;
+        const actionButton = target.closest('.btn-checklist-action');
+        const action = actionButton ? actionButton.dataset.action : null;
+
+        // Handle Checkbox Toggle
+        if (target.classList.contains('checklist-item-checkbox')) {
+            handleToggleChecklistItem(itemId, target.checked);
+            return;
+        }
+
+        // Handle Action Buttons (Edit, Delete)
+        if (action === 'edit') {
+            toggleChecklistEdit(itemEl, true);
+        } else if (action === 'delete') {
+            handleDeleteChecklistItem(itemId);
+        }
+
+        // Handle Editor Buttons (Save, Cancel) - Cari tombol di dalam editor
+        const editorButton = target.closest('.checklist-item-editor-actions button');
+        const editorAction = editorButton ? editorButton.dataset.action : null;
+        const editorEl = target.closest('.checklist-item-editor');
+
+        if (editorAction === 'save') {
+            const newText = editorEl.querySelector('.checklist-item-text-input').value;
+            const newPriority = editorEl.querySelector('.checklist-item-priority-input').value || null;
+            const newDueDate = editorEl.querySelector('.checklist-item-due-date-input').value || null;
+            handleUpdateChecklistItem(itemId, {
+                text: newText,
+                priority: newPriority,
+                due_date: newDueDate
+            });
+            // toggleChecklistEdit(itemEl, false); // Akan ditangani oleh renderChecklist setelah update
+        } else if (editorAction === 'cancel') {
+            toggleChecklistEdit(itemEl, false);
+        }
+    }
+
+    /**
+     * [BARU] Toggle tampilan editor inline checklist
+     */
+    function toggleChecklistEdit(itemEl, showEditor) {
+        // Sembunyikan semua editor lain dulu
+        document.querySelectorAll('.checklist-item').forEach(el => {
+            if (el !== itemEl) { // Jangan sembunyikan elemen saat ini jika kita mau menampilkannya
+                el.querySelector('.checklist-item-content').style.display = 'flex';
+                el.querySelector('.checklist-item-priority').style.display = 'flex';
+                el.querySelector('.checklist-item-due-date').style.display = 'block';
+                el.querySelector('.checklist-item-actions').style.display = 'flex'; // Atau block, sesuaikan
+                el.querySelector('.checklist-item-editor').style.display = 'none';
+            }
+        });
+
+        // Toggle elemen yang diklik
+        const content = itemEl.querySelector('.checklist-item-content');
+        const priorityDisplay = itemEl.querySelector('.checklist-item-priority');
+        const dueDateDisplay = itemEl.querySelector('.checklist-item-due-date');
+        const actions = itemEl.querySelector('.checklist-item-actions');
+        const editor = itemEl.querySelector('.checklist-item-editor');
+
+        content.style.display = showEditor ? 'none' : 'flex';
+        priorityDisplay.style.display = showEditor ? 'none' : 'flex';
+        dueDateDisplay.style.display = showEditor ? 'none' : 'block'; // Atau flex jika diperlukan
+        actions.style.display = showEditor ? 'none' : 'flex';
+        editor.style.display = showEditor ? 'block' : 'none';
+
+        if (showEditor) {
+            // Isi ulang nilai editor dari data asli jika perlu (mencegah nilai lama muncul saat cancel)
+            const itemData = appState.currentCard.checklist.find(i => i.id === itemEl.dataset.itemId);
+            if (itemData) {
+                editor.querySelector('.checklist-item-text-input').value = itemData.text;
+                editor.querySelector('.checklist-item-priority-input').value = itemData.priority || '';
+                editor.querySelector('.checklist-item-due-date-input').value = itemData.due_date || '';
+            }
+            editor.querySelector('textarea').focus();
+        }
+    }
+
+
+    /**
      * Toggle status complete item checklist
      */
     async function handleToggleChecklistItem(itemId, isCompleted) {
+        // [MODIFIKASI] Panggil fungsi update generik
+        handleUpdateChecklistItem(itemId, {
+            is_completed: isCompleted
+        });
+    }
+
+    /**
+     * [BARU] Update item checklist (teks, priority, due date).
+     */
+    async function handleUpdateChecklistItem(itemId, updateData) {
         const cardId = appState.currentCard.id;
         const url = ROUTES.checklist_update
             .replace(':board', appState.activeBoardId)
@@ -2617,9 +3422,7 @@
             .replace(':checklistItemId', itemId);
 
         try {
-            const updatedCard = await api.put(url, {
-                is_completed: isCompleted
-            });
+            const updatedCard = await api.put(url, updateData);
 
             // Update state lokal
             appState.currentCard.checklist = updatedCard.checklist;
@@ -2640,6 +3443,7 @@
             renderChecklist(); // Kembalikan ke state semula jika gagal
         }
     }
+
 
     /**
      * Hapus item checklist
@@ -2693,8 +3497,21 @@
     }
 
     function timeAgo(date) {
-        const seconds = Math.floor((new Date() - new Date(date)) / 1000);
-        if (isNaN(seconds)) return '';
+        // Cek jika date null atau undefined
+        if (!date) {
+            return '';
+        }
+
+        // Coba parsing tanggal
+        const dateObj = new Date(date);
+        // Cek jika hasil parsing valid
+        if (isNaN(dateObj.getTime())) {
+            console.warn("Invalid date passed to timeAgo:", date);
+            return 'Invalid date';
+        }
+
+        const seconds = Math.floor((new Date() - dateObj) / 1000);
+        if (isNaN(seconds)) return ''; // Tambahan safety check
 
         let interval = seconds / 31536000;
         if (interval > 1) return Math.floor(interval) + " years ago";
@@ -2709,6 +3526,7 @@
         if (seconds < 10) return "just now";
         return Math.floor(seconds) + " seconds ago";
     }
+
 
     function updateTimestamps() {
         document.querySelectorAll('[data-timestamp]').forEach(el => {

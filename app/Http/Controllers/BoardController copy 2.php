@@ -208,6 +208,7 @@ class BoardController extends Controller
             'start_date' => 'nullable|date_format:Y-m-d',
             'due_date' => 'nullable|date_format:Y-m-d|after_or_equal:start_date',
             'progress' => 'nullable|integer|min:0|max:100',
+            'priority' => 'nullable|string|in:urgent,high,normal,low', // [BARU] Validasi priority
         ]);
 
         $data = $board->data;
@@ -226,6 +227,7 @@ class BoardController extends Controller
             'start_date' => $validated['start_date'] ?? null,
             'due_date' => $validated['due_date'] ?? null,
             'progress' => $validated['progress'] ?? 0,
+            'priority' => $validated['priority'] ?? null, // [BARU] Tambahkan priority
             'is_completed' => false,
             'comments' => [], // Komentar ditambahkan terpisah
             'checklist' => [], // [BARU] Tambahkan array checklist kosong
@@ -291,7 +293,10 @@ class BoardController extends Controller
                         }
 
                         foreach ($request->all() as $key => $value) {
-                            if ($key === 'progress' || $key === 'qty') {
+                            // [MODIFIKASI] Handle 'priority' saat null
+                            if ($key === 'priority') {
+                                $card[$key] = $value; // Terima null atau string
+                            } elseif ($key === 'progress' || $key === 'qty') {
                                 $card[$key] = is_numeric($value) ? $value : null;
                             } else {
                                 $card[$key] = $value;
@@ -531,15 +536,24 @@ class BoardController extends Controller
      */
     public function storeChecklistItem(Request $request, Board $board, $cardId)
     {
-        $validated = $request->validate(['text' => 'required|string|max:255']);
+        // [MODIFIKASI] Validasi untuk field baru
+        $validated = $request->validate([
+            'text' => 'required|string|max:255',
+            'priority' => 'nullable|string|in:urgent,high,normal,low',
+            'due_date' => 'nullable|date_format:Y-m-d',
+        ]);
+
         $data = $board->data;
         $cardFound = false;
         $updatedCard = null;
 
+        // [MODIFIKASI] Tambahkan field baru ke item
         $newItem = [
             'id' => (string) Str::uuid(),
             'text' => $validated['text'],
             'is_completed' => false,
+            'priority' => $validated['priority'] ?? null, // [BARU]
+            'due_date' => $validated['due_date'] ?? null, // [BARU]
         ];
 
         foreach ($data['divisions'] as &$division) {
@@ -574,9 +588,12 @@ class BoardController extends Controller
      */
     public function updateChecklistItem(Request $request, Board $board, $cardId, $checklistItemId)
     {
+        // [MODIFIKASI] Validasi untuk field baru
         $validated = $request->validate([
             'text' => 'nullable|string|max:255',
             'is_completed' => 'nullable|boolean',
+            'priority' => 'nullable|string|in:urgent,high,normal,low',
+            'due_date' => 'nullable|date_format:Y-m-d|nullable', // Izinkan null
         ]);
 
         $data = $board->data;
@@ -596,6 +613,13 @@ class BoardController extends Controller
                                     }
                                     if ($request->has('is_completed')) {
                                         $item['is_completed'] = $validated['is_completed'];
+                                    }
+                                    // [BARU] Update field baru
+                                    if ($request->has('priority')) {
+                                        $item['priority'] = $validated['priority'];
+                                    }
+                                    if ($request->has('due_date')) {
+                                        $item['due_date'] = $validated['due_date'];
                                     }
                                     break;
                                 }
