@@ -83,6 +83,8 @@
             min-height: 44px;
             border-radius: 8px;
             border-color: #d1d9e2;
+            /* TAMBAHAN: agar icon dan text align */
+            padding-top: 5px;
         }
 
         .input-group-icon .select2-container--bootstrap-5.select2-container--focus .select2-selection,
@@ -325,21 +327,14 @@
                                     placeholder="PIC Ops" required>
                             </div>
                         </div>
+
+                        <!-- ================== PERUBAHAN DI SINI ================== -->
                         <div class="col-md-4 form-group">
-                            <label for="picIT" class="form-label">PIC IT</label>
+                            <label for="picIT" class="form-label">PIC IT (Max. 1 Orang)</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-person-fill input-icon"></i>
-                                <input id="picIT" class="form-control" type="text" name="pic_it"
-                                    placeholder="PIC IT" required>
-                            </div>
-                        </div>
-
-                        <!-- BARU: Field untuk Helper -->
-                        <div class="form-group">
-                            <label for="helpers" class="form-label">Helper (Max. 3 Orang)</label>
-                            <div class="input-group-icon">
-                                <i class="bi bi-people-fill input-icon"></i>
-                                <select id="helpers" name="helpers[]" class="form-select" multiple="multiple">
+                                <!-- Ubah input text menjadi select -->
+                                <select id="picIT" name="pic_it[]" class="form-select">
                                     {{-- Pastikan variable $users dikirim dari controller --}}
                                     @if (isset($users))
                                         @foreach ($users as $user)
@@ -350,25 +345,46 @@
                                 </select>
                             </div>
                         </div>
+                        <!-- ================ AKHIR PERUBAHAN ================ -->
 
-                        <div class="form-group">
-                            <label for="notes" class="form-label">Notes</label>
-                            <div class="input-group-icon" style="position: relative;">
-                                <i class="bi bi-journal-text input-icon"
-                                    style="position: absolute; left: 10px; top: 20px; font-size: 1.2rem;"></i>
+                    </div> <!-- Menutup div class="row" yang sebelumnya menampung PIC -->
 
-                                <textarea id="notes" class="form-control ps-5" name="notes" rows="8"
-                                    style="height: 200px; font-size: 1rem; resize: vertical;" placeholder="Notes"></textarea>
-                            </div>
+
+                    <!-- BARU: Field untuk Helper (dipindah ke luar row) -->
+                    <div class="form-group">
+                        <label for="helpers" class="form-label">Helper (Max. 3 Orang)</label>
+                        <div class="input-group-icon">
+                            <i class="bi bi-people-fill input-icon"></i>
+                            <select id="helpers" name="helpers[]" class="form-select" multiple="multiple">
+                                {{-- Pastikan variable $users dikirim dari controller --}}
+                                @if (isset($users))
+                                    @foreach ($users as $user)
+                                        <option value="{{ $user->id }}">{{ $user->name }} - ({{ $user->role }})
+                                        </option>
+                                    @endforeach
+                                @endif
+                            </select>
                         </div>
+                    </div>
 
+                    <div class="form-group">
+                        <label for="notes" class="form-label">Notes</label>
+                        <div class="input-group-icon" style="position: relative;">
+                            <i class="bi bi-journal-text input-icon"
+                                style="position: absolute; left: 10px; top: 20px; font-size: 1.2rem;"></i>
 
-                        <!-- Submit Button -->
-                        <div class="d-flex justify-content-end mt-4">
-                            <button class="btn btn-primary submit-button" type="submit">
-                                <i class="bi bi-plus-circle-fill me-2"></i>Create Project
-                            </button>
+                            <textarea id="notes" class="form-control ps-5" name="notes" rows="8"
+                                style="height: 200px; font-size: 1rem; resize: vertical;" placeholder="Notes"></textarea>
                         </div>
+                    </div>
+
+
+                    <!-- Submit Button -->
+                    <div class="d-flex justify-content-end mt-4">
+                        <button class="btn btn-primary submit-button" type="submit">
+                            <i class="bi bi-plus-circle-fill me-2"></i>Create Project
+                        </button>
+                    </div>
                 </form>
             </main>
         </div>
@@ -425,6 +441,7 @@
                 }
             });
             new TomSelect('#projectCategory', {});
+            new TomSelect('#ModelParkir', {}); // Tambahkan ini
         });
 
         // BARU: Inisialisasi Select2 untuk Helper
@@ -435,6 +452,15 @@
                 maximumSelectionLength: 3,
                 allowClear: true
             });
+
+            // ================== TAMBAHKAN JS UNTUK PIC IT ==================
+            $('#picIT').select2({
+                theme: "bootstrap-5",
+                placeholder: 'Pilih maksimal 1 PIC IT',
+                maximumSelectionLength: 1, // Batas maksimal 1
+                allowClear: true
+            });
+            // ================ AKHIR TAMBAHAN JS ================
         });
     </script>
 </body>

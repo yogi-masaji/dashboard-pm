@@ -46,7 +46,9 @@ class ProjectController extends Controller
             'legal' => 'nullable|string|max:255',
             'pic' => 'nullable|string|max:255',
             'pic_ops' => 'nullable|string|max:255',
-            'pic_it' => 'nullable|string|max:255',
+            // 'pic_it' => 'nullable|string|max:255', // HAPUS INI
+            'pic_it' => 'nullable|array|max:1', // UBAH KE INI
+            'pic_it.*' => 'exists:users,id', // TAMBAHKAN INI
             'bidang_usaha' => 'nullable|string|max:255',
             'alamat' => 'nullable|string',
             'notes' => 'nullable|string',
@@ -90,7 +92,7 @@ class ProjectController extends Controller
             'legal' => $request->legal,
             'pic' => $request->pic,
             'pic_ops' => $request->pic_ops,
-            'pic_it' => $request->pic_it,
+            'pic_it' => $request->pic_it, // Ini sudah benar, akan menyimpan array
             'bidang_usaha' => $request->bidang_usaha,
             'alamat' => $request->alamat,
             'target_live_project' => $request->targetliveproject,
@@ -202,7 +204,9 @@ class ProjectController extends Controller
             'legal' => 'nullable|string|max:255',
             'pic' => 'nullable|string|max:255',
             'pic_ops' => 'nullable|string|max:255',
-            'pic_it' => 'nullable|string|max:255',
+            // 'pic_it' => 'nullable|string|max:255', // HAPUS INI
+            'pic_it' => 'nullable|array|max:1', // UBAH KE INI
+            'pic_it.*' => 'exists:users,id', // TAMBAHKAN INI
             'bidang_usaha' => 'nullable|string|max:255',
             'alamat' => 'nullable|string',
             'targetliveproject' => 'nullable|date',
@@ -234,7 +238,7 @@ class ProjectController extends Controller
                     'legal' => $request->legal,
                     'pic' => $request->pic,
                     'pic_ops' => $request->pic_ops,
-                    'pic_it' => $request->pic_it,
+                    'pic_it' => $request->pic_it, // Ini sudah benar, akan menyimpan array
                     'helpers' => $request->helpers, // DITAMBAHKAN: Menyimpan data helper
                     'bidang_usaha' => $request->bidang_usaha,
                     'alamat' => $request->alamat,

@@ -375,57 +375,76 @@
                                     placeholder="PIC Ops" value="{{ old('pic_ops', $project->pic_ops) }}" required>
                             </div>
                         </div>
+
+                        <!-- ================== PERUBAHAN DI SINI ================== -->
                         <div class="col-md-4 form-group">
-                            <label for="picIT" class="form-label">PIC IT</label>
+                            <label for="picIT" class="form-label">PIC IT (Max. 1 Orang)</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-person-fill input-icon"></i>
-                                <input id="picIT" class="form-control" type="text" name="pic_it"
-                                    placeholder="PIC IT" value="{{ old('pic_it', $project->pic_it) }}" required>
-                            </div>
-                        </div>
-
-                        <!-- BARU: Field untuk Helper -->
-                        <div class="form-group">
-                            <label for="helpers" class="form-label">Helper (Max. 3 Orang)</label>
-                            <div class="input-group-icon">
-                                <i class="bi bi-people-fill input-icon"></i>
-                                <select id="helpers" name="helpers[]" class="form-select" multiple="multiple">
-                                    {{-- Pastikan variable $users dikirim dari controller --}}
+                                <!-- Ubah input text menjadi select -->
+                                <select id="picIT" name="pic_it[]" class="form-select">
                                     @php
-                                        // Pastikan helpers adalah array, default ke array kosong jika null atau tidak ada.
-                                        $projectHelpers = $project->helpers ?? [];
+                                        // Pastikan pic_it adalah array, default ke array kosong
+                                        // TAMBAHKAN (array) untuk memaksa konversi jika data lama adalah int
+                                        $projectPicIt = (array) ($project->pic_it ?? []);
                                     @endphp
                                     @foreach ($users as $user)
-                                        {{-- Gunakan old() untuk menjaga state saat validasi gagal, fallback ke data dari database --}}
-                                        <option value="{{ $user->id }}"
-                                            {{ in_array($user->id, old('helpers', $projectHelpers)) ? 'selected' : '' }}>
+                                        <option value="{{ $user->id }}" {{-- Gunakan old() untuk menjaga state saat validasi gagal, fallback ke data dari database --}}
+                                            {{ in_array($user->id, old('pic_it', $projectPicIt)) ? 'selected' : '' }}>
                                             {{ $user->name }} - ({{ $user->role }})
                                         </option>
                                     @endforeach
                                 </select>
                             </div>
                         </div>
+                        <!-- ================ AKHIR PERUBAHAN ================ -->
+
+                    </div> <!-- Menutup div class="row" yang sebelumnya menampung PIC -->
 
 
-                        <div class="form-group">
-                            <label for="notes" class="form-label">Notes</label>
-                            <div class="input-group-icon" style="position: relative; width: 100%;">
-                                <i class="bi bi-journal-text input-icon"
-                                    style="position: absolute; left: 10px; top: 20px; font-size: 1.2rem; color: #6c757d;"></i>
-
-                                <textarea id="notes" class="form-control ps-5" name="notes" rows="8"
-                                    style="height: 220px !important; font-size: 1rem; padding-top: 12px; resize: vertical;"
-                                    placeholder="Tambahkan catatan untuk proyek ini...">{{ old('notes', $project->notes) }}</textarea>
-                            </div>
+                    <!-- BARU: Field untuk Helper (dipindah ke luar row) -->
+                    <div class="form-group">
+                        <label for="helpers" class="form-label">Helper (Max. 3 Orang)</label>
+                        <div class="input-group-icon">
+                            <i class="bi bi-people-fill input-icon"></i>
+                            <select id="helpers" name="helpers[]" class="form-select" multiple="multiple">
+                                {{-- Pastikan variable $users dikirim dari controller --}}
+                                @php
+                                    // Pastikan helpers adalah array, default ke array kosong jika null atau tidak ada.
+                                    // TAMBAHKAN (array) untuk keamanan
+                                    $projectHelpers = (array) ($project->helpers ?? []);
+                                @endphp
+                                @foreach ($users as $user)
+                                    {{-- Gunakan old() untuk menjaga state saat validasi gagal, fallback ke data dari database --}}
+                                    <option value="{{ $user->id }}"
+                                        {{ in_array($user->id, old('helpers', $projectHelpers)) ? 'selected' : '' }}>
+                                        {{ $user->name }} - ({{ $user->role }})
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
+                    </div>
 
 
-                        <!-- Submit Button -->
-                        <div class="d-flex justify-content-end mt-4">
-                            <button class="btn btn-primary submit-button" type="submit">
-                                <i class="bi bi-save-fill me-2"></i>Update Project
-                            </button>
+                    <div class="form-group">
+                        <label for="notes" class="form-label">Notes</label>
+                        <div class="input-group-icon" style="position: relative; width: 100%;">
+                            <i class="bi bi-journal-text input-icon"
+                                style="position: absolute; left: 10px; top: 20px; font-size: 1.2rem; color: #6c757d;"></i>
+
+                            <textarea id="notes" class="form-control ps-5" name="notes" rows="8"
+                                style="height: 220px !important; font-size: 1rem; padding-top: 12px; resize: vertical;"
+                                placeholder="Tambahkan catatan untuk proyek ini...">{{ old('notes', $project->notes) }}</textarea>
                         </div>
+                    </div>
+
+
+                    <!-- Submit Button -->
+                    <div class="d-flex justify-content-end mt-4">
+                        <button class="btn btn-primary submit-button" type="submit">
+                            <i class="bi bi-save-fill me-2"></i>Update Project
+                        </button>
+                    </div>
                 </form>
             </main>
         </div>
@@ -486,6 +505,15 @@
                 maximumSelectionLength: 3,
                 allowClear: true
             });
+
+            // ================== TAMBAHKAN JS UNTUK PIC IT ==================
+            $('#picIT').select2({
+                theme: "bootstrap-5",
+                placeholder: 'Pilih maksimal 1 PIC IT',
+                maximumSelectionLength: 1, // Batas maksimal 1
+                allowClear: true
+            });
+            // ================ AKHIR TAMBAHAN JS ================
         });
     </script>
 </body>

@@ -75,11 +75,13 @@
             // Cek apakah user adalah helper untuk project ini.
             $projectHelpers = $project->helpers ?? []; // Ambil data helper, default array kosong jika tidak ada atau project null.
             $isHelper = auth()->check() && in_array(auth()->id(), $projectHelpers);
+            $projectPicIt = $project->pic_it ?? []; // Ambil data PIC IT (sebagai array)
+            $isPicIt = auth()->check() && in_array(auth()->id(), $projectPicIt);
 
             // Otorisasi diberikan jika user adalah Staff IT, Manajer, ATAU seorang helper.
-            $isAuthorized = $isManager || $isHelper;
+            $isAuthorized = $isManager || $isHelper || $isPicIt;
 
-            $isAuthorizedViewChecklist = $isManager || $isStaffIT || $isHelper;
+            $isAuthorizedViewChecklist = $isManager || $isStaffIT || $isHelper || $isPicIt;
 
             // Otorisasi untuk operation tetap sama
             $isOperation = auth()->check() && auth()->user()->role == 'Operation';
@@ -115,7 +117,20 @@
                             <strong>PIC OPS:</strong> <span class="text-muted">{{ $pic_ops }}</span>
                         </div>
                         <div class="mb-3">
-                            <strong>PIC IT:</strong> <span class="text-muted">{{ $pic_it }}</span>
+                            <strong>PIC IT:</strong>
+                            <span class="text-muted">
+                                @php
+                                    $picItId = $project->pic_it[0] ?? null; // Ambil ID pertama dari array
+                                    $picItName = '-'; // Default jika tidak ada
+                                    if ($picItId) {
+                                        $picItUser = \App\Models\User::find($picItId);
+                                        if ($picItUser) {
+                                            $picItName = $picItUser->name;
+                                        }
+                                    }
+                                @endphp
+                                {{ $picItName }}
+                            </span>
                         </div>
                         @php
                             $helperIds = $project->helpers ?? [];

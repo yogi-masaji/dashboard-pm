@@ -39,6 +39,7 @@ class Project extends Model
 
     protected $casts = [
         'helpers' => 'array',
+        'pic_it' => 'array', // TAMBAHKAN INI
     ];
 
     public function kantongs()
