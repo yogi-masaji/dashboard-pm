@@ -1660,8 +1660,9 @@
                     const form = modal.querySelector('#editTimelineForm');
 
                     // [DIUBAH] URL action form di-set secara dinamis menggunakan URL hardcode
-                    const baseUrl = "/projects/{{ $project_code }}/tasks/v2/timeline";
-                    form.setAttribute('action', baseUrl + '/' + type);
+                    const urlTemplate =
+                        "{{ route('tasks.v2.timeline.update', ['project_code' => $project_code, 'type' => ':type']) }}";
+                    form.setAttribute('action', urlTemplate.replace(':type', type));
 
                     // [DIUBAH] Judul modal dinamis
                     if (startDate && endDate) {

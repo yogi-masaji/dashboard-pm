@@ -70,7 +70,7 @@ class TaskV2Controller extends Controller
      *
      * @param \Illuminate\Http\Request $request
      * @param string $project_code
-     * @return \Illuminate\Http\RedirectResponse|\Illuminate\View\View
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function storeStep1(Request $request, $project_code)
     {
@@ -102,14 +102,10 @@ class TaskV2Controller extends Controller
             'end_date_pk' => $request->input('end_date_pk'),
         ];
 
-        // --- PERUBAHAN ---
-        // Hapus penyimpanan session dan redirect. Langsung kirim data ke view langkah 2.
-        // Session::put('kantong_data_' . $project_code, $kantongData);
-        // return redirect()->route('tasks.v2.create.step2', ['project_code' => $project_code]);
+        // Simpan ke session untuk digunakan di langkah berikutnya
+        Session::put('kantong_data_' . $project_code, $kantongData);
 
-        $project = Project::where('project_code', $project_code)->firstOrFail();
-        return view('add_access_by_kantong', compact('project', 'kantongData'));
-        // --- AKHIR PERUBAHAN ---
+        return redirect()->route('tasks.v2.create.step2', ['project_code' => $project_code]);
     }
 
     /**
@@ -118,7 +114,7 @@ class TaskV2Controller extends Controller
      * @param \Illuminate\Http\Request $request
      * @param string $project_code
      * @param string $type
-     * @return \Illuminate\Http\RedirectResponse|\Illuminate\View\View
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function storeStep1ByType(Request $request, $project_code, $type)
     {
@@ -163,14 +159,10 @@ class TaskV2Controller extends Controller
         }
 
 
-        // --- PERUBAHAN ---
-        // Hapus penyimpanan session dan redirect. Langsung kirim data ke view langkah 2.
-        // Session::put('kantong_data_' . $project_code, $kantongData);
-        // return redirect()->route('tasks.v2.create.step2', ['project_code' => $project_code]);
+        // Simpan ke session untuk digunakan di langkah berikutnya
+        Session::put('kantong_data_' . $project_code, $kantongData);
 
-        $project = Project::where('project_code', $project_code)->firstOrFail();
-        return view('add_access_by_kantong', compact('project', 'kantongData'));
-        // --- AKHIR PERUBAHAN ---
+        return redirect()->route('tasks.v2.create.step2', ['project_code' => $project_code]);
     }
 
 
@@ -182,13 +174,11 @@ class TaskV2Controller extends Controller
      */
     public function createStep2($project_code)
     {
-        // Fungsi ini sekarang kemungkinan tidak akan terpakai oleh alur normal,
-        // tapi kita biarkan sebagai fallback jika ada link manual.
         $project = Project::where('project_code', $project_code)->firstOrFail();
         $kantongData = Session::get('kantong_data_' . $project_code);
 
         if (!$kantongData) {
-            // Jika data session hilang, kembalikan ke halaman project (ini adalah bug yg Anda alami)
+            // Jika data session hilang, kembalikan ke langkah 1
             return redirect()->route('projects')
                 ->withErrors(['msg' => 'Sesi data kantong tidak ditemukan, silakan mulai lagi.']);
         }
@@ -208,12 +198,7 @@ class TaskV2Controller extends Controller
     {
         $project = Project::where('project_code', $project_code)->firstOrFail();
         $accessData = $request->input('access', []);
-
-        // --- PERUBAHAN ---
-        // Ambil data kantong (timeline) dari hidden input, bukan dari Session
-        $kantongData = $request->input('kantong_data', []);
-        // $kantongData = Session::get('kantong_data_' . $project_code); // <- HAPUS INI
-        // --- AKHIR PERUBAHAN ---
+        $kantongData = Session::get('kantong_data_' . $project_code);
 
         $startDatePm = $kantongData['start_date_pm'] ?? null;
         $endDatePm = $kantongData['end_date_pm'] ?? null;
@@ -271,10 +256,7 @@ class TaskV2Controller extends Controller
             $this->createOrUpdateAssemblyCard($project_code, 'Perakitan Asset PK', $startDatePk, $endDatePk, 'PK');
         }
 
-        // --- PERUBAHAN ---
-        // Hapus Session::forget() karena session tidak lagi digunakan
-        // Session::forget('kantong_data_' . $project_code);
-        // --- AKHIR PERUBAHAN ---
+        Session::forget('kantong_data_' . $project_code);
 
         $project_name = $project->project_name;
         return redirect()->route('location.page', ['project_name' => $project_name])->with('success', 'Semua tugas berhasil dibuat.');

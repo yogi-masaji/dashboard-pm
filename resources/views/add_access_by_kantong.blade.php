@@ -22,24 +22,6 @@
             {{-- Arahkan form ke route yang baru --}}
             <form method="POST" action="{{ route('tasks.v2.store.tasks', ['project_code' => $project->project_code]) }}">
                 @csrf
-
-                {{-- --- PERUBAHAN --- --}}
-                {{-- Hidden fields untuk membawa data timeline dari langkah 1, menggantikan session --}}
-                @if (isset($kantongData['start_date_pm']))
-                    <input type="hidden" name="kantong_data[start_date_pm]" value="{{ $kantongData['start_date_pm'] }}">
-                @endif
-                @if (isset($kantongData['end_date_pm']))
-                    <input type="hidden" name="kantong_data[end_date_pm]" value="{{ $kantongData['end_date_pm'] }}">
-                @endif
-                @if (isset($kantongData['start_date_pk']))
-                    <input type="hidden" name="kantong_data[start_date_pk]" value="{{ $kantongData['start_date_pk'] }}">
-                @endif
-                @if (isset($kantongData['end_date_pk']))
-                    <input type="hidden" name="kantong_data[end_date_pk]" value="{{ $kantongData['end_date_pk'] }}">
-                @endif
-                {{-- --- AKHIR PERUBAHAN --- --}}
-
-
                 <div class="row">
                     {{-- Kolom Pintu Masuk --}}
                     @if (!empty($kantongData['pm']))
@@ -51,8 +33,7 @@
                                     <div class="card-body" id="access-pm-{{ Str::slug($nama_kantong) }}">
                                         <div class="row g-2 align-items-center mb-2">
                                             <div class="col-7">
-                                                <select name="access[pm][{{ $nama_kantong }}][jenis][]"
-                                                    class="form-select">
+                                                <select name="access[pm][{{ $nama_kantong }}][jenis][]" class="form-select">
                                                     <option value="Mobil">Mobil</option>
                                                     <option value="Motor">Motor</option>
                                                     <option value="Loading">Loading</option>
