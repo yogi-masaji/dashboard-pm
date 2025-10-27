@@ -6,7 +6,7 @@
     <link rel="icon" type="image/x-icon" href="{{ asset('logo-cp-ico.png') }}" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
 </head>
@@ -28,7 +28,7 @@
                         <div class="card stat-card new-project-card h-100">
                             <div class="card-body d-flex align-items-center p-3">
                                 <div class="stat-icon me-3">
-                                    <i class="bi bi-plus-lg"></i>
+                                    <i class="bi bi-folder-plus"></i>
                                 </div>
                                 <div class="flex-grow-1">
                                     <div class="stat-number">{{ $newProject }}</div>
@@ -204,7 +204,7 @@
 
                 <div class="row g-4 row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4">
 
-                    @foreach ($ongoingProjects as $p)
+                    @foreach ($projects as $p)
                         @php
 
                             $progressDisplay = number_format($p->totalprogress, 2, ',', '');

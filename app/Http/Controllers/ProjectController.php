@@ -292,7 +292,8 @@ class ProjectController extends Controller
         foreach ($projects as $p) {
             $TasksProject = $tasks->where('project_code', $p->project_code);
             $countTasksProject = $TasksProject->count();
-            $countFinishedTasksProject = $TasksProject->whereIn('status', ['Aktif', 'Tidak Pakai'])->count();
+            // [DIUBAH] Menambahkan 'Terpasang' ke status selesai
+            $countFinishedTasksProject = $TasksProject->whereIn('status', ['Aktif', 'Terpasang', 'Tidak Pakai'])->count();
             $totalprogress = $countTasksProject > 0 ? ($countFinishedTasksProject / $countTasksProject) * 100 : 0;
 
             $newDate = $p->created_at->addDays(7);
@@ -319,7 +320,8 @@ class ProjectController extends Controller
         $itemExits = ItemExit::whereIn('project_code', $projects->pluck('project_code'))->get();
         $itemAdmins = ItemAdmin::whereIn('project_code', $projects->pluck('project_code'))->get();
 
-        $ongoingProjects = Project::whereIn('status', ['On-going', 'New Project'])->get();
+        // [DIHAPUS] Baris ini tidak lagi diperlukan karena kita ingin memproses semua proyek
+        // $ongoingProjects = Project::whereIn('status', ['On-going', 'New Project'])->get();
 
         $countMall = $projects->where('bidang_usaha', 'Mall')->whereIn('status', ['On-going', 'New Project'])->count();
         $countOffice = $projects->where('bidang_usaha', 'Office')->whereIn('status', ['On-going', 'New Project'])->count();
@@ -338,10 +340,12 @@ class ProjectController extends Controller
         $currentTime = Carbon::now()->format('H:i:s');
         $currentDate = Carbon::now()->format('d M Y');
 
-        foreach ($ongoingProjects as $p) {
+        // [DIUBAH] Loop ini sekarang memproses SEMUA proyek ($projects), bukan hanya $ongoingProjects
+        foreach ($projects as $p) {
             $TasksProject = $tasks->where('project_code', $p->project_code);
             $p->countTasksProject = $TasksProject->count();
-            $p->countFinishedTasksProject = $TasksProject->whereIn('status', ['Aktif', 'Tidak Pakai'])->count();
+            // [DIUBAH] Menambahkan 'Terpasang' ke status selesai
+            $p->countFinishedTasksProject = $TasksProject->whereIn('status', ['Aktif', 'Terpasang', 'Tidak Pakai'])->count();
             $p->totalprogress = $p->countTasksProject > 0 ? ($p->countFinishedTasksProject / $p->countTasksProject) * 100 : 0;
 
             $p->countitemEntries = $itemEntries->where('project_code', $p->project_code)->count();
@@ -376,7 +380,8 @@ class ProjectController extends Controller
             'countBandara',
             'countOthers',
             'totalProject',
-            'ongoingProjects',
+            // [DIUBAH] Variabel $ongoingProjects tidak lagi dikirim karena kita menggunakan $projects
+            // 'ongoingProjects', 
             'itemEntries',
             'itemExits',
             'itemAdmins',
@@ -393,7 +398,8 @@ class ProjectController extends Controller
         foreach ($projects as $p) {
             $TasksProject = $tasks->where('project_code', $p->project_code);
             $countTasksProject = $TasksProject->count();
-            $countFinishedTasksProject = $TasksProject->whereIn('status', ['Aktif', 'Tidak Pakai'])->count();
+            // [DIUBAH] Menambahkan 'Terpasang' ke status selesai
+            $countFinishedTasksProject = $TasksProject->whereIn('status', ['Aktif', 'Terpasang', 'Tidak Pakai'])->count();
             $totalprogress = $countTasksProject > 0 ? ($countFinishedTasksProject / $countTasksProject) * 100 : 0;
 
             $newDate = $p->created_at->addDays(7);
