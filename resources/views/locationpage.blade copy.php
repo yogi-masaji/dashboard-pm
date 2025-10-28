@@ -339,6 +339,27 @@
                     <div class="mb-3">
                         <strong>Alamat:</strong> <span class="text-muted">{{ $alamat }}</span>
                     </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>HOM :</strong><span class="text-muted">Hom_file.php</span>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <!-- Upload HOM Button -->
+                                <button type="button" class="btn btn-outline-primary d-flex align-items-center"
+                                    data-bs-toggle="modal" data-bs-target="#HomUploadModal">
+                                    <i class="bi bi-cloud-upload-fill me-2"></i> Upload HOM
+                                </button>
+
+                                <!-- History HOM Button -->
+                                <button type="button" class="btn btn-outline-secondary d-flex align-items-center"
+                                    data-bs-toggle="modal" data-bs-target="#HomHistoryModal" id="viewHomHistoryBtn">
+                                    <i class="bi bi-clock-history me-2"></i> History HOM
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Right Column -->
@@ -369,11 +390,13 @@
 
             <hr class="my-4">
 
-            <div class="d-flex justify-content-start">
+            <div class="d-flex justify-content-start flex-wrap gap-2">
                 <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal"
                     data-bs-target="#ProjectHistoryModal">
                     <i class="bi bi-clock-history me-1"></i> Report Progress
                 </button>
+
+
             </div>
         </div>
     </div>
@@ -1117,16 +1140,16 @@
                             <div id="detail_modal_component_list" class="px-2">
                                 <!-- Daftar komponen akan di-generate oleh JavaScript di sini -->
                                 <!-- Contoh item:
-                                                                                                            <div class="component-list-item">
-                                                                                                                <div>
-                                                                                                                    <span class="component-name">DISPENSER</span>
-                                                                                                                </div>
-                                                                                                                <div class="d-flex align-items-center gap-2">
-                                                                                                                    <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
-                                                                                                                    <button class="btn btn-primary btn-sm">Update</button>
-                                                                                                                </div>
-                                                                                                            </div>
-                                                                                                            -->
+                                                                                                                                                                                                                        <div class="component-list-item">
+                                                                                                                                                                                                                            <div>
+                                                                                                                                                                                                                                <span class="component-name">DISPENSER</span>
+                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                            <div class="d-flex align-items-center gap-2">
+                                                                                                                                                                                                                                <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
+                                                                                                                                                                                                                                <button class="btn btn-primary btn-sm">Update</button>
+                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                        </div>
+                                                                                                                                                                                                                        -->
                             </div>
                         </div>
                     </div>
@@ -1172,7 +1195,7 @@
                         @endif
 
                         <div class="mb-3">
-                            <label for="modal_office_name" class="form-label">Nama Office</label>
+                            <label for="modal_office_name" class="form-label">Nama Asset Office</label>
                             <input type="text" class="form-control" id="modal_office_name" name="nama"
                                 placeholder="e.g., admin-164" required>
                         </div>
@@ -1274,6 +1297,75 @@
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
                     <button type="button" class="btn btn-primary" id="confirm_create_task_btn">Buat
                         Kartu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- [BARU] Modal untuk Upload HOM PDF -->
+    <div class="modal fade" id="HomUploadModal" tabindex="-1" aria-labelledby="HomUploadModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="HomUploadModalLabel">Upload Hand Over Mutasi (HOM) PDF</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{{ route('hom.store', ['project_code' => $project_code]) }}" method="POST"
+                    enctype="multipart/form-data">
+                    @csrf
+                    <div class="modal-body">
+                        <p>File akan disimpan sebagai <strong>Hom_{{ Str::slug($project_name, '_') }}.pdf</strong> dan
+                            dicatat dalam history.</p>
+                        <div class="mb-3">
+                            <label for="hom_pdf_upload" class="form-label">Pilih file PDF:</label>
+                            <input type="file" class="form-control" id="hom_pdf_upload" name="hom_pdf"
+                                accept=".pdf" required>
+                            <small class="text-muted">Maks: 20MB, Tipe: .pdf</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-upload me-1"></i> Upload
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- [BARU] Modal untuk History HOM -->
+    <div class="modal fade" id="HomHistoryModal" tabindex="-1" aria-labelledby="HomHistoryModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="HomHistoryModalLabel">Riwayat File HOM: {{ $project_name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Tanggal Upload</th>
+                                    <th>Nama File</th>
+                                    <th>Diupload Oleh</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hom_history_table_body">
+                                <!-- Baris riwayat akan dimasukkan di sini oleh JavaScript -->
+                                <tr>
+                                    <td colspan="4" class="text-center">Memuat riwayat...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
                 </div>
             </div>
         </div>
@@ -1719,7 +1811,8 @@
                         </div>
                         <div>
                             <label for="bukti" class="form-label">Bukti Foto:</label>
-                            <input type="file" class="form-control" id="bukti" name="bukti_foto" required>
+                            <input type="file" class="form-control" id="bukti" name="bukti_foto"
+                                required>
                         </div>
                         <div>
                             <label for="status" class="form-label">Status:</label>
@@ -1832,7 +1925,7 @@
                     <div class="modal-body">
                         <input type="hidden" name="old_nama" id="edit_office_old_nama">
                         <div class="mb-3">
-                            <label for="edit_office_nama" class="form-label">Nama Office</label>
+                            <label for="edit_office_nama" class="form-label">Nama Asset Office</label>
                             <input type="text" class="form-control" id="edit_office_nama" name="nama"
                                 required>
                         </div>
@@ -2043,6 +2136,9 @@
             const deleteGateModal = document.getElementById('DeleteGateModal');
             const editTimelineModal = document.getElementById('EditTimelineModal'); // [BARU]
             const assetDetailModal = document.getElementById('AssetDetailModal'); // [BARU]
+
+            // [BARU] Variabel untuk Modal HOM History
+            const homHistoryModalEl = document.getElementById('HomHistoryModal');
 
             // [DIUBAH] Event listener untuk modal edit timeline
             if (editTimelineModal) {
@@ -2341,6 +2437,77 @@
                     const modal = this;
                     modal.querySelector('#gateNameToDelete').textContent = namaGate;
                     modal.querySelector('#delete_gate_nama_gate').value = namaGate;
+                });
+            }
+
+            // [BARU] Event listener untuk memuat history HOM
+            if (homHistoryModalEl) {
+                homHistoryModalEl.addEventListener('show.bs.modal', function() {
+                    const historyTableBody = document.getElementById('hom_history_table_body');
+                    const projectCode = '{{ $project_code }}';
+
+                    historyTableBody.innerHTML =
+                        `<tr><td colspan="4" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
+
+                    // Gunakan route('hom.index')
+                    let historyUrl = "{{ route('hom.index', ['project_code' => ':projectCode']) }}";
+                    historyUrl = historyUrl.replace(':projectCode', projectCode);
+
+                    fetch(historyUrl)
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error('Gagal mengambil data riwayat HOM.');
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            historyTableBody.innerHTML = '';
+                            // 'data' akan berisi 'project' dan 'history'
+                            const histories = data.history;
+
+                            if (histories && histories.length > 0) {
+                                histories.forEach(history => {
+                                    // Buat URL untuk tombol view
+                                    let viewUrl = "{{ route('hom.show', ['id' => ':id']) }}";
+                                    viewUrl = viewUrl.replace(':id', history.id);
+
+                                    // Format tanggal (jika 'created_at' adalah ISO string)
+                                    const uploadDate = new Date(history.created_at)
+                                        .toLocaleString('id-ID', {
+                                            day: '2-digit',
+                                            month: 'short',
+                                            year: 'numeric',
+                                            hour: '2-digit',
+                                            minute: '2-digit'
+                                        });
+
+                                    const uploaderName = history.uploader ? history.uploader
+                                        .name : 'N/A';
+
+                                    const row = `
+                                        <tr>
+                                            <td>${uploadDate}</td>
+                                            <td>${history.original_name}</td>
+                                            <td>${uploaderName}</td>
+                                            <td>
+                                                <a href="${viewUrl}" target="_blank" class="btn btn-primary btn-sm">
+                                                    <i class="bi bi-eye-fill me-1"></i> View PDF
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    `;
+                                    historyTableBody.insertAdjacentHTML('beforeend', row);
+                                });
+                            } else {
+                                historyTableBody.innerHTML =
+                                    `<tr><td colspan="4" class="text-center text-muted">Belum ada riwayat file HOM.</td></tr>`;
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error fetching HOM history:', error);
+                            historyTableBody.innerHTML =
+                                `<tr><td colspan="4" class="text-center text-danger">Terjadi kesalahan saat memuat riwayat.</td></tr>`;
+                        });
                 });
             }
 

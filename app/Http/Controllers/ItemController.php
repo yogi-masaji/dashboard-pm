@@ -9,6 +9,7 @@ use App\Models\ItemExit;
 use App\Models\ItemAdmin;
 use App\Models\CustomTask;
 use App\Models\Project;
+use App\Models\HomHistory;
 use App\Models\Kantong;
 use App\Models\AccessKantong;
 use App\Models\Task;
@@ -448,6 +449,11 @@ class ItemController extends Controller
             $totalprogress = ($countFinishedTasksProject / $countTasksProject) * 100;
             $progressDisplay = number_format($totalprogress, 2, ',', '.');
         }
+        $latestHom = HomHistory::where('project_code', $project->project_code)
+            ->orderBy('created_at', 'desc')
+            ->first();
+
+        $latestHomName = $latestHom ? $latestHom->original_name : 'Belum ada file HOM';
 
         return view('locationpage', [
             'project_name' => $project->project_name,
@@ -484,7 +490,8 @@ class ItemController extends Controller
             'totalprogress' => $totalprogress,
             'progressDisplay' => $progressDisplay,
             'totalItemCount' => $totalItemCount,
-            'totalItemSesuaiCount' => $totalItemSesuaiCount
+            'totalItemSesuaiCount' => $totalItemSesuaiCount,
+            'latestHomName' => $latestHomName,
         ]);
     }
 

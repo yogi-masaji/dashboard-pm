@@ -9,6 +9,7 @@ use App\Models\Kantong; // Pastikan model Kantong di-import
 use App\Models\AccessKantong; // Pastikan model AccessKantong di-import
 use App\Models\TaskV2; // Mengganti Task dengan TaskV2
 use App\Models\ItemEntry;
+use App\Models\HomHistory;
 use App\Models\ItemExit;
 use App\Models\ItemAdmin;
 use Carbon\Carbon;

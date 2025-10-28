@@ -12,6 +12,7 @@ use App\Http\Controllers\TaskV2Controller;
 use App\Http\Controllers\CustomTaskController;
 use App\Http\Controllers\IncomePaymentController;
 use App\Http\Controllers\KanbanController;
+use App\Http\Controllers\HomController;
 use App\Http\Controllers\BoardController;
 use App\Models\User;
 
@@ -155,6 +156,14 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/boards/{board}/cards/{cardId}/checklist/{checklistItemId}', [BoardController::class, 'updateChecklistItem'])->name('boards.cards.checklist.update');
         Route::delete('/boards/{board}/cards/{cardId}/checklist/{checklistItemId}', [BoardController::class, 'destroyChecklistItem'])->name('boards.cards.checklist.destroy');
     });
+    Route::prefix('project/{project_code}/hom')->name('hom.')->group(function () {
+        // Halaman untuk menampilkan form upload dan history
+        Route::get('/', [HomController::class, 'index'])->name('index');
+        // Aksi untuk menyimpan file yang diupload
+        Route::post('/upload', [HomController::class, 'store'])->name('store');
+    });
+    // Rute untuk melihat file PDF berdasarkan ID history
+    Route::get('/hom/view/{id}', [HomController::class, 'show'])->name('hom.show');
 });
 
 Route::get('/income-payment', [IncomePaymentController::class, 'index'])->name('income.index');
