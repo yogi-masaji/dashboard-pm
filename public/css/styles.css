@@ -272,9 +272,10 @@ body {
 } */
 
 .itemkantongform {
-    border: 1px solid rgb(78, 78, 78);
+    /* border: 1px solid rgb(78, 78, 78); */
     margin-left: 10px;
     margin-right: 10px;
+    margin-top: 10px;
 }
 
 .itemform {

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use App\Models\ItemEntry;
 use App\Models\ItemExit;
 use App\Models\ItemAdmin;
+use App\Models\ItemAsset; // [BARU] Tambahkan model ItemAsset
 use App\Models\CustomTask;
 use App\Models\Project;
 use App\Models\HomHistory;
@@ -14,9 +15,9 @@ use App\Models\Kantong;
 use App\Models\AccessKantong;
 use App\Models\Task;
 use App\Models\TaskV2;
-use App\Models\ItemLog; // [BARU] Tambahkan model ItemLog
-use Illuminate\Support\Facades\Auth; // [BARU] Tambahkan Auth
-use Illuminate\Support\Facades\DB; // [BARU] Tambahkan DB
+use App\Models\ItemLog;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\PDF;
 
 class ItemController extends Controller
@@ -330,6 +331,35 @@ class ItemController extends Controller
             }
         }
 
+        // [BARU] ---- Process Item Asset ----
+        $kantongAssetTitles = $request->input("nama_kantong_asset", []);
+        if (is_array($kantongAssetTitles)) {
+            foreach ($kantongAssetTitles as $index => $kantongTitle) {
+                if (empty($kantongTitle)) continue;
+
+                // Daftarkan kantong baru jika belum ada
+                Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => $kantongTitle]);
+
+                $namaItemList = $request->input("nama_item_asset_{$index}", []);
+                $quantityList = $request->input("quantity_asset_{$index}", []);
+                $jenisPermintaanList = $request->input("jenis_permintaan_asset_{$index}", []);
+
+                if (is_array($namaItemList)) {
+                    foreach ($namaItemList as $itemIndex => $namaItem) {
+                        if (!empty($namaItem) && ($quantityList[$itemIndex] ?? 0) > 0) {
+                            ItemAsset::create([
+                                'project_code' => $projectCode,
+                                'nama_kantong' => $kantongTitle,
+                                'nama_item' => $namaItem,
+                                'quantity' => $quantityList[$itemIndex],
+                                'jenis_permintaan' => $jenisPermintaanList[$itemIndex] ?? 'IR',
+                            ]);
+                        }
+                    }
+                }
+            }
+        }
+
         // [FIXED] Redirect to the location page for a consistent user experience
         return redirect()->route('location.page', ['project_name' => $project->project_name])
             ->with('success', 'Project items added successfully.');
@@ -351,13 +381,20 @@ class ItemController extends Controller
             // ->where('jenis_permintaan', $type) // ItemAdmin might not have this field
             ->get();
 
+        // [BARU] Ambil item asset
+        $itemAssets = ItemAsset::where('project_code', $projectCode)
+            ->where('jenis_permintaan', $type)
+            ->get()
+            ->groupBy('nama_kantong'); // Kelompokkan berdasarkan kantong
+
         return view('invoice', [
             'project' => $project,
             'project_code' => $projectCode,
             'type' => $type,
             'itemEntries' => $itemEntries,
             'itemExits' => $itemExits,
-            'itemAdmins' => $itemAdmins
+            'itemAdmins' => $itemAdmins,
+            'itemAssets' => $itemAssets, // [BARU] Kirim ke view
         ]);
     }
 
@@ -376,6 +413,7 @@ class ItemController extends Controller
         $itemEntries = ItemEntry::where('project_code', $project->project_code)->get();
         $itemExits = ItemExit::where('project_code', $project->project_code)->get();
         $itemAdmins = ItemAdmin::where('project_code', $project->project_code)->get();
+        $itemAssets = ItemAsset::where('project_code', $project->project_code)->get(); // [BARU] Ambil Item Asset
 
         // Combine all items into one collection, adding a 'type' identifier
         $allItems = collect([]);
@@ -392,6 +430,12 @@ class ItemController extends Controller
         foreach ($itemAdmins as $item) {
             $item->type = 'admin';
             $item->original_id = $item->id_admin;
+            $allItems->push($item);
+        }
+        // [BARU] Tambahkan item asset ke allItems
+        foreach ($itemAssets as $item) {
+            $item->type = 'asset';
+            $item->original_id = $item->id_asset;
             $allItems->push($item);
         }
 
@@ -469,6 +513,7 @@ class ItemController extends Controller
             'sistem_operasional' => $project->sistem_operasional,
             'cashflow' => $project->cashflow,
             'notes' => $project->notes,
+            'technology' => $project->technology,
             'jenis_kerjasama' => $project->jenis_kerjasama,
             'status_asset' => $project->status_asset,
             'project_category' => $project->project_category,
@@ -481,6 +526,7 @@ class ItemController extends Controller
             'itemEntries' => collect(), // Pass empty collections to avoid errors
             'itemExits' => collect(),
             'itemAdmins' => collect(),
+            'itemAssets' => collect(), // [BARU] Pass empty collection
 
             'task_v2' => $task_v2,
             'customTasks' => $customTasks,
@@ -618,6 +664,9 @@ class ItemController extends Controller
                 case 'admin':
                     $model = ItemAdmin::find($itemData['id']);
                     break;
+                case 'asset': // [BARU] Handle tipe asset
+                    $model = ItemAsset::find($itemData['id']);
+                    break;
             }
 
             if ($model) {
@@ -650,8 +699,10 @@ class ItemController extends Controller
         $itemEntries = ItemEntry::where('project_code', $projectCode)->get();
         $itemExits = ItemExit::where('project_code', $projectCode)->get();
         $itemAdmins = ItemAdmin::where('project_code', $projectCode)->get();
+        // [BARU] Ambil item asset dan kelompokkan berdasarkan kantong
+        $itemAssets = ItemAsset::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
 
-        return view('edititem', compact('project', 'itemEntries', 'itemExits', 'itemAdmins', 'total_pm', 'total_pk'));
+        return view('edititem', compact('project', 'itemEntries', 'itemExits', 'itemAdmins', 'itemAssets', 'total_pm', 'total_pk'));
     }
 
     // [MODIFIED] update function rewritten to log changes
@@ -678,6 +729,7 @@ class ItemController extends Controller
         $this->processItems($request, 'entry', ItemEntry::class, $projectCode, $logChange);
         $this->processItems($request, 'exit', ItemExit::class, $projectCode, $logChange);
         $this->processItems($request, 'admin', ItemAdmin::class, $projectCode, $logChange);
+        $this->processAssetItems($request, $projectCode, $logChange); // [BARU] Proses item asset
 
         // Redirect back to the project detail page
         return redirect()->route('location.page', ['project_name' => $project->project_name])
@@ -717,17 +769,20 @@ class ItemController extends Controller
                 $item = $existingItems->pull($namaItem); // Use pull to remove it from collection after processing
 
                 // Check for changes and log them
+                $dirty = false; // Flag to track changes
                 if ($item->quantity != $submittedData['quantity']) {
                     $logChange('Updated', $item, 'quantity', $item->quantity, $submittedData['quantity']);
                     $item->quantity = $submittedData['quantity'];
+                    $dirty = true;
                 }
 
                 if (in_array('jenis_permintaan', $item->getFillable()) && $item->jenis_permintaan != $submittedData['jenis_permintaan']) {
                     $logChange('Updated', $item, 'jenis_permintaan', $item->jenis_permintaan, $submittedData['jenis_permintaan']);
                     $item->jenis_permintaan = $submittedData['jenis_permintaan'];
+                    $dirty = true;
                 }
 
-                if ($item->isDirty()) { // Save only if there are actual changes
+                if ($dirty) { // Save only if there are actual changes
                     $item->save();
                 }
             } else {
@@ -757,6 +812,114 @@ class ItemController extends Controller
             $itemToDelete->delete();
         }
     }
+
+    // [BARU] Helper function to process dynamic asset items for update
+    private function processAssetItems(Request $request, $projectCode, callable $logChange)
+    {
+        // Get all submitted kantong titles
+        $submittedKantongTitles = $request->input("nama_kantong_asset", []);
+        if (!is_array($submittedKantongTitles)) $submittedKantongTitles = [];
+
+        // Get all existing asset items from DB, grouped by kantong
+        $existingKantongs = ItemAsset::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
+        $existingKantongTitles = $existingKantongs->keys()->toArray();
+
+        $processedKantongTitles = [];
+
+        foreach ($submittedKantongTitles as $index => $kantongTitle) {
+            if (empty($kantongTitle)) continue;
+
+            $processedKantongTitles[] = $kantongTitle; // Mark as processed
+
+            // Get submitted items for this specific kantong
+            $submittedItems = [];
+            $namaItemList = $request->input("nama_item_asset_{$index}", []);
+            $quantityList = $request->input("quantity_asset_{$index}", []);
+            $jenisPermintaanList = $request->input("jenis_permintaan_asset_{$index}", []);
+
+            if (is_array($namaItemList)) {
+                foreach ($namaItemList as $itemIndex => $namaItem) {
+                    if (!empty($namaItem) && ($quantityList[$itemIndex] ?? 0) > 0) {
+                        $submittedItems[$namaItem] = [
+                            'nama_item' => $namaItem,
+                            'quantity' => $quantityList[$itemIndex],
+                            'jenis_permintaan' => $jenisPermintaanList[$itemIndex] ?? 'IR',
+                        ];
+                    }
+                }
+            }
+
+            // Check if this is a new kantong or existing one
+            if ($existingKantongs->has($kantongTitle)) {
+                // --- UPDATE EXISTING KANTONG ---
+                $existingItemsInKantong = $existingKantongs->get($kantongTitle)->keyBy('nama_item');
+
+                foreach ($submittedItems as $namaItem => $submittedData) {
+                    if ($existingItemsInKantong->has($namaItem)) {
+                        // --- UPDATE ITEM ---
+                        $item = $existingItemsInKantong->pull($namaItem);
+
+                        $dirty = false;
+                        if ($item->quantity != $submittedData['quantity']) {
+                            $logChange('Updated', $item, 'quantity', $item->quantity, $submittedData['quantity']);
+                            $item->quantity = $submittedData['quantity'];
+                            $dirty = true;
+                        }
+                        if ($item->jenis_permintaan != $submittedData['jenis_permintaan']) {
+                            $logChange('Updated', $item, 'jenis_permintaan', $item->jenis_permintaan, $submittedData['jenis_permintaan']);
+                            $item->jenis_permintaan = $submittedData['jenis_permintaan'];
+                            $dirty = true;
+                        }
+                        if ($dirty) $item->save();
+                    } else {
+                        // --- CREATE NEW ITEM ---
+                        $newItem = ItemAsset::create([
+                            'project_code' => $projectCode,
+                            'nama_kantong' => $kantongTitle,
+                            'nama_item' => $submittedData['nama_item'],
+                            'quantity' => $submittedData['quantity'],
+                            'jenis_permintaan' => $submittedData['jenis_permintaan'],
+                        ]);
+                        $logChange('Created', $newItem, 'Item Baru', null, $newItem->nama_item . ' (Qty: ' . $newItem->quantity . ')');
+                    }
+                }
+
+                // --- DELETE ITEMS ---
+                foreach ($existingItemsInKantong as $itemToDelete) {
+                    $logChange('Deleted', $itemToDelete, 'Item Dihapus', $itemToDelete->nama_item, null);
+                    $itemToDelete->delete();
+                }
+            } else {
+                // --- CREATE NEW KANTONG (and all its items) ---
+                Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => $kantongTitle]);
+                foreach ($submittedItems as $namaItem => $submittedData) {
+                    $newItem = ItemAsset::create([
+                        'project_code' => $projectCode,
+                        'nama_kantong' => $kantongTitle,
+                        'nama_item' => $submittedData['nama_item'],
+                        'quantity' => $submittedData['quantity'],
+                        'jenis_permintaan' => $submittedData['jenis_permintaan'],
+                    ]);
+                    $logChange('Created', $newItem, 'Kantong & Item Baru', null, $kantongTitle . ' / ' . $newItem->nama_item);
+                }
+            }
+        }
+
+        // --- DELETE KANTONGS ---
+        // Any existing kantong titles not in the submitted list must be deleted
+        $kantongsToDelete = array_diff($existingKantongTitles, $processedKantongTitles);
+        foreach ($kantongsToDelete as $kantongTitle) {
+            // Hapus dari ItemAsset
+            $items = $existingKantongs->get($kantongTitle);
+            foreach ($items as $itemToDelete) {
+                $logChange('Deleted', $itemToDelete, 'Kantong Dihapus', $itemToDelete->nama_kantong . ' / ' . $itemToDelete->nama_item, null);
+                $itemToDelete->delete();
+            }
+            // Hapus dari tabel Kantong
+            Kantong::where('project_code', $projectCode)->where('nama_kantong', $kantongTitle)->delete();
+        }
+    }
+
 
     // [BARU] Method to show log dates
     public function showLogDates(Request $request, $projectCode)

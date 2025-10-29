@@ -367,16 +367,33 @@
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label for="notes" class="form-label">Notes</label>
-                        <div class="input-group-icon" style="position: relative;">
-                            <i class="bi bi-journal-text input-icon"
-                                style="position: absolute; left: 10px; top: 20px; font-size: 1.2rem;"></i>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="notes" class="form-label">Notes</label>
+                                <div class="input-group-icon" style="position: relative;">
+                                    <i class="bi bi-journal-text input-icon"
+                                        style="position: absolute; left: 10px; top: 20px; font-size: 1.2rem;"></i>
 
-                            <textarea id="notes" class="form-control ps-5" name="notes" rows="8"
-                                style="height: 200px; font-size: 1rem; resize: vertical;" placeholder="Notes"></textarea>
+                                    <textarea id="notes" class="form-control ps-5" name="notes" rows="8"
+                                        style="height: 200px; font-size: 1rem; resize: vertical;" placeholder="Notes"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="technology" class="form-label">Technology</label>
+                                <div class="input-group-icon" style="position: relative;">
+                                    <i class="bi bi-journal-text input-icon"
+                                        style="position: absolute; left: 10px; top: 20px; font-size: 1.2rem;"></i>
+
+                                    <textarea id="technology" class="form-control ps-5" name="technology" rows="8"
+                                        style="height: 200px; font-size: 1rem; resize: vertical;" placeholder="Technology"></textarea>
+                                </div>
+                            </div>
                         </div>
                     </div>
+
 
 
                     <!-- Submit Button -->

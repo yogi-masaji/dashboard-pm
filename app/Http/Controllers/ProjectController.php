@@ -9,7 +9,7 @@ use App\Models\Kantong; // Pastikan model Kantong di-import
 use App\Models\AccessKantong; // Pastikan model AccessKantong di-import
 use App\Models\TaskV2; // Mengganti Task dengan TaskV2
 use App\Models\ItemEntry;
-use App\Models\HomHistory;
+
 use App\Models\ItemExit;
 use App\Models\ItemAdmin;
 use Carbon\Carbon;
@@ -53,6 +53,7 @@ class ProjectController extends Controller
             'bidang_usaha' => 'nullable|string|max:255',
             'alamat' => 'nullable|string',
             'notes' => 'nullable|string',
+            'technology' => 'nullable|string',
             'targetliveproject' => 'nullable|date',
             'sistem_operasional' => 'nullable|string|max:255',
             'cashflow' => 'nullable|string|max:255',
@@ -104,6 +105,7 @@ class ProjectController extends Controller
             'project_category' => $request->project_category,
             'model_parkir' => $request->model_parkir,
             'notes' => $request->notes,
+            'technology' => $request->technology,
             'helpers' => $request->helpers, // DITAMBAHKAN: Menyimpan data helper
             'status' => 'New Project',
         ]);
@@ -212,6 +214,7 @@ class ProjectController extends Controller
             'alamat' => 'nullable|string',
             'targetliveproject' => 'nullable|date',
             'notes' => 'nullable|string',
+            'technology' => 'nullable|string',
             'sistem_operasional' => 'nullable|string|max:255',
             'cashflow' => 'nullable|string|max:255',
             'jenis_kerjasama' => 'nullable|string|max:255',
@@ -247,6 +250,7 @@ class ProjectController extends Controller
                     'sistem_operasional' => $request->sistem_operasional,
                     'cashflow' => $request->cashflow,
                     'notes' => $request->notes,
+                    'technology' => $request->technology,
                     'jenis_kerjasama' => $request->jenis_kerjasama,
                     'status_asset' => $request->status_asset,
                     'project_category' => $request->project_category,

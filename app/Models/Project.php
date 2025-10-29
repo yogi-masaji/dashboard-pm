@@ -35,6 +35,7 @@ class Project extends Model
         'model_parkir',
         'status',
         'notes',
+        'technology',
     ];
 
     protected $casts = [

@@ -208,6 +208,14 @@
                 // The concat() method merges collections.
                 $allItems = $itemEntries->concat($itemExits)->concat($itemAdmins);
 
+                // [MODIFIKASI] Tambahkan itemAssets ke $allItems
+                // Pastikan $itemAssets ada dan merupakan collection (dikirim dari controller)
+                if (isset($itemAssets) && $itemAssets instanceof \Illuminate\Support\Collection) {
+                    // $itemAssets dikirim sebagai collection yang di-groupBy 'nama_kantong'.
+                    // Kita perlu flatten() untuk mendapatkan semua itemnya saja.
+                    $allItems = $allItems->concat($itemAssets->flatten());
+                }
+
                 foreach ($allItems as $item) {
                     $itemName = $item->nama_item;
                     $quantity = $item->quantity;
