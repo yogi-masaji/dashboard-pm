@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Location Page</title>
+    <title>Pengerjaan IT Lokasi {{ $project_name }}</title>
     <link rel="icon" type="image/x-icon" href="{{ asset('logo-cp-ico.png') }}" />
     <link rel="stylesheet" href="{{ asset('css\styles.css') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -270,16 +270,18 @@
 
             // Otorisasi untuk operation tetap sama
             $isOperation = auth()->check() && auth()->user()->role == 'Operation';
+            $isOpertaionAndIT = $isOperation && $isStaffIT;
+
         @endphp
 
 
         <div class="homeheader mb-3">
-            <h4 class="bolder">Location {{ $project_name }}</h4>
+            <h4 class="bolder">Pengerjaan IT Lokasi: {{ $project_name }}</h4>
         </div>
 
 
         <div class="card shadow-sm rounded-4 border-0 bg-white">
-            <div class="card-body px-4 py-5">
+            <div class="card-body px-4 py-3">
                 <div class="row g-4">
                     <!-- Left Column -->
                     <div class="col-lg-6">
@@ -405,8 +407,10 @@
                         data-bs-target="#ProjectHistoryModal">
                         <i class="bi bi-clock-history me-1"></i> Report Progress
                     </button>
-
-
+                    {{-- <button type="button" class="btn btn-outline-primary"
+                        onclick="window.location.href='{{ route('pengerjaan.infra', ['project_name' => $project_name]) }}'">
+                        <i class="bi bi-hdd-network-fill"></i> Pengerjaan Infra
+                    </button> --}}
                 </div>
             </div>
         </div>
@@ -1024,12 +1028,13 @@
                                     </div>
                                     <div class="asset-card-footer">
                                         <button type="button"
-                                            class="btn btn-primary btn-sm w-100 {{ $isAuthorized || $isOperation ? 'authorized' : '' }}"
+                                            class="btn btn-primary btn-sm w-100 {{ $isAuthorized || $isOpertaionAndIT ? 'authorized' : '' }}"
                                             data-bs-toggle="modal" data-bs-target="#UpdateTaskModal"
                                             data-id-task="{{ $task->id_task }}" data-task=""
                                             data-nama-gate="Office: {{ $task->nama }}"
                                             data-status="{{ $task->status }}"
-                                            data-executor="{{ $task->executor ?? '' }}" data-notes="{{ $task->notes }}"
+                                            data-executor="{{ $task->executor ?? '' }}"
+                                            data-notes="{{ $task->notes }}"
                                             data-outstanding="{{ $task->outstanding }}"
                                             data-bukti-pekerjaan="{{ $task->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $task->bukti_pekerjaan) : '' }}">
                                             Update Status
@@ -1150,16 +1155,16 @@
                                 <div id="detail_modal_component_list" class="px-2">
                                     <!-- Daftar komponen akan di-generate oleh JavaScript di sini -->
                                     <!-- Contoh item:
-                                                                                                                                                                                                                                                                <div class="component-list-item">
-                                                                                                                                                                                                                                                                    <div>
-                                                                                                                                                                                                                                                                        <span class="component-name">DISPENSER</span>
-                                                                                                                                                                                                                                                                    </div>
-                                                                                                                                                                                                                                                                    <div class="d-flex align-items-center gap-2">
-                                                                                                                                                                                                                                                                        <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
-                                                                                                                                                                                                                                                                        <button class="btn btn-primary btn-sm">Update</button>
-                                                                                                                                                                                                                                                                    </div>
-                                                                                                                                                                                                                                                                </div>
-                                                                                                                                                                                                                                                                -->
+                                                                                                                                                                                                                                                                                                                            <div class="component-list-item">
+                                                                                                                                                                                                                                                                                                                                <div>
+                                                                                                                                                                                                                                                                                                                                    <span class="component-name">DISPENSER</span>
+                                                                                                                                                                                                                                                                                                                                </div>
+                                                                                                                                                                                                                                                                                                                                <div class="d-flex align-items-center gap-2">
+                                                                                                                                                                                                                                                                                                                                    <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
+                                                                                                                                                                                                                                                                                                                                    <button class="btn btn-primary btn-sm">Update</button>
+                                                                                                                                                                                                                                                                                                                                </div>
+                                                                                                                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                                                                                                                            -->
                                 </div>
                             </div>
                         </div>
@@ -1642,7 +1647,7 @@
                                         </td>
                                         <td>
                                             {{-- Logika terbalik: Operation bisa update, yang lain lihat --}}
-                                            @if ($isOperation || $isAuthorizedViewChecklist)
+                                            @if ($isOpertaionAndIT || $isAuthorizedViewChecklist)
                                                 <button type="button" class="btn btn-primary btn-sm edit-item-group-btn"
                                                     data-bs-toggle="modal" data-bs-target="#UpdateItemGroupModal"
                                                     data-item-name="{{ $item->nama_item }}"
@@ -1650,7 +1655,7 @@
                                                     data-status="{{ $item->status }}"
                                                     data-original-items="{{ $item->original_items }}">
                                                     <i class="bi bi-pencil me-1"></i>
-                                                    {{ $isOperation ? 'Update' : 'Lihat' }}
+                                                    {{ $isOpertaionAndIT ? 'Update' : 'Lihat' }}
                                                 </button>
                                             @else
                                                 -
@@ -2088,7 +2093,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             // Definisikan variabel otorisasi di JavaScript untuk akses mudah
             const isAuthorized = {{ $isAuthorized ? 'true' : 'false' }};
-            const isOperation = {{ $isOperation ? 'true' : 'false' }};
+            const isOpertaionAndIT = {{ $isOpertaionAndIT ? 'true' : 'false' }};
 
             // [BARU] Definisikan kolom tugas di JS untuk modal detail
             const taskColumns = @json($taskColumns);
@@ -2354,7 +2359,7 @@
                         let updateButtonHtml = '';
                         // Tampilkan tombol Update hanya jika task ada (id_task tidak null)
                         // dan pengguna berwenang (authorized atau operation)
-                        if (task.id_task && (isAuthorized || isOperation)) {
+                        if (task.id_task && (isAuthorized || isOpertaionAndIT)) {
                             updateButtonHtml = `
                         <button class="btn btn-primary btn-sm" 
                                 data-bs-toggle="modal" 
@@ -2962,7 +2967,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const isAuthorized = {{ $isAuthorizedViewChecklist ? 'true' : 'false' }};
-            const isOperation = {{ $isOperation ? 'true' : 'false' }};
+            const isOpertaionAndIT = {{ $isOpertaionAndIT ? 'true' : 'false' }};
 
             const updateItemGroupModal = document.getElementById('UpdateItemGroupModal');
             if (updateItemGroupModal) {
@@ -2990,7 +2995,7 @@
                     const saveButton = modal.querySelector('#saveItemGroupChangesBtn');
 
                     // Atur modal berdasarkan peran (LOGIKA DIPERBAIKI)
-                    if (isOperation) {
+                    if (isOpertaionAndIT) {
                         modalTitle.textContent = 'Update Item Group';
                         buktiSection.style.display = 'block';
                         statusSelect.disabled = false;

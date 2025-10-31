@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Validator;
 // Hapus Redirect karena tidak akan digunakan di metode register
 // use Illuminate\Support\Facades\RedirectResponse;
 // use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -97,6 +98,48 @@ class UserController extends Controller
 
         return response()->json(['success' => 'Password updated successfully!']);
     }
+
+    public function update(Request $request, User $user)
+    {
+        $validator = Validator::make($request->all(), [
+            'name'     => 'required|string|max:255',
+            'email'    => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique('users')->ignore($user->id), // Abaikan email user ini saat cek unique
+            ],
+            'role'     => 'required|string',
+            'division' => 'required|string',
+            'password' => 'nullable|string|min:8|confirmed', // Password opsional
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        // Siapkan data untuk update
+        $data = [
+            'name'     => $request->name,
+            'email'    => $request->email,
+            'role'     => $request->role,
+            'division' => $request->division,
+        ];
+
+        // Hanya update password jika diisi
+        if ($request->filled('password')) {
+            $data['password'] = Hash::make($request->password);
+        }
+
+        $user->update($data);
+
+        return response()->json([
+            'success' => 'User updated successfully!',
+            'user'    => $user->fresh() // Ambil data user yang terbaru
+        ]);
+    }
+
 
     /**
      * Remove the specified user from storage.

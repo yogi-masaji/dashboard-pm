@@ -14,6 +14,7 @@ use App\Http\Controllers\IncomePaymentController;
 use App\Http\Controllers\KanbanController;
 use App\Http\Controllers\HomController;
 use App\Http\Controllers\BoardController;
+use App\Http\Controllers\PengerjaanInfra;
 use App\Models\User;
 
 
@@ -32,7 +33,14 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/change-password', [UserController::class, 'updateUserPassword'])->name('password.update');
     Route::get('/home', [ProjectController::class, 'Index'])->name('home');
     Route::get('/logout', [UserController::class, 'logout'])->name('logout');
-    Route::post('/users/{user}/update-password', [UserController::class, 'updatePassword'])->name('users.updatePassword');
+
+    // --- MODIFIKASI RUTE USER ---
+    // Rute POST/update-password diganti dengan rute PUT yang lebih standar
+    // Route::post('/users/{user}/update-password', [UserController::class, 'updatePassword'])->name('users.updatePassword'); // <-- RUTE LAMA DIHAPUS
+    Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update'); // <-- RUTE BARU UNTUK UPDATE USER LENGKAP
+    Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    // --- AKHIR MODIFIKASI RUTE USER ---
+
     Route::controller(TaskV2Controller::class)->group(function () {
         // Rute lama (opsional, bisa dipertahankan atau dihapus)
         Route::get('/project/{project_code}/tasks-v2/create-step1', 'createStep1')->name('tasks.v2.create.step1');
@@ -120,7 +128,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/location/update-task', [TaskController::class, 'updateTask'])
         ->name('update.task');
     Route::put('/update-item-group', [ItemController::class, 'updateItemGroup'])->name('update.item.group');
-    Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+
 
     // Route untuk Kanban dan Timeline
     // MODIFIED: Rute dibuat dinamis untuk menerima board_id opsional
@@ -164,6 +172,7 @@ Route::middleware(['auth'])->group(function () {
     });
     // Rute untuk melihat file PDF berdasarkan ID history
     Route::get('/hom/view/{id}', [HomController::class, 'show'])->name('hom.show');
+    Route::get('/pengerjaan-infra/{project_name}', [PengerjaanInfra::class, 'showCurrentProject'])->name('pengerjaan.infra');
 });
 
 Route::get('/income-payment', [IncomePaymentController::class, 'index'])->name('income.index');
