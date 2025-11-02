@@ -10,6 +10,8 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
     {{-- CSS untuk DataTables --}}
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
+    {{-- BARU: CSS untuk DataTables Responsive --}}
+    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css">
 
     {{-- Link ke file CSS Anda --}}
     <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
@@ -27,6 +29,11 @@
             /* Adds the '...' at the end */
             cursor: help;
             /* Changes the cursor to indicate more info is available */
+        }
+
+        /* Pastikan DataTables mengambil lebar penuh */
+        table.dataTable {
+            width: 100% !important;
         }
     </style>
 </head>
@@ -48,9 +55,10 @@
                     {{-- Form Pencarian telah dihapus, DataTables akan menanganinya --}}
 
                     {{-- Tabel Proyek --}}
+                    {{-- div table-responsive ini penting untuk fallback jika plugin responsive tidak bisa bekerja --}}
                     <div class="table-responsive">
-                        {{-- Menambahkan ID pada table untuk inisialisasi DataTables --}}
-                        <table id="projectsTable" class="table table-hover align-middle">
+                        {{-- Menambahkan ID pada table dan style width: 100% --}}
+                        <table id="projectsTable" class="table table-hover align-middle" style="width:100%">
                             <thead class="table-light">
                                 <tr>
                                     {{-- Kolom Nomor ditambahkan --}}
@@ -213,11 +221,16 @@
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
         <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
         <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+        {{-- BARU: JS untuk DataTables Responsive --}}
+        <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+        <script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"></script>
 
         <script>
             $(document).ready(function() {
-                // Inisialisasi DataTables
-                $('#projectsTable').DataTable();
+                // Inisialisasi DataTables dengan opsi responsive
+                $('#projectsTable').DataTable({
+                    responsive: true // <-- INI YANG DITAMBAHKAN
+                });
 
                 // ADDED: Initialize Bootstrap Tooltips
                 const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
