@@ -431,7 +431,7 @@
                     $percentage = $totalItemCount > 0 ? ($totalItemSesuaiCount / $totalItemCount) * 100 : 0;
                 @endphp
                 <!-- Task Progress Section -->
-                <div class="modal-header float-left" style="width: 100%;">
+                <div class="w-100" style="width: 100%;">
                     <div style="width: 100%;">
                         <h2 class="fw-bold">Item Checklist {{ $totalItemSesuaiCount }} of
                             {{ $totalItemCount }}</h2>
@@ -1173,16 +1173,16 @@
                                 <div id="detail_modal_component_list" class="px-2">
                                     <!-- Daftar komponen akan di-generate oleh JavaScript di sini -->
                                     <!-- Contoh item:
-                                                                                                                                                                                                                                                                                                                                                                                <div class="component-list-item">
-                                                                                                                                                                                                                                                                                                                                                                                    <div>
-                                                                                                                                                                                                                                                                                                                                                                                        <span class="component-name">DISPENSER</span>
-                                                                                                                                                                                                                                                                                                                                                                                    </div>
-                                                                                                                                                                                                                                                                                                                                                                                    <div class="d-flex align-items-center gap-2">
-                                                                                                                                                                                                                                                                                                                                                                                        <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
-                                                                                                                                                                                                                                                                                                                                                                                        <button class="btn btn-primary btn-sm">Update</button>
-                                                                                                                                                                                                                                                                                                                                                                                    </div>
-                                                                                                                                                                                                                                                                                                                                                                                </div>
-                                                                                                                                                                                                                                                                                                                                                                                -->
+                                                                                                                                                                                                                                                                                                                                                                                                    <div class="component-list-item">
+                                                                                                                                                                                                                                                                                                                                                                                                        <div>
+                                                                                                                                                                                                                                                                                                                                                                                                            <span class="component-name">DISPENSER</span>
+                                                                                                                                                                                                                                                                                                                                                                                                        </div>
+                                                                                                                                                                                                                                                                                                                                                                                                        <div class="d-flex align-items-center gap-2">
+                                                                                                                                                                                                                                                                                                                                                                                                            <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
+                                                                                                                                                                                                                                                                                                                                                                                                            <button class="btn btn-primary btn-sm">Update</button>
+                                                                                                                                                                                                                                                                                                                                                                                                        </div>
+                                                                                                                                                                                                                                                                                                                                                                                                    </div>
+                                                                                                                                                                                                                                                                                                                                                                                                    -->
                                 </div>
                             </div>
                         </div>
@@ -1468,7 +1468,7 @@
 
                             <div class="mb-3">
                                 <label for="modal_executor" class="form-label">Executor:</label>
-                                <input type="text" class="form-control" id="modal_executor" name="executor" readonly>
+                                <input type="text" class="form-control" id="modal_executor" name="executor" required>
                             </div>
 
                             <div class="mb-3">
@@ -2300,7 +2300,7 @@
                         // Pengguna yang berwenang: fungsionalitas penuh
                         modalTitle.textContent = 'Update Task Progress';
                         statusSelect.disabled = false;
-                        // executorInput.disabled = false;
+                        executorInput.disabled = false;
                         notesTextarea.disabled = false;
                         outstandingTextarea.disabled = false;
                         uploadSection.style.display = 'block';
@@ -2309,7 +2309,7 @@
                         // Pengguna tidak berwenang (termasuk Operation): mode hanya lihat
                         modalTitle.textContent = 'Lihat Progress Tugas';
                         statusSelect.disabled = true;
-                        // executorInput.disabled = true;
+                        executorInput.disabled = true;
                         notesTextarea.disabled = true;
                         outstandingTextarea.disabled = true;
                         uploadSection.style.display = 'none';
