@@ -10,30 +10,45 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
     {{-- CSS untuk DataTables --}}
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
-    {{-- BARU: CSS untuk DataTables Responsive --}}
-    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css">
 
     {{-- Link ke file CSS Anda --}}
     <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
 
     {{-- Custom styles for the notes column --}}
     <style>
-        .notes-cell {
-            max-width: 250px;
-            /* Prevents the cell from getting too wide */
-            white-space: nowrap;
-            /* Keeps the text on a single line */
-            overflow: hidden;
-            /* Hides the overflowing text */
-            text-overflow: ellipsis;
-            /* Adds the '...' at the end */
-            cursor: help;
-            /* Changes the cursor to indicate more info is available */
+        /* GAYA BARU: Mengecilkan font tabel */
+        .table-compact {
+            font-size: 0.8rem;
+            /* Dikecilkan ke 80% */
         }
 
-        /* Pastikan DataTables mengambil lebar penuh */
-        table.dataTable {
-            width: 100% !important;
+        /* MODIFIKASI: Diterapkan juga ke .truncate-cell dan dibuat lebih kecil */
+        .notes-cell {
+            max-width: 150px;
+            /* Dikecilkan dari 250px */
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: help;
+        }
+
+        /* GAYA BARU: Untuk memotong teks di kolom lain */
+        .truncate-cell {
+            max-width: 200px;
+            /* Batas lebar untuk nama & perusahaan */
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: help;
+        }
+
+        /* GAYA BARU: Untuk mengatur kolom 'Action' */
+        .action-cell-wrapper {
+            min-width: 210px;
+            /* Lebar minimum agar tombol tidak terlalu berantakan */
+            white-space: normal;
+            /* Izinkan tombol untuk wrap ke baris baru */
+            text-align: center;
         }
     </style>
 </head>
@@ -55,25 +70,28 @@
                     {{-- Form Pencarian telah dihapus, DataTables akan menanganinya --}}
 
                     {{-- Tabel Proyek --}}
-                    {{-- div table-responsive ini penting untuk fallback jika plugin responsive tidak bisa bekerja --}}
                     <div class="table-responsive">
-                        {{-- Menambahkan ID pada table dan style width: 100% --}}
-                        <table id="projectsTable" class="table table-hover align-middle" style="width:100%">
+                        {{-- MODIFIKASI: Menambahkan class .table-sm dan .table-compact --}}
+                        <table id="projectsTable" class="table table-hover align-middle table-sm table-compact">
                             <thead class="table-light">
                                 <tr>
                                     {{-- Kolom Nomor ditambahkan --}}
                                     <th>No.</th>
-                                    <th>Project Name</th>
+                                    {{-- MODIFIKASI: Menambahkan class untuk memotong teks --}}
+                                    <th class="truncate-cell">Project Name</th>
                                     <th>Project Code</th>
                                     <th>Category</th>
-                                    <th>Company</th>
+                                    {{-- MODIFIKASI: Menambahkan class untuk memotong teks --}}
+                                    <th class="truncate-cell">Company</th>
                                     <th>PIC</th>
                                     <th>Target Live</th>
-                                    <th class="text-center">Notes</th>
+                                    {{-- MODIFIKASI: Menambahkan class .notes-cell di <th> --}}
+                                    <th class="text-center notes-cell">Notes</th>
                                     <th class="text-center">Status</th>
                                     {{-- Kolom Action hanya ditampilkan untuk Admin atau Manajer --}}
                                     @if (auth()->check() && in_array(auth()->user()->role, ['Admin', 'Manajer']))
-                                        <th class="text-center">Action</th>
+                                        {{-- MODIFIKASI: Mengganti class untuk wrapper tombol action --}}
+                                        <th class="action-cell-wrapper">Action</th>
                                     @endif
                                 </tr>
                             </thead>
@@ -83,10 +101,18 @@
                                         onclick="window.location='{{ route('location.page', ['project_name' => $p->project_name]) }}'">
                                         {{-- Menampilkan nomor iterasi --}}
                                         <td>{{ $loop->iteration }}</td>
-                                        <td><strong>{{ $p->project_name }}</strong></td>
+                                        {{-- MODIFIKASI: Menambahkan class & tooltip --}}
+                                        <td class="truncate-cell" data-bs-toggle="tooltip" data-bs-placement="top"
+                                            title="{{ $p->project_name }}">
+                                            <strong>{{ $p->project_name }}</strong>
+                                        </td>
                                         <td>{{ $p->project_code }}</td>
                                         <td>{{ $p->project_category }}</td>
-                                        <td>{{ $p->perusahaan }}</td>
+                                        {{-- MODIFIKASI: Menambahkan class & tooltip --}}
+                                        <td class="truncate-cell" data-bs-toggle="tooltip" data-bs-placement="top"
+                                            title="{{ $p->perusahaan }}">
+                                            {{ $p->perusahaan }}
+                                        </td>
                                         <td>{{ $p->pic }}</td>
                                         <td>{{ $p->target_live_project }}</td>
                                         {{-- MODIFIED: Added a class and attributes for tooltip functionality --}}
@@ -109,7 +135,8 @@
 
                                         {{-- Logika untuk menampilkan tombol Action berdasarkan role --}}
                                         @if (auth()->check() && in_array(auth()->user()->role, ['Admin', 'Manajer']))
-                                            <td class="text-center" onclick="event.stopPropagation();">
+                                            {{-- MODIFIKASI: Mengganti class untuk wrapper tombol action --}}
+                                            <td class="action-cell-wrapper" onclick="event.stopPropagation();">
                                                 {{-- Role Manajer memiliki akses penuh --}}
                                                 @if (auth()->user()->role == 'Manajer')
                                                     <div class="dropdown mb-1 d-inline-block">
@@ -221,18 +248,14 @@
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
         <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
         <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-        {{-- BARU: JS untuk DataTables Responsive --}}
-        <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
-        <script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"></script>
 
         <script>
             $(document).ready(function() {
-                // Inisialisasi DataTables dengan opsi responsive
-                $('#projectsTable').DataTable({
-                    responsive: true // <-- INI YANG DITAMBAHKAN
-                });
+                // Inisialisasi DataTables
+                $('#projectsTable').DataTable();
 
                 // ADDED: Initialize Bootstrap Tooltips
+                // Ini sekarang akan mengaktifkan tooltip untuk Notes, Project Name, dan Company
                 const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
                 [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
             });
