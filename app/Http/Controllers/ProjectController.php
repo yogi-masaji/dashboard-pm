@@ -34,7 +34,21 @@ class ProjectController extends Controller
         // Mengambil semua user untuk ditampilkan di dropdown helper
         // Anda bisa filter user berdasarkan role jika perlu, contoh: User::whereIn('role', ['Staff', 'Operation'])->get();
         $users = User::all();
-        return view('addproject', compact('users'));
+
+        // [MODIFIKASI] Mengambil daftar bidang usaha yang unik dari database
+        $defaultUsaha = ['Mall', 'Office', 'Pelabuhan', 'Hotel', 'Apartemen', 'Bandara', 'Others'];
+        $dbUsaha = Project::select('bidang_usaha')
+            ->distinct()
+            ->whereNotNull('bidang_usaha')
+            ->where('bidang_usaha', '!=', '')
+            ->pluck('bidang_usaha')
+            ->toArray();
+
+        // Gabungkan daftar default dengan yang ada di DB, buat unik, dan urutkan
+        $bidangUsahaOptions = collect($defaultUsaha)->merge($dbUsaha)->unique()->sort()->values();
+
+        // Kirim data users dan bidangUsahaOptions ke view
+        return view('addproject', compact('users', 'bidangUsahaOptions'));
     }
 
 
@@ -167,13 +181,45 @@ class ProjectController extends Controller
             'pk_quantity.*' => 'required|integer|min:1',
         ]);
 
-        $total_pm = array_sum($request->input('pm_quantity', []));
-        $total_pk = array_sum($request->input('pk_quantity', []));
+        // [MODIFIKASI] Kalkulasi dipisah untuk Fastlane dan non-Fastlane
+        $pm_types = $request->input('pm_vehicle_type', []);
+        $pm_qtys = $request->input('pm_quantity', []);
+        $pk_types = $request->input('pk_vehicle_type', []);
+        $pk_qtys = $request->input('pk_quantity', []);
+
+        $total_pm_std = 0; // Total PM standar (non-fastlane)
+        $total_pk_std = 0; // Total PK standar (non-fastlane)
+        $total_fastlane = 0;
+
+        // Hitung PM
+        foreach ($pm_types as $index => $type) {
+            $qty = (int)($pm_qtys[$index] ?? 0);
+            if ($type === 'Fastlane') {
+                $total_fastlane += $qty;
+            } else {
+                $total_pm_std += $qty;
+            }
+        }
+
+        // Hitung PK
+        foreach ($pk_types as $index => $type) {
+            $qty = (int)($pk_qtys[$index] ?? 0);
+            if ($type === 'Fastlane') {
+                $total_fastlane += $qty;
+            } else {
+                $total_pk_std += $qty;
+            }
+        }
+
+        $add_fastlane = $total_fastlane > 0 ? 1 : 0;
+        // [AKHIR MODIFIKASI]
 
         return redirect()->route('additem', [
             'project_code' => $project_code,
-            'total_pm' => $total_pm,
-            'total_pk' => $total_pk
+            'total_pm' => $total_pm_std, // [DIUBAH] Kirim total standar
+            'total_pk' => $total_pk_std, // [DIUBAH] Kirim total standar
+            'add_fastlane' => $add_fastlane,
+            'total_fastlane' => $total_fastlane
         ]);
     }
 
@@ -188,7 +234,19 @@ class ProjectController extends Controller
     {
         $project = Project::where('project_code', $project_code)->firstOrFail();
         $users = User::all(); // DITAMBAHKAN: Mengambil semua user
-        return view('editproject', compact('project', 'users')); // DITAMBAHKAN: Mengirim data users ke view
+
+        // [MODIFIKASI] TAMBAHKAN LOGIKA YANG SAMA DI SINI
+        $defaultUsaha = ['Mall', 'Office', 'Pelabuhan', 'Hotel', 'Apartemen', 'Bandara', 'Others'];
+        $dbUsaha = Project::select('bidang_usaha')
+            ->distinct()
+            ->whereNotNull('bidang_usaha')
+            ->where('bidang_usaha', '!=', '')
+            ->pluck('bidang_usaha')
+            ->toArray();
+
+        $bidangUsahaOptions = collect($defaultUsaha)->merge($dbUsaha)->unique()->sort()->values();
+
+        return view('editproject', compact('project', 'users', 'bidangUsahaOptions')); // DITAMBAHKAN: Mengirim data bidangUsahaOptions ke view
     }
 
     public function update(Request $request, $project_code)
@@ -328,13 +386,37 @@ class ProjectController extends Controller
         // [DIHAPUS] Baris ini tidak lagi diperlukan karena kita ingin memproses semua proyek
         // $ongoingProjects = Project::whereIn('status', ['On-going', 'New Project'])->get();
 
-        $countMall = $projects->where('bidang_usaha', 'Mall')->whereIn('status', ['On-going', 'New Project'])->count();
-        $countOffice = $projects->where('bidang_usaha', 'Office')->whereIn('status', ['On-going', 'New Project'])->count();
-        $countPelabuhan = $projects->where('bidang_usaha', 'Pelabuhan')->whereIn('status', ['On-going', 'New Project'])->count();
-        $countRetail = $projects->where('bidang_usaha', 'Retail')->whereIn('status', ['On-going', 'New Project'])->count();
-        $countBandara = $projects->where('bidang_usaha', 'Bandara')->whereIn('status', ['On-going', 'New Project'])->count();
-        $countOthers = $projects->whereNotIn('bidang_usaha', ['Mall', 'Office', 'Pelabuhan', 'Retail', 'Bandara'])
-            ->whereIn('status', ['On-going', 'New Project'])->count();
+        // [MODIFIKASI] Logika untuk menghitung bidang usaha secara dinamis
+        // Hanya hitung proyek yang "On-going" atau "New Project"
+        $activeProjects = $projects->whereIn('status', ['On-going', 'New Project']);
+
+        // 1. Tentukan daftar default yang *harus* ada, sesuai permintaan Anda
+        $defaultUsaha = ['Mall', 'Office', 'Pelabuhan', 'Hotel', 'Apartemen', 'Bandara', 'Others'];
+
+        // 2. Buat template dengan hitungan 0
+        $defaultCounts = collect($defaultUsaha)->mapWithKeys(fn($item) => [$item => 0]);
+
+        // 3. Dapatkan hitungan aktual dari database
+        $dbCounts = $activeProjects
+            ->whereNotNull('bidang_usaha')
+            ->where('bidang_usaha', '!=', '')
+            ->groupBy('bidang_usaha')
+            ->map(function ($group) {
+                return $group->count();
+            });
+
+        // 4. Gabungkan template default dengan hitungan aktual
+        // Ini akan memastikan default selalu ada (bisa 0) dan item baru (spt "Rumah Sakit") juga ditambahkan
+        $bidangUsahaCounts = $defaultCounts->merge($dbCounts);
+
+        // 5. Urutkan berdasarkan jumlah (terbanyak ke terkecil)
+        $bidangUsahaCounts = $bidangUsahaCounts->sortDesc();
+
+        // [DIHAPUS] Perhitungan $count... yang lama
+        // $countMall = $projects->where('bidang_usaha', 'Mall')->whereIn('status', ['On-going', 'New Project'])->count();
+        // ... (sisa perhitungan lama dihapus) ...
+        // $countOthers = $projects->whereNotIn('bidang_usaha', ['Mall', 'Office', 'Pelabuhan', 'Retail', 'Bandara'])
+        //     ->whereIn('status', ['On-going', 'New Project'])->count();
 
         $finishedProject = $projects->where('status', 'Finished')->count();
         $ongoingProject = $projects->where('status', 'On-going')->count();
@@ -422,18 +504,13 @@ class ProjectController extends Controller
             'newProject',
             'currentDate',
             'currentTime',
-            'countMall',
-            'countOffice',
-            'countPelabuhan',
-            'countRetail',
-            'countBandara',
-            'countOthers',
+            'bidangUsahaCounts', // [MODIFIKASI] Mengganti $count... dengan $bidangUsahaCounts
             'totalProject',
             // [DIUBAH] Variabel $ongoingProjects tidak lagi dikirim karena kita menggunakan $projects
             // 'ongoingProjects', 
             'itemEntries',
             'itemExits',
-            'itemAdmins',
+            'itemAdmins'
         ));
     }
 

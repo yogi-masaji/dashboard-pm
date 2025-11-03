@@ -169,7 +169,7 @@
                             <div class="input-group-icon">
                                 <i class="bi bi-briefcase-fill input-icon"></i>
                                 <input id="projectName" class="form-control" type="text" name="project_name"
-                                    placeholder="nama project" required>
+                                    placeholder="nama project" value="{{ old('project_name') }}" required>
                             </div>
                         </div>
                         <div class="col-md-6 form-group">
@@ -178,7 +178,7 @@
                                 <i class="bi bi-hash input-icon"></i>
                                 <!-- MODIFIED: Menghapus 'required' dan mengubah placeholder -->
                                 <input id="projectCode" class="form-control" type="text" name="project_code"
-                                    placeholder="Kode Lokasi">
+                                    value="{{ old('project_code') }}" placeholder="Kode Lokasi">
                             </div>
                         </div>
                     </div>
@@ -188,8 +188,12 @@
                             <div class="input-group-icon">
                                 <i class="bi bi-building-fill input-icon"></i>
                                 <select id="perusahaan" name="perusahaan" placeholder="Pilih atau buat brand..." required>
-                                    <option value="PT. Centrepark Citra Corpora">PT. Centrepark Citra Corpora</option>
-                                    <option value="Inovasi Parkir Mandiri">Inovasi Parkir Mandiri</option>
+                                    <option value="PT. Centrepark Citra Corpora"
+                                        {{ old('perusahaan') == 'PT. Centrepark Citra Corpora' ? 'selected' : '' }}>PT.
+                                        Centrepark Citra Corpora</option>
+                                    <option value="Inovasi Parkir Mandiri"
+                                        {{ old('perusahaan') == 'Inovasi Parkir Mandiri' ? 'selected' : '' }}>Inovasi Parkir
+                                        Mandiri</option>
                                 </select>
                             </div>
                         </div>
@@ -198,8 +202,12 @@
                             <div class="input-group-icon">
                                 <i class="bi bi-building-fill input-icon"></i>
                                 <select id="legal" name="legal" placeholder="Pilih atau buat legal..." required>
-                                    <option value="PT. Centrepark Citra Corpora">PT. Centrepark Citra Corpora</option>
-                                    <option value="Inovasi Parkir Mandiri">Inovasi Parkir Mandiri</option>
+                                    <option value="PT. Centrepark Citra Corpora"
+                                        {{ old('legal') == 'PT. Centrepark Citra Corpora' ? 'selected' : '' }}>PT.
+                                        Centrepark Citra Corpora</option>
+                                    <option value="Inovasi Parkir Mandiri"
+                                        {{ old('legal') == 'Inovasi Parkir Mandiri' ? 'selected' : '' }}>Inovasi Parkir
+                                        Mandiri</option>
                                 </select>
                             </div>
                         </div>
@@ -207,15 +215,26 @@
                             <label for="bidangUsaha" class="form-label">Bidang Usaha</label>
                             <div class="input-group-icon">
                                 <i class="bi bi-pie-chart-fill input-icon"></i>
+                                <!-- [MODIFIKASI] Mengganti opsi statis dengan perulangan dinamis -->
                                 <select id="bidangUsaha" name="bidang_usaha" placeholder="Pilih atau buat bidang usaha..."
                                     required>
-                                    <option value="Mall" selected>Mall</option>
-                                    <option value="Office">Office</option>
-                                    <option value="Pelabuhan">Pelabuhan</option>
-                                    <option value="Hotel">Hotel</option>
-                                    <option value="Apartemen">Apartemen</option>
-                                    <option value="Bandara">Bandara</option>
-                                    <option value="Others">Others</option>
+                                    @if (isset($bidangUsahaOptions) && $bidangUsahaOptions->count() > 0)
+                                        @foreach ($bidangUsahaOptions as $usaha)
+                                            <option value="{{ $usaha }}"
+                                                {{ old('bidang_usaha', 'Mall') == $usaha ? 'selected' : '' }}>
+                                                {{ $usaha }}
+                                            </option>
+                                        @endforeach
+                                    @else
+                                        <!-- Fallback jika $bidangUsahaOptions tidak ada -->
+                                        <option value="Mall" selected>Mall</option>
+                                        <option value="Office">Office</option>
+                                        <option value="Pelabuhan">Pelabuhan</option>
+                                        <option value="Hotel">Hotel</option>
+                                        <option value="Apartemen">Apartemen</option>
+                                        <option value="Bandara">Bandara</option>
+                                        <option value="Others">Others</option>
+                                    @endif
                                 </select>
                             </div>
                         </div>
@@ -224,7 +243,7 @@
                         <label for="alamat" class="form-label">Alamat</label>
                         <div class="input-group-icon">
                             <i class="bi bi-geo-alt-fill input-icon" style="top: 1rem; transform: translateY(0);"></i>
-                            <textarea id="alamat" class="form-control" name="alamat" rows="3" placeholder="Alamat Project" required></textarea>
+                            <textarea id="alamat" class="form-control" name="alamat" rows="3" placeholder="Alamat Project" required>{{ old('alamat') }}</textarea>
                         </div>
                     </div>
 
@@ -236,7 +255,7 @@
                             <div class="input-group-icon">
                                 <i class="bi bi-calendar-check-fill input-icon"></i>
                                 <input id="targetLive" class="form-control" type="date" name="targetliveproject"
-                                    required>
+                                    value="{{ old('targetliveproject') }}" required>
                             </div>
                         </div>
                         <div class="col-md-6 form-group">
@@ -245,8 +264,10 @@
                                 <i class="bi bi-gear-fill input-icon"></i>
                                 <select id="sistemOperasional" name="sistem_operasional"
                                     placeholder="Pilih atau buat sistem..." required>
-                                    <option value="ezitama">Ezitama</option>
-                                    <option value="parkee">Parkee</option>
+                                    <option value="ezitama"
+                                        {{ old('sistem_operasional') == 'ezitama' ? 'selected' : '' }}>Ezitama</option>
+                                    <option value="parkee" {{ old('sistem_operasional') == 'parkee' ? 'selected' : '' }}>
+                                        Parkee</option>
                                 </select>
                             </div>
                         </div>
@@ -257,9 +278,13 @@
                             <div class="input-group-icon">
                                 <i class="bi bi-tags-fill input-icon"></i>
                                 <select id="cashflow" name="cashflow" placeholder="Pilih cashflow..." required>
-                                    <option value="PT. Centrepark Citra Corpora" selected>PT. Centrepark Citra Corpora
+                                    <option value="PT. Centrepark Citra Corpora"
+                                        {{ old('cashflow', 'PT. Centrepark Citra Corpora') == 'PT. Centrepark Citra Corpora' ? 'selected' : '' }}>
+                                        PT. Centrepark Citra Corpora
                                     </option>
-                                    <option value="Inovasi Parkir Mandiri   ">Inovasi Parkir Mandiri</option>
+                                    <option value="Inovasi Parkir Mandiri"
+                                        {{ old('cashflow') == 'Inovasi Parkir Mandiri' ? 'selected' : '' }}>Inovasi Parkir
+                                        Mandiri</option>
                                 </select>
                             </div>
                         </div>
@@ -268,7 +293,7 @@
                             <div class="input-group-icon">
                                 <i class="bi bi-people-fill input-icon"></i>
                                 <input id="jenisKerjasama" class="form-control" type="text" name="jenis_kerjasama"
-                                    placeholder="Jenis Kerjasama" required>
+                                    value="{{ old('jenis_kerjasama') }}" placeholder="Jenis Kerjasama" required>
                             </div>
                         </div>
                     </div>
@@ -281,7 +306,7 @@
                             <div class="input-group-icon">
                                 <i class="bi bi-box-seam-fill input-icon"></i>
                                 <input id="statusAsset" class="form-control" type="text" name="status_asset"
-                                    placeholder="Status Asset" required>
+                                    value="{{ old('status_asset') }}" placeholder="Status Asset" required>
                             </div>
                         </div>
                         <div class="col-md-4 form-group">
@@ -290,10 +315,15 @@
                                 <i class="bi bi-tags-fill input-icon"></i>
                                 <select id="projectCategory" name="project_category" placeholder="Pilih kategori..."
                                     required>
-                                    <option value="Silver" selected>Silver</option>
-                                    <option value="Gold">Gold</option>
-                                    <option value="Diamond">Diamond</option>
-                                    <option value="Diamond B">Diamond B</option>
+                                    <option value="Silver"
+                                        {{ old('project_category', 'Silver') == 'Silver' ? 'selected' : '' }}>Silver
+                                    </option>
+                                    <option value="Gold" {{ old('project_category') == 'Gold' ? 'selected' : '' }}>Gold
+                                    </option>
+                                    <option value="Diamond" {{ old('project_category') == 'Diamond' ? 'selected' : '' }}>
+                                        Diamond</option>
+                                    <option value="Diamond B"
+                                        {{ old('project_category') == 'Diamond B' ? 'selected' : '' }}>Diamond B</option>
                                 </select>
                             </div>
                         </div>
@@ -302,10 +332,15 @@
                             <div class="input-group-icon">
                                 <i class="bi bi-tags-fill input-icon"></i>
                                 <select class="form-select" id="ModelParkir" name="model_parkir" required>
-                                    <option value="Semi Manless" selected>Semi Manless</option>
-                                    <option value="Self Cashier">Self Cashier</option>
-                                    <option value="TITO">TITO</option>
-                                    <option value="TOLL">TOLL</option>
+                                    <option value="Semi Manless"
+                                        {{ old('model_parkir', 'Semi Manless') == 'Semi Manless' ? 'selected' : '' }}>Semi
+                                        Manless</option>
+                                    <option value="Self Cashier"
+                                        {{ old('model_parkir') == 'Self Cashier' ? 'selected' : '' }}>Self Cashier</option>
+                                    <option value="TITO" {{ old('model_parkir') == 'TITO' ? 'selected' : '' }}>TITO
+                                    </option>
+                                    <option value="TOLL" {{ old('model_parkir') == 'TOLL' ? 'selected' : '' }}>TOLL
+                                    </option>
                                 </select>
                             </div>
                         </div>
@@ -316,7 +351,7 @@
                             <div class="input-group-icon">
                                 <i class="bi bi-person-fill input-icon"></i>
                                 <input id="pic" class="form-control" type="text" name="pic"
-                                    placeholder="PIC" required>
+                                    value="{{ old('pic') }}" placeholder="PIC" required>
                             </div>
                         </div>
                         <div class="col-md-4 form-group">
@@ -324,7 +359,7 @@
                             <div class="input-group-icon">
                                 <i class="bi bi-person-fill input-icon"></i>
                                 <input id="picOps" class="form-control" type="text" name="pic_ops"
-                                    placeholder="PIC Ops" required>
+                                    value="{{ old('pic_ops') }}" placeholder="PIC Ops" required>
                             </div>
                         </div>
 
@@ -334,11 +369,15 @@
                             <div class="input-group-icon">
                                 <i class="bi bi-person-fill input-icon"></i>
                                 <!-- Ubah input text menjadi select -->
+                                <!-- [PERBAIKAN] ID 'picIT' sekarang akan diinisialisasi oleh TomSelect -->
                                 <select id="picIT" name="pic_it[]" class="form-select">
+                                    <option value="">Pilih PIC IT...</option>
                                     {{-- Pastikan variable $users dikirim dari controller --}}
                                     @if (isset($users))
                                         @foreach ($users as $user)
-                                            <option value="{{ $user->id }}">{{ $user->name }} - ({{ $user->role }})
+                                            <option value="{{ $user->id }}"
+                                                {{ is_array(old('pic_it')) && in_array($user->id, old('pic_it')) ? 'selected' : '' }}>
+                                                {{ $user->name }} - ({{ $user->role }})
                                             </option>
                                         @endforeach
                                     @endif
@@ -359,7 +398,9 @@
                                 {{-- Pastikan variable $users dikirim dari controller --}}
                                 @if (isset($users))
                                     @foreach ($users as $user)
-                                        <option value="{{ $user->id }}">{{ $user->name }} - ({{ $user->role }})
+                                        <option value="{{ $user->id }}"
+                                            {{ is_array(old('helpers')) && in_array($user->id, old('helpers')) ? 'selected' : '' }}>
+                                            {{ $user->name }} - ({{ $user->role }})
                                         </option>
                                     @endforeach
                                 @endif
@@ -376,7 +417,7 @@
                                         style="position: absolute; left: 10px; top: 20px; font-size: 1.2rem;"></i>
 
                                     <textarea id="notes" class="form-control ps-5" name="notes" rows="8"
-                                        style="height: 200px; font-size: 1rem; resize: vertical;" placeholder="Notes"></textarea>
+                                        style="height: 200px; font-size: 1rem; resize: vertical;" placeholder="Notes">{{ old('notes') }}</textarea>
                                 </div>
                             </div>
                         </div>
@@ -388,7 +429,7 @@
                                         style="position: absolute; left: 10px; top: 20px; font-size: 1.2rem;"></i>
 
                                     <textarea id="technology" class="form-control ps-5" name="technology" rows="8"
-                                        style="height: 200px; font-size: 1rem; resize: vertical;" placeholder="Technology"></textarea>
+                                        style="height: 200px; font-size: 1rem; resize: vertical;" placeholder="Technology">{{ old('technology') }}</textarea>
                                 </div>
                             </div>
                         </div>
@@ -441,6 +482,7 @@
                     direction: "asc"
                 }
             });
+            // [MODIFIKASI] Inisialisasi TomSelect untuk bidangUsaha
             new TomSelect('#bidangUsaha', {
                 create: true,
                 sortField: {
@@ -459,6 +501,16 @@
             });
             new TomSelect('#projectCategory', {});
             new TomSelect('#ModelParkir', {}); // Tambahkan ini
+
+            // ================== PERBAIKAN DI SINI ==================
+            // Pindahkan inisialisasi #picIT ke TomSelect agar konsisten
+            new TomSelect('#picIT', {
+                maxItems: 1, // Sama dengan 'maximumSelectionLength: 1' di Select2
+                placeholder: 'Pilih maksimal 1 PIC IT'
+                // TomSelect tidak memiliki 'allowClear' bawaan, tapi placeholder
+                // dan 'maxItems: 1' sudah cukup jelas.
+            });
+            // ================ AKHIR PERBAIKAN ================
         });
 
         // BARU: Inisialisasi Select2 untuk Helper
@@ -470,14 +522,15 @@
                 allowClear: true
             });
 
-            // ================== TAMBAHKAN JS UNTUK PIC IT ==================
-            $('#picIT').select2({
-                theme: "bootstrap-5",
-                placeholder: 'Pilih maksimal 1 PIC IT',
-                maximumSelectionLength: 1, // Batas maksimal 1
-                allowClear: true
-            });
-            // ================ AKHIR TAMBAHAN JS ================
+            // ================== HAPUS BLOK INI ==================
+            // Blok JavaScript untuk #picIT dihapus dari sini karena sudah dipindah ke TomSelect
+            // $('#picIT').select2({
+            //     theme: "bootstrap-5",
+            //     placeholder: 'Pilih maksimal 1 PIC IT',
+            //     maximumSelectionLength: 1, // Batas maksimal 1
+            //     allowClear: true
+            // });
+            // ================ AKHIR PENGHAPUSAN ================
         });
     </script>
 </body>

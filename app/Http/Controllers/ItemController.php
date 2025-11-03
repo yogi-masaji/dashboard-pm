@@ -30,6 +30,9 @@ class ItemController extends Controller
         // MODIFIED: Get total PM and PK from the URL, default to 0 if not present
         $total_pm = $request->query('total_pm', 0);
         $total_pk = $request->query('total_pk', 0);
+        // [MODIFIKASI] Ambil parameter fastlane dan totalnya
+        $add_fastlane = $request->query('add_fastlane', 0);
+        $total_fastlane = $request->query('total_fastlane', 0); // [BARU]
 
         $entryItems = [];
         $exitItems = [];
@@ -248,20 +251,21 @@ class ItemController extends Controller
                 'IP Camera Indoor',
                 'NVR 9 Channel',
                 'Harddisk 4 TB',
-                'Monitor LCD Zyrex ZM-238T (Touchscreen)',
-                'Mouse Wireless for NVR',
-                'Kabel HDMI 15 M',
-                'PC for Remote',
-                'Keyboard + Mouse Wireless for Server Remote',
-                'Converter HDMI to VGA Male',
-                'Fanvil X1 IP Phone + Headset HT201',
-                'Yeaster S20 IP PBX',
-                'TV LCD 32" + Bracket 32" for NVR & PC Remote',
                 'NVIDIA VGA CARD for PC Remote',
             ];
         }
 
-        return view('additem', compact('project', 'entryItems', 'exitItems', 'adminItems', 'total_pm', 'total_pk'));
+        // [MODIFIKASI] Tambahkan $add_fastlane dan $total_fastlane ke compact
+        return view('additem', compact(
+            'project',
+            'entryItems',
+            'exitItems',
+            'adminItems',
+            'total_pm',
+            'total_pk',
+            'add_fastlane',
+            'total_fastlane' // [BARU]
+        ));
     }
 
 

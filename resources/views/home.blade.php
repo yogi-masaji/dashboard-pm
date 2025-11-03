@@ -15,6 +15,70 @@
     @extends('Layouts.app')
 
     @section('content')
+
+        <!-- [PERBAIKAN] CSS Tambahan untuk mengatasi overlapping pada card -->
+        <style>
+            /* 1. Kita ganti 'd-flex justify-content-around' dengan class kustom ini */
+            .project-card .progress-container-wrapper {
+                display: flex;
+                justify-content: space-between;
+                /* 'space-between' lebih 'pas' daripada 'around' */
+                align-items: flex-start;
+                /* Jaga agar label atas tetap rata */
+                margin-top: auto;
+                /* Ini pengganti 'mt-auto' */
+                text-align: center;
+                /* Ini pengganti 'text-center' */
+                width: 100%;
+                gap: 4px;
+                /* Beri sedikit jarak antar item */
+            }
+
+            /* 2. Atur item 'progress-wrapper' agar bisa menyusut */
+            .project-card .progress-wrapper {
+                flex: 1 1 0;
+                /* Izinkan item untuk menyusut (shrink) dan tumbuh (grow) */
+                min-width: 0;
+                /* PENTING! Ini agar 'flex-shrink' berfungsi dengan benar */
+            }
+
+            /* 3. Kecilkan ukuran font label (sesuai permintaan Anda) */
+            .project-card .progress-wrapper .small {
+                font-size: 0.7rem;
+                /* Perkecil font label (mis: 'Checklist Items') */
+                white-space: nowrap;
+                /* Cegah label agar tidak wrap ke baris baru */
+                overflow: hidden;
+                /* Sembunyikan jika teks terlalu panjang */
+                text-overflow: ellipsis;
+                /* Beri '...' jika terlalu panjang */
+                display: block;
+                /* Pastikan overflow bekerja */
+                width: 100%;
+                /* Ambil lebar penuh wrapper */
+            }
+
+            /* 4. Kecilkan ukuran font persentase */
+            .project-card .progress-wrapper .progress-text {
+                font-size: 0.85rem;
+                /* Perkecil font persentase */
+            }
+
+            /*
+                      CATATAN: CSS untuk .progress-circle tidak ada di file ini.
+                      Jika lingkaran progress (progress-circle) Anda masih terlalu besar,
+                      Anda perlu mengecilkan 'width' dan 'height'-nya di file CSS utama Anda
+                      (mungkin di app.css atau yang di-load oleh Layouts.app).
+                      Contoh:
+                      .progress-circle {
+                        width: 60px !important;
+                        height: 60px !important;
+                      }
+                    */
+        </style>
+        <!-- Akhir CSS Tambahan -->
+
+
         <div class="homeheader">
             <h3 class="bolder">Dashboard</h3>
         </div>
@@ -93,80 +157,78 @@
                                 <div style="flex: 1 1 600px; min-width: 300px; height: 340px;">
                                     <canvas id="myChart" style="width: 100%; height: 100%;"></canvas>
                                 </div>
-                                <div class="card ms-lg-4 mt-3 mt-lg-0 flex-shrink-0" style="width: 15rem;">
+
+                                <div class="card ms-lg-4 mt-3 mt-lg-0 flex-shrink-0"
+                                    style="width: 15rem; height: 340px; display: flex; flex-direction: column;">
                                     <div class="card-header text-center fw-bold text-uppercase bg-dark text-white border-0">
                                         Projects
                                     </div>
-                                    <ul class="list-group list-group-flush">
-                                        <!-- Each list item represents a legend entry -->
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            <div class="d-flex align-items-center">
-                                                <span class="d-inline-block me-2 rounded-circle"
-                                                    style="width: 12px; height: 12px; background-color: #3b82f6;"></span>
-                                                <span class="small">Mall</span>
-                                            </div>
-                                            <span
-                                                class="badge bg-light text-dark-emphasis border border-light-subtle fw-semibold rounded-pill">{{ $countMall ?? 55 }}</span>
-                                        </li>
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            <div class="d-flex align-items-center">
-                                                <span class="d-inline-block me-2 rounded-circle"
-                                                    style="width: 12px; height: 12px; background-color: #ef4444;"></span>
-                                                <span class="small">Office</span>
-                                            </div>
-                                            <span
-                                                class="badge bg-light text-dark-emphasis border border-light-subtle fw-semibold rounded-pill">{{ $countOffice ?? 40 }}</span>
-                                        </li>
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            <div class="d-flex align-items-center">
-                                                <span class="d-inline-block me-2 rounded-circle"
-                                                    style="width: 12px; height: 12px; background-color: #10b981;"></span>
-                                                <span class="small">Pelabuhan</span>
-                                            </div>
-                                            <span
-                                                class="badge bg-light text-dark-emphasis border border-light-subtle fw-semibold rounded-pill">{{ $countPelabuhan ?? 25 }}</span>
-                                        </li>
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            <div class="d-flex align-items-center">
-                                                <span class="d-inline-block me-2 rounded-circle"
-                                                    style="width: 12px; height: 12px; background-color: #f59e0b;"></span>
-                                                <span class="small">Retail</span>
-                                            </div>
-                                            <span
-                                                class="badge bg-light text-dark-emphasis border border-light-subtle fw-semibold rounded-pill">{{ $countRetail ?? 22 }}</span>
-                                        </li>
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            <div class="d-flex align-items-center">
-                                                <span class="d-inline-block me-2 rounded-circle"
-                                                    style="width: 12px; height: 12px; background-color: #8b5cf6;"></span>
-                                                <span class="small">Bandara</span>
-                                            </div>
-                                            <span
-                                                class="badge bg-light text-dark-emphasis border border-light-subtle fw-semibold rounded-pill">{{ $countBandara ?? 15 }}</span>
-                                        </li>
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            <div class="d-flex align-items-center">
-                                                <span class="d-inline-block me-2 rounded-circle"
-                                                    style="width: 12px; height: 12px; background-color: #64748b;"></span>
-                                                <span class="small">Others</span>
-                                            </div>
-                                            <span
-                                                class="badge bg-light text-dark-emphasis border border-light-subtle fw-semibold rounded-pill">{{ $countOthers ?? 10 }}</span>
-                                        </li>
+
+                                    <ul class="list-group list-group-flush" style="overflow-y: auto; flex-grow: 1;">
+                                        @if (isset($bidangUsahaCounts) && $bidangUsahaCounts->count() > 0)
+                                            @php
+                                                // Definisikan palet warna yang konsisten
+                                                $colorPalette = [
+                                                    '#3b82f6',
+                                                    '#ef4444',
+                                                    '#10b981',
+                                                    '#f59e0b',
+                                                    '#8b5cf6',
+                                                    '#64748b',
+                                                    '#ec4899',
+                                                    '#d946ef',
+                                                    '#06b6d4',
+                                                ];
+                                                $colorIndex = 0;
+                                            @endphp
+                                            @foreach ($bidangUsahaCounts as $usaha => $count)
+                                                @php
+                                                    // Ambil warna dari palet
+                                                    $color = $colorPalette[$colorIndex % count($colorPalette)];
+                                                    $colorIndex++;
+                                                @endphp
+                                                <li
+                                                    class="list-group-item d-flex justify-content-between align-items-center">
+                                                    <div class="d-flex align-items-center">
+                                                        <span class="d-inline-block me-2 rounded-circle"
+                                                            style="width: 12px; height: 12px; background-color: {{ $color }};"></span>
+                                                        <span class="small">{{ $usaha }}</span>
+                                                    </div>
+                                                    <span
+                                                        class="badge bg-light text-dark-emphasis border border-light-subtle fw-semibold rounded-pill">{{ $count }}</span>
+                                                </li>
+                                            @endforeach
+                                        @else
+                                            <li class="list-group-item text-center small text-muted">No active projects
+                                                found.
+                                            </li>
+                                        @endif
                                     </ul>
                                 </div>
                             </div>
 
-                            <script>
-                                const xValues = ["Mall", "Office", "Pelabuhan", "Retail", "Bandara", "Others"];
-                                const yValues = [{{ $countMall }}, {{ $countOffice }}, {{ $countPelabuhan }}, {{ $countRetail }},
-                                    {{ $countBandara }}, {{ $countOthers }}
-                                ];
-                                const barColors = ["#3b82f6", "#ef4444", "#10b981", "#f59e0b", "#8b5cf6", "#64748b"];
 
+                            <script>
+                                const chartData = @json($bidangUsahaCounts ?? []);
+
+
+                                const xValues = Object.keys(chartData);
+                                const yValues = Object.values(chartData);
+
+
+                                const colorPalette = [
+                                    "#3b82f6", "#ef4444", "#10b981", "#f59e0b", "#8b5cf6",
+                                    "#64748b", "#ec4899", "#d946ef", "#06b6d4"
+                                ];
+                                const barColors = xValues.map((_, index) => colorPalette[index % colorPalette.length]);
+
+                                // Dataset
                                 const datasets = xValues.map((label, index) => ({
                                     label: label,
                                     backgroundColor: barColors[index],
+                                    borderColor: barColors[index],
+                                    borderWidth: 1,
+                                    borderRadius: 10,
                                     data: Array.from({
                                         length: xValues.length
                                     }, (_, i) => i === index ? yValues[index] : 0)
@@ -181,9 +243,22 @@
                                     options: {
                                         responsive: true,
                                         maintainAspectRatio: false,
+                                        plugins: {
+                                            legend: {
+                                                display: true,
+                                                position: 'top',
+
+                                            },
+                                            title: {
+                                                display: false
+                                            }
+                                        },
                                         scales: {
                                             x: {
-                                                stacked: true
+                                                stacked: true,
+                                                grid: {
+                                                    display: false
+                                                }
                                             },
                                             y: {
                                                 beginAtZero: true,
@@ -193,6 +268,7 @@
                                     }
                                 });
                             </script>
+
                         </div>
                     </div>
                 </div>
@@ -228,24 +304,24 @@
                                 <div class="card-body d-flex flex-column">
 
 
-                                    <div>
-                                        <div class="d-flex justify-content-between align-items-start">
+                                    <div class="d-flex justify-content-between align-items-start w-100">
+                                        <h5 class="card-title fw-bold mb-2 me-2 mb-0">{{ $p->project_name }}</h5>
 
-                                            <h5 class="card-title fw-bold mb-2 me-2">{{ $p->project_name }}</h5>
-
-
-                                            @if ($p->status == 'Finished')
-                                                <span class="badge status-badge finished-status"><i
-                                                        class="bi bi-check-circle-fill me-1"></i>{{ $p->status }}</span>
-                                            @elseif ($p->status == 'On-going')
-                                                <span class="badge status-badge ongoing-status"><i
-                                                        class="bi bi-arrow-repeat me-1"></i>{{ $p->status }}</span>
-                                            @elseif ($p->status == 'New Project')
-                                                <span class="badge status-badge new-project-status"><i
-                                                        class="bi bi-stars me-1"></i>{{ $p->status }}</span>
-                                            @endif
-                                        </div>
+                                        @if ($p->status == 'Finished')
+                                            <span class="badge status-badge finished-status">
+                                                <i class="bi bi-check-circle-fill me-1"></i>{{ $p->status }}
+                                            </span>
+                                        @elseif ($p->status == 'On-going')
+                                            <span class="badge status-badge ongoing-status">
+                                                <i class="bi bi-arrow-repeat me-1"></i>{{ $p->status }}
+                                            </span>
+                                        @elseif ($p->status == 'New Project')
+                                            <span class="badge status-badge new-project-status">
+                                                <i class="bi bi-stars me-1"></i>{{ $p->status }}
+                                            </span>
+                                        @endif
                                     </div>
+
 
 
                                     <div class="card-text text-muted small my-3">
@@ -258,7 +334,8 @@
                                             {{ $p->doneInfraTasksCount }} of {{ $p->totalInfraTasksCount }}</div>
                                     </div>
 
-                                    <div class="d-flex justify-content-around mt-auto text-center">
+                                    <!-- [PERUBAHAN DI SINI] Mengganti kelas 'd-flex ...' dengan 'progress-container-wrapper' kustom -->
+                                    <div class="progress-container-wrapper">
                                         <div class="progress-wrapper">
                                             <div class="mb-1 small">Checklist Items</div>
                                             <div class="progress-container">

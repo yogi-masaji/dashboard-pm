@@ -510,8 +510,8 @@ body {
 .progress-container {
     text-align: center;
     /* Ukuran dibuat sedikit lebih kecil agar pas */
-    width: 90px;
-    height: 90px;
+    width: 70px;
+    height:70px;
     position: relative;
 }
 
@@ -668,8 +668,8 @@ hr {
 .progress-container {
     text-align: center;
     /* Ukuran dibuat sedikit lebih kecil agar pas */
-    width: 90px;
-    height: 90px;
+    width: 70px;
+    height: 70px;
     position: relative;
 }
 

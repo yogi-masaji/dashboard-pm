@@ -309,7 +309,8 @@
             }
 
             // [MODIFIKASI] Fungsi untuk membuat dan menambahkan accordion asset baru
-            function addAssetAccordion(title, items, kantongIndex) {
+            // [MODIFIKASI] Tambahkan parameter defaultQty
+            function addAssetAccordion(title, items, kantongIndex, defaultQty = 1) {
                 const accordionContainer = document.getElementById('itemAccordion');
                 if (!accordionContainer) return;
 
@@ -331,7 +332,7 @@
                             <input type="text" class="form-control form-control-sm" name="nama_item_asset_${kantongIndex}[]" value="${cleanItem}" required>
                         </div>
                         <div class="col-md-2">
-                            <input type="number" class="form-control form-control-sm" name="quantity_asset_${kantongIndex}[]" min="1" value="1" required>
+                            <input type="number" class="form-control form-control-sm" name="quantity_asset_${kantongIndex}[]" min="1" value="${defaultQty}" required> <!-- [MODIFIKASI] Gunakan defaultQty -->
                         </div>
                         <div class="col-md-2">
                             <select class="form-select form-select-sm" name="jenis_permintaan_asset_${kantongIndex}[]">
@@ -386,10 +387,12 @@
                 const selectedValue = select.value;
 
                 if (selectedValue === 'fastlane') {
-                    addAssetAccordion('ENTRY & EXIT FAST LANE SYSTEM', fastLaneItems, assetKantongIndex);
+                    addAssetAccordion('ENTRY & EXIT FAST LANE SYSTEM', fastLaneItems,
+                    assetKantongIndex); // Akan menggunakan default qty 1
                     assetKantongIndex++;
                 } else if (selectedValue === 'semimanless') {
-                    addAssetAccordion('EXIT SEMIMANLESS SYSTEM', semiManlessItems, assetKantongIndex);
+                    addAssetAccordion('EXIT SEMIMANLESS SYSTEM', semiManlessItems,
+                    assetKantongIndex); // Akan menggunakan default qty 1
                     assetKantongIndex++;
                 }
                 select.value = ""; // Reset dropdown setelah menambah
@@ -520,6 +523,20 @@
             renumberRows(document.getElementById('entry-items-container'));
             renumberRows(document.getElementById('exit-items-container'));
             renumberRows(document.getElementById('admin-items-container'));
+
+            // [MODIFIKASI] Logika untuk auto-add Fastlane
+            // Variabel $add_fastlane ini di-inject oleh PHP/Blade
+            const autoAddFastlane = {{ $add_fastlane ?? 0 }};
+            // [BARU] Ambil quantity spesifik untuk fastlane, default ke 1 jika tidak ada
+            const autoAddFastlaneQty = {{ $total_fastlane ?? 1 }};
+
+            if (autoAddFastlane === 1) {
+                // [MODIFIKASI] Panggil fungsi dengan quantity spesifik
+                addAssetAccordion('ENTRY & EXIT FAST LANE SYSTEM', fastLaneItems, assetKantongIndex,
+                    autoAddFastlaneQty);
+                assetKantongIndex++; // Naikan index untuk asset berikutnya
+            }
+            // [AKHIR MODIFIKASI]
         });
     </script>
 </body>
