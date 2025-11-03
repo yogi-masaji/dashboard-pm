@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Timeline Gantt</title>
+    <title>Timeline</title>
     {{-- Library & CSS Utama --}}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.css">
     <script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.js"></script>
@@ -153,7 +153,7 @@
                                 name: card.title,
                                 start: card.start_date,
                                 end: card.due_date || card
-                                .start_date, // Jika due_date null, samakan dengan start_date
+                                    .start_date, // Jika due_date null, samakan dengan start_date
                                 progress: card.progress || 0,
                                 dependencies: '',
                                 // Custom fields untuk logic

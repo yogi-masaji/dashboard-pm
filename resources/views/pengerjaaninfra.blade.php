@@ -461,6 +461,24 @@
             // Filter tasks for INFRA type
             $infra_tasks = $task_v2->where('tipe_gate', 'INFRA');
 
+            // [PERUBAHAN] Filter infra tasks berdasarkan kolom 'nama' (untuk data baru)
+            // ATAU 'nama_kantong' (untuk backward compatibility data lama)
+            $infra_tasks_pm = $infra_tasks->filter(function ($task) {
+                return strtolower($task->nama) == 'pm' ||
+                    (is_null($task->nama) && \Illuminate\Support\Str::contains(strtolower($task->nama_kantong), 'pm'));
+            });
+            $infra_tasks_pk = $infra_tasks->filter(function ($task) {
+                return strtolower($task->nama) == 'pk' ||
+                    (is_null($task->nama) && \Illuminate\Support\Str::contains(strtolower($task->nama_kantong), 'pk'));
+            });
+            $infra_tasks_office = $infra_tasks->filter(function ($task) {
+                $nama_kantong_lower = strtolower($task->nama_kantong);
+                return strtolower($task->nama) == 'office' ||
+                    (is_null($task->nama) &&
+                        (\Illuminate\Support\Str::contains($nama_kantong_lower, 'office') ||
+                            \Illuminate\Support\Str::contains($nama_kantong_lower, 'ofis')));
+            });
+
             // Get timeline data for INFRA
             $infra_timeline_start = $infra_tasks->isNotEmpty() ? $infra_tasks->first()->start_date : null;
             $infra_timeline_end = $infra_tasks->isNotEmpty() ? $infra_tasks->first()->end_date : null;
@@ -501,8 +519,8 @@
                 'Terseting Belum Terpasang',
                 'Belum Ada Asset',
             ];
-            // Status yang dianggap "Selesai" untuk perhitungan progress
-            $infraDoneStatus = ['Aktif', 'Tidak Pakai'];
+            // [PERUBAHAN] Status yang dianggap "Selesai" untuk perhitungan progress disesuaikan
+            $infraDoneStatus = ['Terpasang', 'Aktif', 'Tidak Pakai', 'Terseting Belum Terpasang'];
         @endphp
 
 
@@ -514,11 +532,15 @@
                 <div class="flex-grow-1">
                     {{-- Progress Bar Keseluruhan Infra --}}
                     @php
+                        // [PERUBAHAN] Kalkulasi progress bar total tetap menggunakan $infra_tasks (semua infra)
                         $totalInfraTasksCount = 0;
                         $doneInfraTasksCount = 0;
 
                         // Loop melalui semua ploting (nama_gate) unik untuk tipe INFRA
-                        foreach ($infra_tasks->groupBy('nama_gate') as $plotingTasks) {
+                        foreach (
+                            $infra_tasks->where('task', '!=', 'K_PLACEHOLDER')->groupBy('nama_gate')
+                            as $plotingTasks
+                        ) {
                             $tasksMap = $plotingTasks->keyBy('task');
                             foreach ($allInfraTasks as $taskName) {
                                 $totalInfraTasksCount++;
@@ -535,7 +557,7 @@
                     @endphp
                     <div>
                         <div class="d-flex justify-content-between mb-1">
-                            <span class="small text-muted">Progress Pengerjaan Infra</span>
+                            <span class="small text-muted">Progress Pengerjaan Infra (Total)</span>
                             <span class="small fw-bold">{{ $doneInfraTasksCount }} of {{ $totalInfraTasksCount }}
                                 Tasks
                                 Done</span>
@@ -607,169 +629,572 @@
                 </div>
                 <hr>
 
-                <!-- Layout Accordion untuk KANTONG -->
-                <div class="accordion" id="accordionInfra">
-                    @forelse ($infra_tasks->groupBy('nama_kantong') as $nama_kantong => $tasksInKantong)
-                        @php
-                            // [DIUBAH] Filter placeholder task dari grup ploting
-                            $plotingsInKantong = $tasksInKantong
-                                ->where('task', '!=', 'K_PLACEHOLDER')
-                                ->groupBy('nama_gate');
-                            $totalKantongTasks = 0;
-                            $doneKantongTasks = 0;
+                <!-- [PERUBAHAN] Navigasi Tabs untuk Infra -->
+                <ul class="nav nav-tabs nav-tabs-custom mb-3" id="infraTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="infra-pm-tab" data-bs-toggle="tab"
+                            data-bs-target="#infra-pm" type="button" role="tab" aria-controls="infra-pm"
+                            aria-selected="true">
+                            Pengerjaan Infra PM
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="infra-pk-tab" data-bs-toggle="tab" data-bs-target="#infra-pk"
+                            type="button" role="tab" aria-controls="infra-pk" aria-selected="false">
+                            Pengerjaan Infra PK
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="infra-office-tab" data-bs-toggle="tab"
+                            data-bs-target="#infra-office" type="button" role="tab" aria-controls="infra-office"
+                            aria-selected="false">
+                            Pengerjaan Infra Office
+                        </button>
+                    </li>
+                </ul>
 
-                            foreach ($plotingsInKantong as $gateTasks) {
-                                $tasksMap = $gateTasks->keyBy('task');
-                                foreach ($allInfraTasks as $taskName) {
-                                    $totalKantongTasks++;
-                                    $currentTask = $tasksMap->get($taskName);
-                                    if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
-                                        $doneKantongTasks++;
+                <!-- [PERUBAHAN] Konten Tab -->
+                <div class="tab-content" id="infraTabContent">
+
+                    <!-- [BARU] Tab Pane Infra PM -->
+                    <div class="tab-pane fade show active" id="infra-pm" role="tabpanel"
+                        aria-labelledby="infra-pm-tab">
+                        <!-- Layout Accordion untuk KANTONG PM -->
+                        <div class="accordion" id="accordionInfraPM">
+                            @forelse ($infra_tasks_pm->groupBy('nama_kantong') as $nama_kantong => $tasksInKantong)
+                                @php
+                                    // [DIUBAH] Filter placeholder task dari grup ploting
+                                    $plotingsInKantong = $tasksInKantong
+                                        ->where('task', '!=', 'K_PLACEHOLDER')
+                                        ->groupBy('nama_gate');
+                                    $totalKantongTasks = 0;
+                                    $doneKantongTasks = 0;
+
+                                    foreach ($plotingsInKantong as $gateTasks) {
+                                        $tasksMap = $gateTasks->keyBy('task');
+                                        foreach ($allInfraTasks as $taskName) {
+                                            $totalKantongTasks++;
+                                            $currentTask = $tasksMap->get($taskName);
+                                            if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                                                $doneKantongTasks++;
+                                            }
+                                        }
                                     }
-                                }
-                            }
-                            $kantongProgress =
-                                $totalKantongTasks > 0 ? ($doneKantongTasks / $totalKantongTasks) * 100 : 0;
+                                    $kantongProgress =
+                                        $totalKantongTasks > 0 ? ($doneKantongTasks / $totalKantongTasks) * 100 : 0;
 
-                            // Buat ID unik untuk accordion
-                            $kantongSlugInfra = Str::slug($nama_kantong) . '-infra';
-                        @endphp
-                        <div class="location-group-card accordion-item">
-                            <h2 class="location-group-header accordion-header" id="header-{{ $kantongSlugInfra }}">
-                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                    data-bs-target="#collapse-{{ $kantongSlugInfra }}" aria-expanded="false"
-                                    aria-controls="collapse-{{ $kantongSlugInfra }}">
-                                    <div class="button-content-wrapper">
-                                        <!-- Konten header -->
-                                        <div>
-                                            <h5>{{ $nama_kantong }}</h5>
-                                            <span class_location="asset-count">{{ $plotingsInKantong->count() }}
-                                                Ploting</span>
-                                        </div>
-                                        <div class="flex-grow-1 d-flex align-items-center gap-2"
-                                            style="min-width: 200px;">
-                                            <div class="progress" style="height: 10px; flex-grow: 1;">
-                                                <div class="progress-bar bg-primary" role="progressbar"
-                                                    style="width: {{ $kantongProgress }}%;"
-                                                    aria-valuenow="{{ $kantongProgress }}" aria-valuemin="0"
-                                                    aria-valuemax="100"></div>
-                                            </div>
-                                            <span class="fw-bold small">{{ round($kantongProgress) }}%</span>
-                                        </div>
-                                        <!-- Akhir konten header -->
-                                    </div>
-                                </button>
-                            </h2>
-                            <div id="collapse-{{ $kantongSlugInfra }}" class="accordion-collapse collapse"
-                                aria-labelledby="header-{{ $kantongSlugInfra }}" data-bs-parent="#accordionInfra">
-                                <div class="location-group-body">
-                                    @foreach ($plotingsInKantong as $nama_ploting => $tasks)
-                                        @php
-                                            $firstTask = $tasks->first();
-                                            $tasksMap = $tasks->keyBy('task');
-                                            $doneTasks = 0;
-                                            $plotingTasksData = [
-                                                'Penarikan / Piping Kabel' => [],
-                                                'Pembuatan Pulau Pos' => [],
-                                            ];
-
-                                            // Kelompokkan task untuk modal detail
-                                            foreach ($penarikanTasks as $taskName) {
-                                                $currentTask = $tasksMap->get($taskName);
-                                                if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
-                                                    $doneTasks++;
-                                                }
-                                                $plotingTasksData['Penarikan / Piping Kabel'][$taskName] = [
-                                                    'id_task' => $currentTask->id_task ?? null,
-                                                    'status' => $currentTask->status ?? 'Belum Ada Asset',
-                                                    'executor' => $currentTask->executor ?? '',
-                                                    'notes' => $currentTask->notes ?? '',
-                                                    'outstanding' => $currentTask->outstanding ?? '',
-                                                    'bukti_pekerjaan' => $currentTask->bukti_pekerjaan
-                                                        ? asset(
-                                                            'storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan,
-                                                        )
-                                                        : '',
-                                                ];
-                                            }
-                                            foreach ($pulauTasks as $taskName) {
-                                                $currentTask = $tasksMap->get($taskName);
-                                                if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
-                                                    $doneTasks++;
-                                                }
-                                                $plotingTasksData['Pembuatan Pulau Pos'][$taskName] = [
-                                                    'id_task' => $currentTask->id_task ?? null,
-                                                    'status' => $currentTask->status ?? 'Belum Ada Asset',
-                                                    'executor' => $currentTask->executor ?? '',
-                                                    'notes' => $currentTask->notes ?? '',
-                                                    'outstanding' => $currentTask->outstanding ?? '',
-                                                    'bukti_pekerjaan' => $currentTask->bukti_pekerjaan
-                                                        ? asset(
-                                                            'storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan,
-                                                        )
-                                                        : '',
-                                                ];
-                                            }
-
-                                            $plotingProgress =
-                                                $totalTaskCountPerPloting > 0
-                                                    ? ($doneTasks / $totalTaskCountPerPloting) * 100
-                                                    : 0;
-                                        @endphp
-                                        <div class="asset-card">
-                                            <div class="asset-card-body">
-                                                <h6 class="asset-card-title">{{ $nama_ploting }}</h6>
-                                                {{-- <p class="asset-card-info">
-                                                    Catatan: ...
-                                                </p> --}}
-                                                <div class="asset-card-progress">
-                                                    <div class="progress-info">
-                                                        <span>Progress</span>
-                                                        <span>{{ $doneTasks }}/{{ $totalTaskCountPerPloting }}</span>
-                                                    </div>
-                                                    <div class="progress" style="height: 8px;">
+                                    // Buat ID unik untuk accordion
+                                    $kantongSlugInfra = Str::slug($nama_kantong) . '-infra-pm';
+                                @endphp
+                                <div class="location-group-card accordion-item">
+                                    <h2 class="location-group-header accordion-header"
+                                        id="header-{{ $kantongSlugInfra }}">
+                                        <button class="accordion-button collapsed" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#collapse-{{ $kantongSlugInfra }}"
+                                            aria-expanded="false" aria-controls="collapse-{{ $kantongSlugInfra }}">
+                                            <div class="button-content-wrapper">
+                                                <!-- Konten header -->
+                                                <div>
+                                                    <h5>{{ $nama_kantong }}</h5>
+                                                    <span class_location="asset-count">{{ $plotingsInKantong->count() }}
+                                                        Ploting</span>
+                                                </div>
+                                                <div class="flex-grow-1 d-flex align-items-center gap-2"
+                                                    style="min-width: 200px;">
+                                                    <div class="progress" style="height: 10px; flex-grow: 1;">
                                                         <div class="progress-bar bg-primary" role="progressbar"
-                                                            style="width: {{ $plotingProgress }}%;"
-                                                            aria-valuenow="{{ $plotingProgress }}" aria-valuemin="0"
+                                                            style="width: {{ $kantongProgress }}%;"
+                                                            aria-valuenow="{{ $kantongProgress }}" aria-valuemin="0"
                                                             aria-valuemax="100"></div>
                                                     </div>
+                                                    <span class="fw-bold small">{{ round($kantongProgress) }}%</span>
                                                 </div>
+                                                <!-- Akhir konten header -->
                                             </div>
-                                            <div class="asset-card-footer">
-                                                <button type="button" class="btn btn-primary btn-sm w-100"
-                                                    data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
-                                                    data-nama-ploting="{{ $nama_ploting }}"
-                                                    data-nama-kantong="{{ $nama_kantong }}"
-                                                    data-tasks-json="{{ json_encode($plotingTasksData) }}">
-                                                    Update Status
-                                                </button>
-                                                @if ($isAuthorized)
-                                                    <button type="button" class="btn btn-outline-danger btn-sm"
-                                                        data-bs-toggle="modal" data-bs-target="#DeletePlotingModal"
-                                                        data-nama-ploting="{{ $nama_ploting }}" title="Hapus Ploting">
-                                                        <i class="bi bi-trash-fill"></i>
-                                                    </button>
-                                                @endif
-                                            </div>
+                                        </button>
+                                    </h2>
+                                    <div id="collapse-{{ $kantongSlugInfra }}" class="accordion-collapse collapse"
+                                        aria-labelledby="header-{{ $kantongSlugInfra }}"
+                                        data-bs-parent="#accordionInfraPM">
+                                        <div class="location-group-body">
+                                            @foreach ($plotingsInKantong as $nama_ploting => $tasks)
+                                                @php
+                                                    $firstTask = $tasks->first();
+                                                    $tasksMap = $tasks->keyBy('task');
+                                                    $doneTasks = 0;
+                                                    $plotingTasksData = [
+                                                        'Penarikan / Piping Kabel' => [],
+                                                        'Pembuatan Pulau Pos' => [],
+                                                    ];
+
+                                                    // Kelompokkan task untuk modal detail
+                                                    foreach ($penarikanTasks as $taskName) {
+                                                        $currentTask = $tasksMap->get($taskName);
+                                                        if (
+                                                            $currentTask &&
+                                                            in_array($currentTask->status, $infraDoneStatus)
+                                                        ) {
+                                                            $doneTasks++;
+                                                        }
+                                                        $plotingTasksData['Penarikan / Piping Kabel'][$taskName] = [
+                                                            'id_task' => $currentTask->id_task ?? null,
+                                                            'status' => $currentTask->status ?? 'Belum Ada Asset',
+                                                            'executor' => $currentTask->executor ?? '',
+                                                            'notes' => $currentTask->notes ?? '',
+                                                            'outstanding' => $currentTask->outstanding ?? '',
+                                                            'bukti_pekerjaan' => $currentTask->bukti_pekerjaan
+                                                                ? asset(
+                                                                    'storage/bukti_pekerjaan/' .
+                                                                        $currentTask->bukti_pekerjaan,
+                                                                )
+                                                                : '',
+                                                        ];
+                                                    }
+                                                    foreach ($pulauTasks as $taskName) {
+                                                        $currentTask = $tasksMap->get($taskName);
+                                                        if (
+                                                            $currentTask &&
+                                                            in_array($currentTask->status, $infraDoneStatus)
+                                                        ) {
+                                                            $doneTasks++;
+                                                        }
+                                                        $plotingTasksData['Pembuatan Pulau Pos'][$taskName] = [
+                                                            'id_task' => $currentTask->id_task ?? null,
+                                                            'status' => $currentTask->status ?? 'Belum Ada Asset',
+                                                            'executor' => $currentTask->executor ?? '',
+                                                            'notes' => $currentTask->notes ?? '',
+                                                            'outstanding' => $currentTask->outstanding ?? '',
+                                                            'bukti_pekerjaan' => $currentTask->bukti_pekerjaan
+                                                                ? asset(
+                                                                    'storage/bukti_pekerjaan/' .
+                                                                        $currentTask->bukti_pekerjaan,
+                                                                )
+                                                                : '',
+                                                        ];
+                                                    }
+
+                                                    $plotingProgress =
+                                                        $totalTaskCountPerPloting > 0
+                                                            ? ($doneTasks / $totalTaskCountPerPloting) * 100
+                                                            : 0;
+                                                @endphp
+                                                <div class="asset-card">
+                                                    <div class="asset-card-body">
+                                                        <h6 class="asset-card-title">{{ $nama_ploting }}</h6>
+                                                        {{-- <p class="asset-card-info">
+                                                            Catatan: ...
+                                                        </p> --}}
+                                                        <div class="asset-card-progress">
+                                                            <div class="progress-info">
+                                                                <span>Progress</span>
+                                                                <span>{{ $doneTasks }}/{{ $totalTaskCountPerPloting }}</span>
+                                                            </div>
+                                                            <div class="progress" style="height: 8px;">
+                                                                <div class="progress-bar bg-primary" role="progressbar"
+                                                                    style="width: {{ $plotingProgress }}%;"
+                                                                    aria-valuenow="{{ $plotingProgress }}"
+                                                                    aria-valuemin="0" aria-valuemax="100"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="asset-card-footer">
+                                                        <button type="button" class="btn btn-primary btn-sm w-100"
+                                                            data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
+                                                            data-nama-ploting="{{ $nama_ploting }}"
+                                                            data-nama-kantong="{{ $nama_kantong }}"
+                                                            data-tasks-json="{{ json_encode($plotingTasksData) }}">
+                                                            Update Status
+                                                        </button>
+                                                        @if ($isAuthorized)
+                                                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#DeletePlotingModal"
+                                                                data-nama-ploting="{{ $nama_ploting }}"
+                                                                title="Hapus Ploting">
+                                                                <i class="bi bi-trash-fill"></i>
+                                                            </button>
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            @endforeach
                                         </div>
-                                    @endforeach
+                                    </div>
                                 </div>
-                            </div>
+                            @empty
+                                <div class="text-center text-muted py-4">
+                                    Belum ada data tugas untuk Pengerjaan Infra PM.
+                                    @if ($isAuthorized)
+                                        <br>
+                                        <button type="button" class="btn btn-primary mt-2" data-bs-toggle="modal"
+                                            data-bs-target="#AddPlotingInfraModal">
+                                            <i class="bi bi-plus-circle-fill me-1"></i>
+                                            Create Task Infra
+                                        </button>
+                                    @endif
+                                </div>
+                            @endforelse
                         </div>
-                    @empty
-                        <div class="text-center text-muted py-4">
-                            Belum ada data tugas untuk Pengerjaan Infra.
-                            @if ($isAuthorized)
-                                <br>
-                                <button type="button" class="btn btn-primary mt-2" data-bs-toggle="modal"
-                                    data-bs-target="#AddPlotingInfraModal">
-                                    <i class="bi bi-plus-circle-fill me-1"></i>
-                                    Create Task Infra
-                                </button>
-                            @endif
+                    </div>
+
+                    <!-- [BARU] Tab Pane Infra PK -->
+                    <div class="tab-pane fade" id="infra-pk" role="tabpanel" aria-labelledby="infra-pk-tab">
+                        <!-- Layout Accordion untuk KANTONG PK -->
+                        <div class="accordion" id="accordionInfraPK">
+                            @forelse ($infra_tasks_pk->groupBy('nama_kantong') as $nama_kantong => $tasksInKantong)
+                                @php
+                                    // [DIUBAH] Filter placeholder task dari grup ploting
+                                    $plotingsInKantong = $tasksInKantong
+                                        ->where('task', '!=', 'K_PLACEHOLDER')
+                                        ->groupBy('nama_gate');
+                                    $totalKantongTasks = 0;
+                                    $doneKantongTasks = 0;
+
+                                    foreach ($plotingsInKantong as $gateTasks) {
+                                        $tasksMap = $gateTasks->keyBy('task');
+                                        foreach ($allInfraTasks as $taskName) {
+                                            $totalKantongTasks++;
+                                            $currentTask = $tasksMap->get($taskName);
+                                            if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                                                $doneKantongTasks++;
+                                            }
+                                        }
+                                    }
+                                    $kantongProgress =
+                                        $totalKantongTasks > 0 ? ($doneKantongTasks / $totalKantongTasks) * 100 : 0;
+
+                                    // Buat ID unik untuk accordion
+                                    $kantongSlugInfra = Str::slug($nama_kantong) . '-infra-pk';
+                                @endphp
+                                <div class="location-group-card accordion-item">
+                                    <h2 class="location-group-header accordion-header"
+                                        id="header-{{ $kantongSlugInfra }}">
+                                        <button class="accordion-button collapsed" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#collapse-{{ $kantongSlugInfra }}"
+                                            aria-expanded="false" aria-controls="collapse-{{ $kantongSlugInfra }}">
+                                            <div class="button-content-wrapper">
+                                                <!-- Konten header -->
+                                                <div>
+                                                    <h5>{{ $nama_kantong }}</h5>
+                                                    <span class_location="asset-count">{{ $plotingsInKantong->count() }}
+                                                        Ploting</span>
+                                                </div>
+                                                <div class="flex-grow-1 d-flex align-items-center gap-2"
+                                                    style="min-width: 200px;">
+                                                    <div class="progress" style="height: 10px; flex-grow: 1;">
+                                                        <div class="progress-bar bg-primary" role="progressbar"
+                                                            style="width: {{ $kantongProgress }}%;"
+                                                            aria-valuenow="{{ $kantongProgress }}" aria-valuemin="0"
+                                                            aria-valuemax="100"></div>
+                                                    </div>
+                                                    <span class="fw-bold small">{{ round($kantongProgress) }}%</span>
+                                                </div>
+                                                <!-- Akhir konten header -->
+                                            </div>
+                                        </button>
+                                    </h2>
+                                    <div id="collapse-{{ $kantongSlugInfra }}" class="accordion-collapse collapse"
+                                        aria-labelledby="header-{{ $kantongSlugInfra }}"
+                                        data-bs-parent="#accordionInfraPK">
+                                        <div class="location-group-body">
+                                            @foreach ($plotingsInKantong as $nama_ploting => $tasks)
+                                                @php
+                                                    $firstTask = $tasks->first();
+                                                    $tasksMap = $tasks->keyBy('task');
+                                                    $doneTasks = 0;
+                                                    $plotingTasksData = [
+                                                        'Penarikan / Piping Kabel' => [],
+                                                        'Pembuatan Pulau Pos' => [],
+                                                    ];
+
+                                                    // Kelompokkan task untuk modal detail
+                                                    foreach ($penarikanTasks as $taskName) {
+                                                        $currentTask = $tasksMap->get($taskName);
+                                                        if (
+                                                            $currentTask &&
+                                                            in_array($currentTask->status, $infraDoneStatus)
+                                                        ) {
+                                                            $doneTasks++;
+                                                        }
+                                                        $plotingTasksData['Penarikan / Piping Kabel'][$taskName] = [
+                                                            'id_task' => $currentTask->id_task ?? null,
+                                                            'status' => $currentTask->status ?? 'Belum Ada Asset',
+                                                            'executor' => $currentTask->executor ?? '',
+                                                            'notes' => $currentTask->notes ?? '',
+                                                            'outstanding' => $currentTask->outstanding ?? '',
+                                                            'bukti_pekerjaan' => $currentTask->bukti_pekerjaan
+                                                                ? asset(
+                                                                    'storage/bukti_pekerjaan/' .
+                                                                        $currentTask->bukti_pekerjaan,
+                                                                )
+                                                                : '',
+                                                        ];
+                                                    }
+                                                    foreach ($pulauTasks as $taskName) {
+                                                        $currentTask = $tasksMap->get($taskName);
+                                                        if (
+                                                            $currentTask &&
+                                                            in_array($currentTask->status, $infraDoneStatus)
+                                                        ) {
+                                                            $doneTasks++;
+                                                        }
+                                                        $plotingTasksData['Pembuatan Pulau Pos'][$taskName] = [
+                                                            'id_task' => $currentTask->id_task ?? null,
+                                                            'status' => $currentTask->status ?? 'Belum Ada Asset',
+                                                            'executor' => $currentTask->executor ?? '',
+                                                            'notes' => $currentTask->notes ?? '',
+                                                            'outstanding' => $currentTask->outstanding ?? '',
+                                                            'bukti_pekerjaan' => $currentTask->bukti_pekerjaan
+                                                                ? asset(
+                                                                    'storage/bukti_pekerjaan/' .
+                                                                        $currentTask->bukti_pekerjaan,
+                                                                )
+                                                                : '',
+                                                        ];
+                                                    }
+
+                                                    $plotingProgress =
+                                                        $totalTaskCountPerPloting > 0
+                                                            ? ($doneTasks / $totalTaskCountPerPloting) * 100
+                                                            : 0;
+                                                @endphp
+                                                <div class="asset-card">
+                                                    <div class="asset-card-body">
+                                                        <h6 class="asset-card-title">{{ $nama_ploting }}</h6>
+                                                        {{-- <p class="asset-card-info">
+                                                            Catatan: ...
+                                                        </p> --}}
+                                                        <div class="asset-card-progress">
+                                                            <div class="progress-info">
+                                                                <span>Progress</span>
+                                                                <span>{{ $doneTasks }}/{{ $totalTaskCountPerPloting }}</span>
+                                                            </div>
+                                                            <div class="progress" style="height: 8px;">
+                                                                <div class="progress-bar bg-primary" role="progressbar"
+                                                                    style="width: {{ $plotingProgress }}%;"
+                                                                    aria-valuenow="{{ $plotingProgress }}"
+                                                                    aria-valuemin="0" aria-valuemax="100"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="asset-card-footer">
+                                                        <button type="button" class="btn btn-primary btn-sm w-100"
+                                                            data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
+                                                            data-nama-ploting="{{ $nama_ploting }}"
+                                                            data-nama-kantong="{{ $nama_kantong }}"
+                                                            data-tasks-json="{{ json_encode($plotingTasksData) }}">
+                                                            Update Status
+                                                        </button>
+                                                        @if ($isAuthorized)
+                                                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#DeletePlotingModal"
+                                                                data-nama-ploting="{{ $nama_ploting }}"
+                                                                title="Hapus Ploting">
+                                                                <i class="bi bi-trash-fill"></i>
+                                                            </button>
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="text-center text-muted py-4">
+                                    Belum ada data tugas untuk Pengerjaan Infra PK.
+                                    @if ($isAuthorized)
+                                        <br>
+                                        <button type="button" class="btn btn-primary mt-2" data-bs-toggle="modal"
+                                            data-bs-target="#AddPlotingInfraModal">
+                                            <i class="bi bi-plus-circle-fill me-1"></i>
+                                            Create Task Infra
+                                        </button>
+                                    @endif
+                                </div>
+                            @endforelse
                         </div>
-                    @endforelse
-                </div>
+                    </div>
+
+                    <!-- [BARU] Tab Pane Infra Office -->
+                    <div class="tab-pane fade" id="infra-office" role="tabpanel" aria-labelledby="infra-office-tab">
+                        <!-- Layout Accordion untuk KANTONG Office -->
+                        <div class="accordion" id="accordionInfraOffice">
+                            @forelse ($infra_tasks_office->groupBy('nama_kantong') as $nama_kantong => $tasksInKantong)
+                                @php
+                                    // [DIUBAH] Filter placeholder task dari grup ploting
+                                    $plotingsInKantong = $tasksInKantong
+                                        ->where('task', '!=', 'K_PLACEHOLDER')
+                                        ->groupBy('nama_gate');
+                                    $totalKantongTasks = 0;
+                                    $doneKantongTasks = 0;
+
+                                    foreach ($plotingsInKantong as $gateTasks) {
+                                        $tasksMap = $gateTasks->keyBy('task');
+                                        foreach ($allInfraTasks as $taskName) {
+                                            $totalKantongTasks++;
+                                            $currentTask = $tasksMap->get($taskName);
+                                            if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                                                $doneKantongTasks++;
+                                            }
+                                        }
+                                    }
+                                    $kantongProgress =
+                                        $totalKantongTasks > 0 ? ($doneKantongTasks / $totalKantongTasks) * 100 : 0;
+
+                                    // Buat ID unik untuk accordion
+                                    $kantongSlugInfra = Str::slug($nama_kantong) . '-infra-office';
+                                @endphp
+                                <div class="location-group-card accordion-item">
+                                    <h2 class="location-group-header accordion-header"
+                                        id="header-{{ $kantongSlugInfra }}">
+                                        <button class="accordion-button collapsed" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#collapse-{{ $kantongSlugInfra }}"
+                                            aria-expanded="false" aria-controls="collapse-{{ $kantongSlugInfra }}">
+                                            <div class="button-content-wrapper">
+                                                <!-- Konten header -->
+                                                <div>
+                                                    <h5>{{ $nama_kantong }}</h5>
+                                                    <span class_location="asset-count">{{ $plotingsInKantong->count() }}
+                                                        Ploting</span>
+                                                </div>
+                                                <div class="flex-grow-1 d-flex align-items-center gap-2"
+                                                    style="min-width: 200px;">
+                                                    <div class="progress" style="height: 10px; flex-grow: 1;">
+                                                        <div class="progress-bar bg-primary" role="progressbar"
+                                                            style="width: {{ $kantongProgress }}%;"
+                                                            aria-valuenow="{{ $kantongProgress }}" aria-valuemin="0"
+                                                            aria-valuemax="100"></div>
+                                                    </div>
+                                                    <span class="fw-bold small">{{ round($kantongProgress) }}%</span>
+                                                </div>
+                                                <!-- Akhir konten header -->
+                                            </div>
+                                        </button>
+                                    </h2>
+                                    <div id="collapse-{{ $kantongSlugInfra }}" class="accordion-collapse collapse"
+                                        aria-labelledby="header-{{ $kantongSlugInfra }}"
+                                        data-bs-parent="#accordionInfraOffice">
+                                        <div class="location-group-body">
+                                            @foreach ($plotingsInKantong as $nama_ploting => $tasks)
+                                                @php
+                                                    $firstTask = $tasks->first();
+                                                    $tasksMap = $tasks->keyBy('task');
+                                                    $doneTasks = 0;
+                                                    $plotingTasksData = [
+                                                        'Penarikan / Piping Kabel' => [],
+                                                        'Pembuatan Pulau Pos' => [],
+                                                    ];
+
+                                                    // Kelompokkan task untuk modal detail
+                                                    foreach ($penarikanTasks as $taskName) {
+                                                        $currentTask = $tasksMap->get($taskName);
+                                                        if (
+                                                            $currentTask &&
+                                                            in_array($currentTask->status, $infraDoneStatus)
+                                                        ) {
+                                                            $doneTasks++;
+                                                        }
+                                                        $plotingTasksData['Penarikan / Piping Kabel'][$taskName] = [
+                                                            'id_task' => $currentTask->id_task ?? null,
+                                                            'status' => $currentTask->status ?? 'Belum Ada Asset',
+                                                            'executor' => $currentTask->executor ?? '',
+                                                            'notes' => $currentTask->notes ?? '',
+                                                            'outstanding' => $currentTask->outstanding ?? '',
+                                                            'bukti_pekerjaan' => $currentTask->bukti_pekerjaan
+                                                                ? asset(
+                                                                    'storage/bukti_pekerjaan/' .
+                                                                        $currentTask->bukti_pekerjaan,
+                                                                )
+                                                                : '',
+                                                        ];
+                                                    }
+                                                    foreach ($pulauTasks as $taskName) {
+                                                        $currentTask = $tasksMap->get($taskName);
+                                                        if (
+                                                            $currentTask &&
+                                                            in_array($currentTask->status, $infraDoneStatus)
+                                                        ) {
+                                                            $doneTasks++;
+                                                        }
+                                                        $plotingTasksData['Pembuatan Pulau Pos'][$taskName] = [
+                                                            'id_task' => $currentTask->id_task ?? null,
+                                                            'status' => $currentTask->status ?? 'Belum Ada Asset',
+                                                            'executor' => $currentTask->executor ?? '',
+                                                            'notes' => $currentTask->notes ?? '',
+                                                            'outstanding' => $currentTask->outstanding ?? '',
+                                                            'bukti_pekerjaan' => $currentTask->bukti_pekerjaan
+                                                                ? asset(
+                                                                    'storage/bukti_pekerjaan/' .
+                                                                        $currentTask->bukti_pekerjaan,
+                                                                )
+                                                                : '',
+                                                        ];
+                                                    }
+
+                                                    $plotingProgress =
+                                                        $totalTaskCountPerPloting > 0
+                                                            ? ($doneTasks / $totalTaskCountPerPloting) * 100
+                                                            : 0;
+                                                @endphp
+                                                <div class="asset-card">
+                                                    <div class="asset-card-body">
+                                                        <h6 class="asset-card-title">{{ $nama_ploting }}</h6>
+                                                        {{-- <p class="asset-card-info">
+                                                            Catatan: ...
+                                                        </p> --}}
+                                                        <div class="asset-card-progress">
+                                                            <div class="progress-info">
+                                                                <span>Progress</span>
+                                                                <span>{{ $doneTasks }}/{{ $totalTaskCountPerPloting }}</span>
+                                                            </div>
+                                                            <div class="progress" style="height: 8px;">
+                                                                <div class="progress-bar bg-primary" role="progressbar"
+                                                                    style="width: {{ $plotingProgress }}%;"
+                                                                    aria-valuenow="{{ $plotingProgress }}"
+                                                                    aria-valuemin="0" aria-valuemax="100"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="asset-card-footer">
+                                                        <button type="button" class="btn btn-primary btn-sm w-100"
+                                                            data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
+                                                            data-nama-ploting="{{ $nama_ploting }}"
+                                                            data-nama-kantong="{{ $nama_kantong }}"
+                                                            data-tasks-json="{{ json_encode($plotingTasksData) }}">
+                                                            Update Status
+                                                        </button>
+                                                        @if ($isAuthorized)
+                                                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#DeletePlotingModal"
+                                                                data-nama-ploting="{{ $nama_ploting }}"
+                                                                title="Hapus Ploting">
+                                                                <i class="bi bi-trash-fill"></i>
+                                                            </button>
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="text-center text-muted py-4">
+                                    Belum ada data tugas untuk Pengerjaan Infra Office.
+                                    @if ($isAuthorized)
+                                        <br>
+                                        <button type="button" class="btn btn-primary mt-2" data-bs-toggle="modal"
+                                            data-bs-target="#AddPlotingInfraModal">
+                                            <i class="bi bi-plus-circle-fill me-1"></i>
+                                            Create Task Infra
+                                        </button>
+                                    @endif
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+
+                </div> <!-- End Tab Content -->
             </div>
         </div>
         <br>
@@ -814,10 +1239,23 @@
                                 <hr>
                             @endif
 
+                            <!-- [PERUBAHAN] Tambah field Tipe Kantong -->
                             <div class="mb-3">
-                                <label for="modal_infra_nama_kantong_baru" class="form-label">Nama Kantong Baru</label>
+                                <label for="modal_infra_tipe_kantong" class="form-label">Tipe Kantong</label>
+                                <select class="form-select" id="modal_infra_tipe_kantong" name="tipe_kantong_infra"
+                                    required>
+                                    <option value="" disabled selected>-- Pilih Tipe --</option>
+                                    <option value="PM">PM</option>
+                                    <option value="PK">PK</option>
+                                    <option value="OFFICE">Office</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="modal_infra_nama_kantong_baru" class="form-label">Nama Kantong</label>
                                 <input type="text" class="form-control" id="modal_infra_nama_kantong_baru"
-                                    name="nama_kantong" placeholder="e.g., Galian PM 1" required>
+                                    name="nama_kantong" placeholder="Gate A" required>
+                                <!-- [DIHAPUS] Helper text yang tidak efektif dihapus -->
                             </div>
                         </div>
                         <div class="modal-footer">
@@ -1056,7 +1494,7 @@
                                     id="modal_bukti_pekerjaan">
                             </div>
 
-                            <div id="view-bukti-container" class="mb-3" style="display: none;">
+                            <div id="view-bukti-container" class_location="mb-3" style="display: none;">
                                 <label class="form-label">Bukti Pekerjaan Saat Ini:</label>
                                 <div>
                                     <a id="view-bukti-link" href="#" target="_blank" class="btn btn-info btn-sm">

@@ -250,10 +250,10 @@ class TaskV2Controller extends Controller
 
         // [LOGIC BARU] Otomatis buat card di Kanban Board
         if (isset($createdTypes['PM'])) {
-            $this->createOrUpdateAssemblyCard($project_code, 'Perakitan Asset PM', $startDatePm, $endDatePm, 'PM');
+            $this->createOrUpdateAssemblyCard($project_code, 'Perakitan Asset PM', $startDatePm, $endDatePm, 'PM', false, 'IT', 'PM');
         }
         if (isset($createdTypes['PK'])) {
-            $this->createOrUpdateAssemblyCard($project_code, 'Perakitan Asset PK', $startDatePk, $endDatePk, 'PK');
+            $this->createOrUpdateAssemblyCard($project_code, 'Perakitan Asset PK', $startDatePk, $endDatePk, 'PK', false, 'IT', 'PK');
         }
 
         Session::forget('kantong_data_' . $project_code);
@@ -356,7 +356,7 @@ class TaskV2Controller extends Controller
 
         // [LOGIC BARU] Buat card hanya jika ini task office pertama
         if ($isFirstOfficeTask) {
-            $this->createOrUpdateAssemblyCard($project_code, 'Perakitan Asset Office', $startDate, $endDate, 'OFFICE');
+            $this->createOrUpdateAssemblyCard($project_code, 'Perakitan Asset Office', $startDate, $endDate, 'OFFICE', false, 'IT', 'OFFICE');
         }
 
         return redirect()->back()->with('success', 'Asset Office ' . $request->input('nama') . ' berhasil ditambahkan.');
@@ -367,8 +367,9 @@ class TaskV2Controller extends Controller
     // ===============================================================================
 
     /**
-     * [BARU] Menyimpan Kantong Infra baru.
+     * [DIUBAH] Menyimpan Kantong Infra baru.
      * Membuat satu placeholder task agar kantong bisa dipilih di dropdown.
+     * Menyimpan tipe kantong (PM/PK/OFFICE) ke kolom 'nama'.
      *
      * @param \Illuminate\Http\Request $request
      * @param string $project_code
@@ -376,27 +377,43 @@ class TaskV2Controller extends Controller
      */
     public function storeKantongInfra(Request $request, $project_code)
     {
+        // [PERUBAHAN] Tambah validasi untuk tipe_kantong_infra
         $request->validate([
-            'nama_kantong' => 'required|string|max:255|unique:tasks_v2,nama_kantong,NULL,id_task,project_code,' . $project_code . ',tipe_gate,INFRA'
+            'nama_kantong' => 'required|string|max:255|unique:tasks_v2,nama_kantong,NULL,id_task,project_code,' . $project_code . ',tipe_gate,INFRA',
+            'tipe_kantong_infra' => 'required|string|in:PM,PK,OFFICE' // Validasi input baru
         ]);
+
+        // [PERUBAHAN] Ambil tipe kantong dari request
+        $tipe_kantong = $request->input('tipe_kantong_infra'); // PM, PK, or OFFICE
 
         $startDate = null;
         $endDate = null;
 
-        $isFirstInfraTask = TaskV2::where('project_code', $project_code)->where('tipe_gate', 'INFRA')->doesntExist();
+        // [PERUBAHAN] Cek apakah ini task infra pertama untuk TIPE INI (PM/PK/OFFICE)
+        $isFirstOfThisInfraType = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'INFRA')
+            ->where('nama', $tipe_kantong) // Cek sub-tipe di kolom 'nama'
+            ->doesntExist();
 
-        if ($isFirstInfraTask) {
+        // Tentukan timeline
+        $existingInfraTask = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'INFRA')
+            ->first();
+
+        if ($existingInfraTask) {
+            // Jika sudah ada task infra lain, pakai timeline yg ada
+            $startDate = $existingInfraTask->start_date;
+            $endDate = $existingInfraTask->end_date;
+        } else {
+            // Jika ini task infra pertama di proyek ini, validasi tanggal
             $request->validate([
                 'start_date' => 'required|date',
                 'end_date'   => 'required|date|after_or_equal:start_date'
             ]);
             $startDate = $request->input('start_date');
             $endDate = $request->input('end_date');
-        } else {
-            $existingInfraTask = TaskV2::where('project_code', $project_code)->where('tipe_gate', 'INFRA')->first();
-            $startDate = $existingInfraTask->start_date;
-            $endDate = $existingInfraTask->end_date;
         }
+
 
         // Buat satu task placeholder agar kantong ini "ada" di database
         TaskV2::create([
@@ -405,17 +422,33 @@ class TaskV2Controller extends Controller
             'tipe_gate'    => 'INFRA',
             'nama_gate'    => 'K_PLACEHOLDER', // Nama khusus untuk placeholder
             'task'         => 'K_PLACEHOLDER', // Task khusus untuk placeholder
+            'nama'         => $tipe_kantong, // [PERUBAHAN] Simpan tipe (PM/PK/OFFICE) di kolom 'nama'
             'status'       => 'Tidak Pakai', // Tidak akan dihitung dalam progress
             'executor'     => Auth::user()->name,
             'start_date'   => $startDate,
             'end_date'     => $endDate,
         ]);
 
-        return redirect()->back()->with('success', 'Kantong Infra ' . $request->input('nama_kantong') . ' berhasil ditambahkan.');
+        // [LOGIC BARU] Buat card Kanban jika ini adalah tipe infra pertama (PM/PK/OFFICE)
+        if ($isFirstOfThisInfraType) {
+            $this->createOrUpdateAssemblyCard(
+                $project_code,
+                'Pengerjaan Infra ' . $tipe_kantong, // Judul Kartu: "Pengerjaan Infra PM", "Pengerjaan Infra PK", etc.
+                $startDate,
+                $endDate,
+                'INFRA',      // Tipe gate utama
+                false,        // isUpdateOnly = false
+                'Infrastructure',      // Nama Divisi
+                $tipe_kantong // Sub-tipe: PM, PK, or OFFICE
+            );
+        }
+
+        return redirect()->back()->with('success', 'Kantong Infra ' . $request->input('nama_kantong') . ' (' . $tipe_kantong . ') berhasil ditambahkan.');
     }
 
     /**
      * [DIUBAH] Menyimpan data Ploting Infra, lalu membuat task-task terkait.
+     * Task baru akan mewarisi tipe kantong (PM/PK/OFFICE) dari placeholder.
      *
      * @param \Illuminate\Http\Request $request
      * @param string $project_code
@@ -430,10 +463,11 @@ class TaskV2Controller extends Controller
 
         $nama_kantong = $request->input('nama_kantong');
 
-        // Ambil timeline dari task yang sudah ada di kantong tersebut
+        // Ambil timeline dan TIPE KANTONG dari task placeholder yang sudah ada
         $existingInfraTask = TaskV2::where('project_code', $project_code)
             ->where('tipe_gate', 'INFRA')
             ->where('nama_kantong', $nama_kantong)
+            // ->where('task', 'K_PLACEHOLDER') // Lebih spesifik jika perlu
             ->first();
 
         if (!$existingInfraTask) {
@@ -442,6 +476,7 @@ class TaskV2Controller extends Controller
 
         $startDate = $existingInfraTask->start_date;
         $endDate = $existingInfraTask->end_date;
+        $tipe_kantong = $existingInfraTask->nama; // [PERUBAHAN] Ambil tipe (PM/PK/OFFICE) dari kolom 'nama'
 
         $nama_ploting = $request->input('nama_ploting'); // Disimpan di 'nama_gate'
 
@@ -479,7 +514,7 @@ class TaskV2Controller extends Controller
                 'nama_kantong' => $nama_kantong,
                 'tipe_gate'    => 'INFRA',
                 'nama_gate'    => $nama_ploting, // 'nama_gate' digunakan untuk 'nama_ploting'
-                'nama'         => null,
+                'nama'         => $tipe_kantong, // [PERUBAHAN] Wariskan tipe (PM/PK/OFFICE) ke semua task
                 'ip'           => null,
                 'task'         => $taskName,
                 'status'       => 'Belum Dikerjakan',
@@ -495,10 +530,7 @@ class TaskV2Controller extends Controller
             TaskV2::insert($tasksToInsert);
         }
 
-        // TODO: [Opsional] Buat card Kanban untuk INFRA jika diperlukan, mirip storeOfficeTask
-        // if ($isFirstInfraTask) { // Logika ini dipindah ke storeKantongInfra
-        //     $this->createOrUpdateAssemblyCard($project_code, 'Pengerjaan Infra', $startDate, $endDate, 'INFRA');
-        // }
+        // Tidak perlu create card di sini, sudah di handle di storeKantongInfra
 
         return redirect()->back()->with('success', 'Ploting Infra ' . $nama_ploting . ' berhasil ditambahkan.');
     }
@@ -551,6 +583,7 @@ class TaskV2Controller extends Controller
         TaskV2::where('project_code', $project_code)
             ->where('tipe_gate', 'INFRA')
             ->where('nama_gate', $nama_ploting) // 'nama_gate' stores 'nama_ploting'
+            ->where('task', '!=', 'K_PLACEHOLDER') // Jangan hapus placeholder
             ->delete();
 
         return redirect()->back()->with('success', 'Ploting ' . $nama_ploting . ' beserta semua tugasnya berhasil dihapus.');
@@ -584,6 +617,11 @@ class TaskV2Controller extends Controller
             return redirect()->back()->withErrors(['msg' => 'Tugas tidak ditemukan.']);
         }
 
+        // Jangan proses update untuk task placeholder
+        if ($task->task === 'K_PLACEHOLDER') {
+            return redirect()->back()->with('success', 'Tugas placeholder tidak perlu diperbarui.');
+        }
+
         TaskHistory::create([
             'task_v2_id'  => $task->id_task,
             'executor'    => $request->input('executor'),
@@ -608,9 +646,20 @@ class TaskV2Controller extends Controller
         $task->save();
 
         // [LOGIC BARU] Update progress card di Kanban setelah status task berubah
-        // [DIUBAH] Cek tipe gate sebelum update progress, skip INFRA jika tdk pakai kanban
+        $subType = null;
+        $divisionName = null;
+
         if (in_array($task->tipe_gate, ['PM', 'PK', 'OFFICE'])) {
-            $this->updateAssemblyCardProgress($task->project_code, $task->tipe_gate);
+            $subType = $task->tipe_gate; // PM, PK, or OFFICE
+            $divisionName = 'IT';
+        } elseif ($task->tipe_gate === 'INFRA') {
+            $subType = $task->nama; // 'PM', 'PK', or 'OFFICE' from the placeholder
+            $divisionName = 'Infrastructure';
+        }
+
+        // Pastikan subType (dari task->nama) tidak null atau kosong
+        if ($divisionName && $subType) {
+            $this->updateAssemblyCardProgress($task->project_code, $task->tipe_gate, $divisionName, $subType);
         }
 
         return redirect()->back()->with('success', 'Tugas ' . $task->task . ' berhasil diperbarui.');
@@ -688,7 +737,8 @@ class TaskV2Controller extends Controller
     {
         $histories = TaskHistory::with('taskV2')
             ->whereHas('taskV2', function ($query) use ($project_code) {
-                $query->where('project_code', $project_code);
+                $query->where('project_code', $project_code)
+                    ->where('task', '!=', 'K_PLACEHOLDER'); // Jangan tampilkan history placeholder
             })
             ->orderBy('created_at', 'asc')
             ->get();
@@ -759,53 +809,75 @@ class TaskV2Controller extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
-        // [DIUBAH] Tambahkan 'INFRA' ke validasi
-        if (!in_array($type, ['PM', 'PK', 'OFFICE', 'INFRA'])) {
+        // [LOGIC BARU] Penanganan tipe yang lebih kompleks (PM, PK, OFFICE, INFRA-PM, INFRA-PK, INFRA-OFFICE)
+        $tipe_gate = $type;
+        $subType = null;
+        $divisionName = 'IT'; // Default
+        $cardTitle = '';
+
+        $query = TaskV2::where('project_code', $project_code);
+
+        if (Str::startsWith($type, 'INFRA-')) {
+            $parts = explode('-', $type, 2);
+            if (count($parts) == 2 && in_array($parts[1], ['PM', 'PK', 'OFFICE'])) {
+                $tipe_gate = 'INFRA';
+                $subType = $parts[1];
+                $divisionName = 'Infrastructure';
+                $cardTitle = 'Pengerjaan Infra ' . $subType;
+                $query->where('tipe_gate', $tipe_gate)->where('nama', $subType); // Filter berdasarkan sub-tipe di kolom 'nama'
+            } else {
+                return redirect()->back()->withErrors(['msg' => 'Tipe timeline INFRA tidak valid. Gunakan INFRA-PM, INFRA-PK, atau INFRA-OFFICE.']);
+            }
+        } elseif (in_array($type, ['PM', 'PK'])) {
+            $tipe_gate = $type;
+            $subType = $type;
+            $divisionName = 'IT';
+            $cardTitle = 'Perakitan Asset ' . $type;
+            $query->where('tipe_gate', $tipe_gate);
+        } elseif ($type === 'OFFICE') {
+            $tipe_gate = 'OFFICE';
+            $subType = 'OFFICE';
+            $divisionName = 'IT';
+            $cardTitle = 'Perakitan Asset Office';
+            $query->where('tipe_gate', $tipe_gate);
+        } elseif ($type === 'INFRA') {
+            // Ini adalah rute lama '/timeline/INFRA'
+            // Memperbarui SEMUA task infra, tapi tidak memperbarui kartu kanban spesifik
+            $query->where('tipe_gate', 'INFRA');
+            // $cardTitle tetap kosong, jadi tidak ada card yg diupdate (aman)
+        } else {
             return redirect()->back()->withErrors(['msg' => 'Tipe timeline tidak valid.']);
         }
 
-        $tipe_gate = $type;
-        $tasksExist = TaskV2::where('project_code', $project_code)
-            ->where('tipe_gate', $tipe_gate)
-            ->exists();
+
+        $tasksExist = $query->exists();
 
         if (!$tasksExist) {
-            return redirect()->back()->withErrors(['msg' => 'Tidak ada tugas yang ditemukan untuk tipe ' . $tipe_gate . '.']);
+            return redirect()->back()->withErrors(['msg' => 'Tidak ada tugas yang ditemukan untuk tipe ' . $type . '.']);
         }
 
-        TaskV2::where('project_code', $project_code)
-            ->where('tipe_gate', $tipe_gate)
-            ->update([
-                'start_date' => $request->input('start_date'),
-                'end_date'   => $request->input('end_date')
-            ]);
+        // Gunakan query yang sudah dibangun untuk update
+        $query->update([
+            'start_date' => $request->input('start_date'),
+            'end_date'   => $request->input('end_date')
+        ]);
 
         // [LOGIC BARU] Update tanggal di card Kanban yang sesuai
-        // [DIUBAH] Logika untuk menentukan $cardTitle
-        $cardTitle = '';
-        if ($type === 'PM' || $type === 'PK') {
-            $cardTitle = 'Perakitan Asset ' . $type;
-        } elseif ($type === 'OFFICE') {
-            $cardTitle = 'Perakitan Asset Office';
-        } elseif ($type === 'INFRA') {
-            // Jika Anda memutuskan untuk membuat kartu Kanban untuk Infra
-            // $cardTitle = 'Pengerjaan Infra'; 
-        }
-
-        // [DIUBAH] Hanya jalankan jika $cardTitle diset (skip INFRA untuk saat ini)
         if (!empty($cardTitle)) {
             $this->createOrUpdateAssemblyCard(
                 $project_code,
                 $cardTitle,
                 $request->input('start_date'),
                 $request->input('end_date'),
-                $type,
-                true
+                $tipe_gate,
+                true, // isUpdateOnly
+                $divisionName,
+                $subType
             );
         }
 
 
-        return redirect()->back()->with('success', 'Timeline untuk ' . $tipe_gate . ' berhasil diperbarui.');
+        return redirect()->back()->with('success', 'Timeline untuk ' . $type . ' berhasil diperbarui.');
     }
 
     // ===============================================================================
@@ -819,10 +891,12 @@ class TaskV2Controller extends Controller
      * @param string $cardTitle
      * @param string|null $startDate
      * @param string|null $endDate
-     * @param string $tipe_gate
+     * @param string $tipe_gate (Tipe utama: PM, PK, OFFICE, INFRA)
      * @param bool $isUpdateOnly
+     * @param string $divisionName (Nama Divisi: IT, Infrastructure)
+     * @param string|null $subType (Sub-tipe: PM, PK, OFFICE)
      */
-    private function createOrUpdateAssemblyCard($project_code, $cardTitle, $startDate, $endDate, $tipe_gate, $isUpdateOnly = false)
+    private function createOrUpdateAssemblyCard($project_code, $cardTitle, $startDate, $endDate, $tipe_gate, $isUpdateOnly = false, $divisionName = 'IT', $subType = null)
     {
         try {
             $project = Project::where('project_code', $project_code)->first();
@@ -831,21 +905,23 @@ class TaskV2Controller extends Controller
             $board = Board::where('name', $project->project_name)->first();
             if (!$board) return;
 
-            $divisionIT = Division::where('division', 'IT')->first();
-            if (!$divisionIT) return;
+            // [PERUBAHAN] Cari divisi berdasarkan nama dari parameter
+            $divisionModel = Division::where('division', $divisionName)->first();
+            if (!$divisionModel) return; // Divisi (misal 'Infrastructure' atau 'IT') tidak ditemukan
 
             $boardData = $board->data;
             $divisionIndex = -1;
             foreach ($boardData['divisions'] as $key => $division) {
-                if ($division['id_division'] == $divisionIT->id_division) {
+                // [PERUBAHAN] Cocokkan dengan ID divisi yang ditemukan
+                if ($division['id_division'] == $divisionModel->id_division) {
                     $divisionIndex = $key;
                     break;
                 }
             }
 
-            if ($divisionIndex === -1) return;
+            if ($divisionIndex === -1) return; // Divisi tidak ditemukan di board ini
 
-            // Cari kartu yang ada di semua list
+            // Cari kartu yang ada di semua list dalam divisi ini
             $cardIndex = -1;
             $listIndex = -1;
             foreach ($boardData['divisions'][$divisionIndex]['lists'] as $l_idx => $list) {
@@ -874,7 +950,7 @@ class TaskV2Controller extends Controller
                 $newCard = [
                     'id' => (string) Str::uuid(),
                     'title' => $cardTitle,
-                    'description' => 'Monitoring progress perakitan aset ' . $tipe_gate . ' untuk proyek ' . $project->project_name,
+                    'description' => 'Monitoring progress ' . $cardTitle . ' untuk proyek ' . $project->project_name,
                     'qty' => null,
                     'unit' => null,
                     'members' => [],
@@ -882,6 +958,7 @@ class TaskV2Controller extends Controller
                     'start_date' => $startDate,
                     'due_date' => $endDate,
                     'progress' => 0,
+                    'sub_type' => $subType, // [BARU] Simpan sub-tipe (PM/PK/OFFICE)
                     'is_completed' => false,
                     'comments' => [],
                     'activities' => [['user' => 'System', 'text' => 'created this card automatically.', 'timestamp' => now()->toIso8601String()]],
@@ -901,38 +978,62 @@ class TaskV2Controller extends Controller
      * Memperbarui progress dan memindahkan kartu di board Kanban.
      *
      * @param string $project_code
-     * @param string $tipe_gate
+     * @param string $tipe_gate (Tipe utama: PM, PK, OFFICE, INFRA)
+     * @param string $divisionName (Nama Divisi: IT, Infrastructure)
+     * @param string $subType (Sub-tipe: PM, PK, OFFICE)
      */
-    private function updateAssemblyCardProgress($project_code, $tipe_gate)
+    private function updateAssemblyCardProgress($project_code, $tipe_gate, $divisionName, $subType)
     {
-        if (!$tipe_gate) return; // Jangan proses jika tipe gate null (misal custom task)
+        if (!$tipe_gate || !$divisionName || !$subType) return;
 
         try {
             $project = Project::where('project_code', $project_code)->first();
             if (!$project) return;
             $board = Board::where('name', $project->project_name)->first();
             if (!$board) return;
-            $divisionIT = Division::where('division', 'IT')->first();
-            if (!$divisionIT) return;
+
+            // [PERUBAHAN] Cari divisi berdasarkan nama dari parameter
+            $divisionModel = Division::where('division', $divisionName)->first();
+            if (!$divisionModel) return;
 
             // Hitung progress
-            $allTasksQuery = TaskV2::where('project_code', $project_code)->where('tipe_gate', $tipe_gate);
+            $allTasksQuery = TaskV2::where('project_code', $project_code)
+                ->where('tipe_gate', $tipe_gate)
+                ->where('task', '!=', 'K_PLACEHOLDER'); // Jangan hitung placeholder
+
+            // [PERUBAHAN] Filter berdasarkan sub-tipe
+            if ($tipe_gate === 'INFRA') {
+                $allTasksQuery->where('nama', $subType); // Untuk INFRA, sub-tipe ada di 'nama'
+            }
+            // Untuk IT (PM/PK/OFFICE), $tipe_gate sudah implisit $subType, jadi tidak perlu filter tambahan
+
             $totalTasks = $allTasksQuery->count();
-            $finishedTasks = $allTasksQuery->clone()->whereIn('status', ['Aktif', 'Terpasang', 'Tidak Pakai'])->count();
+            // [PERUBAHAN] Menyesuaikan daftar status yang dihitung sebagai 'finished'
+            $finishedTasks = $allTasksQuery->clone()->whereIn('status', ['Aktif', 'Terpasang', 'Tidak Pakai', 'Terseting Belum Terpasang'])->count();
             $progress = ($totalTasks > 0) ? round(($finishedTasks / $totalTasks) * 100) : 0;
 
             $boardData = $board->data;
             $divisionIndex = -1;
             foreach ($boardData['divisions'] as $key => $division) {
-                if ($division['id_division'] == $divisionIT->id_division) {
+                // [PERUBAHAN] Cocokkan dengan ID divisi yang ditemukan
+                if ($division['id_division'] == $divisionModel->id_division) {
                     $divisionIndex = $key;
                     break;
                 }
             }
             if ($divisionIndex === -1) return;
 
+            // [PERUBAHAN] Tentukan judul kartu berdasarkan divisi dan sub-tipe
+            $cardTitle = '';
+            if ($divisionName === 'IT') {
+                $cardTitle = 'Perakitan Asset ' . $subType; // $subType adalah PM, PK, atau OFFICE
+            } elseif ($divisionName === 'Infrastructure') {
+                $cardTitle = 'Pengerjaan Infra ' . $subType; // $subType adalah PM, PK, atau OFFICE
+            }
+
+            if (empty($cardTitle)) return; // Safety check
+
             // Temukan kartu, list asal, dan list tujuan
-            $cardTitle = 'Perakitan Asset ' . ($tipe_gate === 'PM' || $tipe_gate === 'PK' ? $tipe_gate : 'Office');
             $cardToMove = null;
             $sourceListIndex = -1;
             $cardIndexInSource = -1;
@@ -946,6 +1047,7 @@ class TaskV2Controller extends Controller
                 if (strtolower($list['title']) === 'done') $doneListIndex = $key;
 
                 foreach ($list['cards'] as $c_idx => $card) {
+                    // [PERUBAHAN] Cari kartu berdasarkan $cardTitle
                     if ($card['title'] === $cardTitle) {
                         $cardToMove = $card;
                         $sourceListIndex = $key;
@@ -955,7 +1057,7 @@ class TaskV2Controller extends Controller
                 }
             }
 
-            if (!$cardToMove) return;
+            if (!$cardToMove) return; // Kartu tidak ditemukan
 
             // Update progress kartu
             $cardToMove['progress'] = $progress;

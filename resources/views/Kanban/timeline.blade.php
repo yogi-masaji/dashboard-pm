@@ -1,6 +1,6 @@
 @extends('Kanban.app')
 
-@section('title', 'Timeline Gantt')
+@section('title', 'Timeline')
 @section('navbar-title', 'Timeline')
 
 @push('styles')
