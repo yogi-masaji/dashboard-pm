@@ -279,7 +279,13 @@
             <h4 class="bolder">Pengerjaan IT Lokasi: {{ $project_name }}</h4>
         </div>
 
-
+        {{-- <p>
+            Rincian Tasks:
+            PM: {{ $count_pm_tasks }} |
+            PK: {{ $count_pk_tasks }} |
+            Office: {{ $count_office_tasks }} |
+            Total: {{ $count_pm_tasks + $count_pk_tasks + $count_office_tasks }}
+        </p> --}}
         <div class="card shadow-sm rounded-4 border-0 bg-white">
             <div class="card-body px-4 py-3">
                 <div class="row g-4">
@@ -407,10 +413,10 @@
                         data-bs-target="#ProjectHistoryModal">
                         <i class="bi bi-clock-history me-1"></i> Report Progress
                     </button>
-                    {{-- <button type="button" class="btn btn-outline-primary"
+                    <button type="button" class="btn btn-outline-primary"
                         onclick="window.location.href='{{ route('pengerjaan.infra', ['project_name' => $project_name]) }}'">
                         <i class="bi bi-hdd-network-fill"></i> Pengerjaan Infra
-                    </button> --}}
+                    </button>
                 </div>
             </div>
         </div>
@@ -1173,16 +1179,16 @@
                                 <div id="detail_modal_component_list" class="px-2">
                                     <!-- Daftar komponen akan di-generate oleh JavaScript di sini -->
                                     <!-- Contoh item:
-                                                                                                                                                                                                                                                                                                                                                                                                    <div class="component-list-item">
-                                                                                                                                                                                                                                                                                                                                                                                                        <div>
-                                                                                                                                                                                                                                                                                                                                                                                                            <span class="component-name">DISPENSER</span>
-                                                                                                                                                                                                                                                                                                                                                                                                        </div>
-                                                                                                                                                                                                                                                                                                                                                                                                        <div class="d-flex align-items-center gap-2">
-                                                                                                                                                                                                                                                                                                                                                                                                            <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
-                                                                                                                                                                                                                                                                                                                                                                                                            <button class="btn btn-primary btn-sm">Update</button>
-                                                                                                                                                                                                                                                                                                                                                                                                        </div>
-                                                                                                                                                                                                                                                                                                                                                                                                    </div>
-                                                                                                                                                                                                                                                                                                                                                                                                    -->
+                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="component-list-item">
+                                                                                                                                                                                                                                                                                                                                                                                                                                <div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                    <span class="component-name">DISPENSER</span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                <div class="d-flex align-items-center gap-2">
+                                                                                                                                                                                                                                                                                                                                                                                                                                    <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                    <button class="btn btn-primary btn-sm">Update</button>
+                                                                                                                                                                                                                                                                                                                                                                                                                                </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                            -->
                                 </div>
                             </div>
                         </div>
@@ -1804,7 +1810,8 @@
                             </div>
                             <div>
                                 <label for="bukti" class="form-label">Bukti Foto:</label>
-                                <input type="file" class="form-control" id="bukti" name="bukti_foto" required>
+                                <input type="file" class="form-control" id="bukti" name="bukti_foto"
+                                    required>
                             </div>
                             <div>
                                 <label for="status" class="form-label">Status:</label>

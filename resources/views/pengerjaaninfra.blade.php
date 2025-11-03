@@ -240,6 +240,21 @@
             font-size: 0.8rem;
             padding: 0.4em 0.6em;
         }
+
+        /* [BARU] Styling untuk grup task di modal detail */
+        .task-group-header {
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: #495057;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #0d6efd;
+        }
+
+        .task-group-header:first-of-type {
+            margin-top: 0;
+        }
     </style>
 </head>
 
@@ -265,10 +280,12 @@
             // Otorisasi diberikan jika user adalah Staff IT, Manajer, ATAU seorang helper.
             $isAuthorized = $isManager || $isHelper || $isPicIt;
 
-            $isAuthorizedViewChecklist = $isManager || $isStaffIT || $isHelper || $isPicIt;
-
-            // Otorisasi untuk operation tetap sama
+            // [BARU] Status list untuk Infra
+            $infraStatusList = ['Belum Dikerjakan', 'Belum Aktif', 'Aktif', 'Tidak Pakai'];
+            // [DIUBAH] Status 'Tidak Pakai' tidak dihitung sebagai Selesai
+            $infraDoneStatus = ['Aktif'];
             $isOperation = auth()->check() && auth()->user()->role == 'Operation';
+            $isOpertaionAndIT = $isOperation && $isStaffIT;
         @endphp
 
 
@@ -404,329 +421,729 @@
                         data-bs-target="#ProjectHistoryModal">
                         <i class="bi bi-clock-history me-1"></i> Report Progress
                     </button>
-                    {{-- <button type="button" class="btn btn-outline-primary"
+                    <button type="button" class="btn btn-outline-primary"
                         onclick="window.location.href='{{ route('location.page', ['project_name' => $project_name]) }}'">
-                        <i class="bi bi-hdd-network-fill"></i> Pengerjaan IT
-                    </button> --}}
+                        <i class="bi bi-display-fill"></i> Pengerjaan IT
+                    </button>
                 </div>
             </div>
         </div>
 
         <br>
 
-        <main class="flex-1 ">
-            <!-- Card: Input Pengerjaan -->
-            <div class="bg-white rounded-lg shadow-lg mb-6">
-                <div class="flex items-center justify-between bg-gray-700 text-white p-4 rounded-t-lg">
-                    <h2 class="text-lg font-semibold">Input Pengerjaan</h2>
-                    <button class="text-gray-300 hover:text-white">
-                        <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                            stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6" />
-                        </svg>
-                    </button>
+        @php
+            // Define task columns for INFRA
+            $penarikanTasks = [
+                'UTP',
+                'FO',
+                'Power',
+                'Pasang Panel',
+                'Splising',
+                'Instalasi (UTP)',
+                'Instalasi (FO)',
+                'Instalasi (Power)',
+            ];
+            $pulauTasks = [
+                'Pondasi',
+                'Plester',
+                'Looping',
+                'ACI',
+                'Dispenser',
+                'Boomgate',
+                'Tiang Kamera',
+                'TV / Rambu Tarif',
+                'Connect',
+                'Cat Pulau',
+            ];
+            $allInfraTasks = array_merge($penarikanTasks, $pulauTasks);
+            $totalTaskCountPerPloting = count($allInfraTasks);
+
+            // Filter tasks for INFRA type
+            $infra_tasks = $task_v2->where('tipe_gate', 'INFRA');
+
+            // Get timeline data for INFRA
+            $infra_timeline_start = $infra_tasks->isNotEmpty() ? $infra_tasks->first()->start_date : null;
+            $infra_timeline_end = $infra_tasks->isNotEmpty() ? $infra_tasks->first()->end_date : null;
+
+            // [BARU] Fungsi untuk mendapatkan badge class
+            if (!function_exists('getBadgeClass')) {
+                function getBadgeClass($status)
+                {
+                    switch ($status) {
+                        case 'Terpasang': // Digunakan sbg 'On Progress' di PM/PK
+                            return 'bg-primary';
+                        case 'Aktif': // 'Done'
+                            return 'bg-success';
+                        case 'Belum Aktif': // 'On Progress'
+                            return 'bg-info text-dark';
+                        case 'Tidak Pakai': // 'Tidak Ada'
+                            return 'bg-secondary';
+                        case 'Belum Dikerjakan': // 'To Do'
+                            return 'bg-warning text-dark';
+                        // Status kustom dari locationpage
+                        case 'Terseting Belum Terpasang':
+                            return 'bg-info text-dark';
+                        case 'Belum Ada Asset':
+                            return 'bg-light text-dark';
+                        default:
+                            return 'bg-dark';
+                    }
+                }
+            }
+
+            // [BARU] Status list untuk Infra (sesuai permintaan)
+            $infraStatusList = [
+                'Belum Dikerjakan',
+                'Belum Aktif',
+                'Terpasang',
+                'Aktif',
+                'Tidak Pakai',
+                'Terseting Belum Terpasang',
+                'Belum Ada Asset',
+            ];
+            // Status yang dianggap "Selesai" untuk perhitungan progress
+            $infraDoneStatus = ['Aktif', 'Tidak Pakai'];
+        @endphp
+
+
+        <!-- =============================================================================== -->
+        <!-- [BARU] STRUKTUR UNTUK PENGERJAAN INFRA -->
+        <!-- =============================================================================== -->
+        <div class="card rounded-4 border-0 shadow-sm">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <div class="flex-grow-1">
+                    {{-- Progress Bar Keseluruhan Infra --}}
+                    @php
+                        $totalInfraTasksCount = 0;
+                        $doneInfraTasksCount = 0;
+
+                        // Loop melalui semua ploting (nama_gate) unik untuk tipe INFRA
+                        foreach ($infra_tasks->groupBy('nama_gate') as $plotingTasks) {
+                            $tasksMap = $plotingTasks->keyBy('task');
+                            foreach ($allInfraTasks as $taskName) {
+                                $totalInfraTasksCount++;
+                                $currentTask = $tasksMap->get($taskName);
+                                if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                                    $doneInfraTasksCount++;
+                                }
+                            }
+                        }
+                        $totalInfraProgress =
+                            $totalInfraTasksCount > 0 ? ($doneInfraTasksCount / $totalInfraTasksCount) * 100 : 0;
+                        $totalInfraProgressDisplay =
+                            $totalInfraProgress > 0 ? number_format($totalInfraProgress, 0) : 0;
+                    @endphp
+                    <div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small text-muted">Progress Pengerjaan Infra</span>
+                            <span class="small fw-bold">{{ $doneInfraTasksCount }} of {{ $totalInfraTasksCount }}
+                                Tasks
+                                Done</span>
+                        </div>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-success progress-bar-striped progress-bar-animated d-flex align-items-center justify-content-center"
+                                role="progressbar" style="width: {{ $totalInfraProgress }}%;"
+                                aria-valuenow="{{ $totalInfraProgress }}" aria-valuemin="0" aria-valuemax="100"
+                                aria-label="Project task progress">
+                                <span class="fw-bold small text-white">{{ $totalInfraProgressDisplay }}%</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <form class="p-6 space-y-4">
-                    <div>
-                        <label for="lokasi" class="block text-sm font-medium text-gray-700 mb-1">Nama Lokasi <span
-                                class="text-red-500">*</span></label>
-                        <select id="lokasi" name="lokasi"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                            <option>1 Park Residences</option>
-                            <option>ANCOL</option>
-                            <option>Hampton Park Jakarta</option>
-                        </select>
+            </div>
+            <div class="card-body p-4">
+
+                <!-- Header Infra (Tombol, Timeline) -->
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+                    <div class="me-3">
+                        <h3 class="text-primary mb-0"><strong>PENGERJAAN INFRA</strong></h3>
+                        @if ($infra_timeline_start && $infra_timeline_end)
+                            <div class="timeline-container @if ($isAuthorized) editable-timeline @endif"
+                                @if ($isAuthorized) data-bs-toggle="modal" 
+                                     data-bs-target="#EditTimelineModal" 
+                                     data-type="INFRA" 
+                                     data-start-date="{{ \Carbon\Carbon::parse($infra_timeline_start)->format('Y-m-d') }}" 
+                                     data-end-date="{{ \Carbon\Carbon::parse($infra_timeline_end)->format('Y-m-d') }}" @endif>
+                                <p class="text-muted mb-0 small">
+                                    <i class="bi bi-calendar-range me-1"></i>
+                                    <strong>Timeline:</strong>
+                                    {{ \Carbon\Carbon::parse($infra_timeline_start)->format('d M Y') }} -
+                                    {{ \Carbon\Carbon::parse($infra_timeline_end)->format('d M Y') }}
+                                </p>
+                            </div>
+                        @elseif (!$infra_tasks->isEmpty() && $isAuthorized)
+                            <div class="timeline-container editable-timeline" data-bs-toggle="modal"
+                                data-bs-target="#EditTimelineModal" data-type="INFRA" data-start-date=""
+                                data-end-date="">
+                                <p class="text-muted mb-0 small">
+                                    <i class="bi bi-calendar-plus me-1"></i>
+                                    <strong>Set Timeline</strong>
+                                </p>
+                            </div>
+                        @endif
                     </div>
-                    <div>
-                        <label for="nomor_po" class="block text-sm font-medium text-gray-700 mb-1">Nomor PO <span
-                                class="text-red-500">*</span></label>
-                        <select id="nomor_po" name="nomor_po"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                            <option>2025.04.045 - Penggantian kabel loop sensor boomgate PK Mobil 1</option>
-                            <option>2024.11.430 - Setup awal ( full manless )</option>
-                        </select>
+
+                    @if ($isAuthorized)
+                        <div class="btn-group mt-2 mt-md-0" role="group" aria-label="Task Actions Infra">
+                            @if ($infra_tasks->isEmpty())
+                                {{-- Jika belum ada task sama sekali, paksa buat kantong dulu --}}
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal"
+                                    data-bs-target="#AddKantongInfraModal">
+                                    <i class="bi bi-plus-circle-fill me-1"></i> Create Task Infra
+                                </button>
+                            @else
+                                {{-- Jika sudah ada task, pisah tombolnya --}}
+                                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal"
+                                    data-bs-target="#AddKantongInfraModal">
+                                    <i class="bi bi-plus-square-dotted me-1"></i> Tambah Kantong
+                                </button>
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal"
+                                    data-bs-target="#AddPlotingInfraModal">
+                                    <i class="bi bi-plus-circle-fill me-1"></i> Tambah Ploting
+                                </button>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+                <hr>
+
+                <!-- Layout Accordion untuk KANTONG -->
+                <div class="accordion" id="accordionInfra">
+                    @forelse ($infra_tasks->groupBy('nama_kantong') as $nama_kantong => $tasksInKantong)
+                        @php
+                            // [DIUBAH] Filter placeholder task dari grup ploting
+                            $plotingsInKantong = $tasksInKantong
+                                ->where('task', '!=', 'K_PLACEHOLDER')
+                                ->groupBy('nama_gate');
+                            $totalKantongTasks = 0;
+                            $doneKantongTasks = 0;
+
+                            foreach ($plotingsInKantong as $gateTasks) {
+                                $tasksMap = $gateTasks->keyBy('task');
+                                foreach ($allInfraTasks as $taskName) {
+                                    $totalKantongTasks++;
+                                    $currentTask = $tasksMap->get($taskName);
+                                    if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                                        $doneKantongTasks++;
+                                    }
+                                }
+                            }
+                            $kantongProgress =
+                                $totalKantongTasks > 0 ? ($doneKantongTasks / $totalKantongTasks) * 100 : 0;
+
+                            // Buat ID unik untuk accordion
+                            $kantongSlugInfra = Str::slug($nama_kantong) . '-infra';
+                        @endphp
+                        <div class="location-group-card accordion-item">
+                            <h2 class="location-group-header accordion-header" id="header-{{ $kantongSlugInfra }}">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                    data-bs-target="#collapse-{{ $kantongSlugInfra }}" aria-expanded="false"
+                                    aria-controls="collapse-{{ $kantongSlugInfra }}">
+                                    <div class="button-content-wrapper">
+                                        <!-- Konten header -->
+                                        <div>
+                                            <h5>{{ $nama_kantong }}</h5>
+                                            <span class_location="asset-count">{{ $plotingsInKantong->count() }}
+                                                Ploting</span>
+                                        </div>
+                                        <div class="flex-grow-1 d-flex align-items-center gap-2"
+                                            style="min-width: 200px;">
+                                            <div class="progress" style="height: 10px; flex-grow: 1;">
+                                                <div class="progress-bar bg-primary" role="progressbar"
+                                                    style="width: {{ $kantongProgress }}%;"
+                                                    aria-valuenow="{{ $kantongProgress }}" aria-valuemin="0"
+                                                    aria-valuemax="100"></div>
+                                            </div>
+                                            <span class="fw-bold small">{{ round($kantongProgress) }}%</span>
+                                        </div>
+                                        <!-- Akhir konten header -->
+                                    </div>
+                                </button>
+                            </h2>
+                            <div id="collapse-{{ $kantongSlugInfra }}" class="accordion-collapse collapse"
+                                aria-labelledby="header-{{ $kantongSlugInfra }}" data-bs-parent="#accordionInfra">
+                                <div class="location-group-body">
+                                    @foreach ($plotingsInKantong as $nama_ploting => $tasks)
+                                        @php
+                                            $firstTask = $tasks->first();
+                                            $tasksMap = $tasks->keyBy('task');
+                                            $doneTasks = 0;
+                                            $plotingTasksData = [
+                                                'Penarikan / Piping Kabel' => [],
+                                                'Pembuatan Pulau Pos' => [],
+                                            ];
+
+                                            // Kelompokkan task untuk modal detail
+                                            foreach ($penarikanTasks as $taskName) {
+                                                $currentTask = $tasksMap->get($taskName);
+                                                if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                                                    $doneTasks++;
+                                                }
+                                                $plotingTasksData['Penarikan / Piping Kabel'][$taskName] = [
+                                                    'id_task' => $currentTask->id_task ?? null,
+                                                    'status' => $currentTask->status ?? 'Belum Ada Asset',
+                                                    'executor' => $currentTask->executor ?? '',
+                                                    'notes' => $currentTask->notes ?? '',
+                                                    'outstanding' => $currentTask->outstanding ?? '',
+                                                    'bukti_pekerjaan' => $currentTask->bukti_pekerjaan
+                                                        ? asset(
+                                                            'storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan,
+                                                        )
+                                                        : '',
+                                                ];
+                                            }
+                                            foreach ($pulauTasks as $taskName) {
+                                                $currentTask = $tasksMap->get($taskName);
+                                                if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                                                    $doneTasks++;
+                                                }
+                                                $plotingTasksData['Pembuatan Pulau Pos'][$taskName] = [
+                                                    'id_task' => $currentTask->id_task ?? null,
+                                                    'status' => $currentTask->status ?? 'Belum Ada Asset',
+                                                    'executor' => $currentTask->executor ?? '',
+                                                    'notes' => $currentTask->notes ?? '',
+                                                    'outstanding' => $currentTask->outstanding ?? '',
+                                                    'bukti_pekerjaan' => $currentTask->bukti_pekerjaan
+                                                        ? asset(
+                                                            'storage/bukti_pekerjaan/' . $currentTask->bukti_pekerjaan,
+                                                        )
+                                                        : '',
+                                                ];
+                                            }
+
+                                            $plotingProgress =
+                                                $totalTaskCountPerPloting > 0
+                                                    ? ($doneTasks / $totalTaskCountPerPloting) * 100
+                                                    : 0;
+                                        @endphp
+                                        <div class="asset-card">
+                                            <div class="asset-card-body">
+                                                <h6 class="asset-card-title">{{ $nama_ploting }}</h6>
+                                                {{-- <p class="asset-card-info">
+                                                    Catatan: ...
+                                                </p> --}}
+                                                <div class="asset-card-progress">
+                                                    <div class="progress-info">
+                                                        <span>Progress</span>
+                                                        <span>{{ $doneTasks }}/{{ $totalTaskCountPerPloting }}</span>
+                                                    </div>
+                                                    <div class="progress" style="height: 8px;">
+                                                        <div class="progress-bar bg-primary" role="progressbar"
+                                                            style="width: {{ $plotingProgress }}%;"
+                                                            aria-valuenow="{{ $plotingProgress }}" aria-valuemin="0"
+                                                            aria-valuemax="100"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="asset-card-footer">
+                                                <button type="button" class="btn btn-primary btn-sm w-100"
+                                                    data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
+                                                    data-nama-ploting="{{ $nama_ploting }}"
+                                                    data-nama-kantong="{{ $nama_kantong }}"
+                                                    data-tasks-json="{{ json_encode($plotingTasksData) }}">
+                                                    Update Status
+                                                </button>
+                                                @if ($isAuthorized)
+                                                    <button type="button" class="btn btn-outline-danger btn-sm"
+                                                        data-bs-toggle="modal" data-bs-target="#DeletePlotingModal"
+                                                        data-nama-ploting="{{ $nama_ploting }}" title="Hapus Ploting">
+                                                        <i class="bi bi-trash-fill"></i>
+                                                    </button>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="text-center text-muted py-4">
+                            Belum ada data tugas untuk Pengerjaan Infra.
+                            @if ($isAuthorized)
+                                <br>
+                                <button type="button" class="btn btn-primary mt-2" data-bs-toggle="modal"
+                                    data-bs-target="#AddPlotingInfraModal">
+                                    <i class="bi bi-plus-circle-fill me-1"></i>
+                                    Create Task Infra
+                                </button>
+                            @endif
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+        <br>
+
+
+        {{-- =============================================================================== --}}
+        {{-- =============================================================================== --}}
+        {{-- MODALS SECTION --}}
+        {{-- =============================================================================== --}}
+        {{-- =============================================================================== --}}
+
+
+        <!-- =============================================================================== -->
+        <!-- [BARU] Modal Tambah Kantong Infra -->
+        <!-- =============================================================================== -->
+        <div class="modal fade" id="AddKantongInfraModal" tabindex="-1" aria-labelledby="AddKantongInfraModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="AddKantongInfraModalLabel">Tambah Kantong Infra Baru</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <div>
-                        <label for="ploting_area" class="block text-sm font-medium text-gray-700 mb-1">Ploting Area <span
-                                class="text-red-500">*</span></label>
-                        <div class="flex items-center space-x-2">
-                            <input type="text" id="ploting_area" name="ploting_area" placeholder="Input ploting area"
-                                class="flex-1 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                            <button type="button"
-                                class="bg-green-500 hover:bg-green-600 text-white p-2 rounded-md shadow-sm">
-                                <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none"
-                                    viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6" />
-                                </svg>
+                    <form action="{{ route('tasks.v2.infra.storeKantong', ['project_code' => $project_code]) }}"
+                        method="POST">
+                        @csrf
+                        <div class="modal-body">
+                            {{-- Tampilkan date picker hanya jika ini adalah pembuatan pertama kali --}}
+                            @if ($infra_tasks->isEmpty())
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Timeline Infra</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-calendar-start"></i></span>
+                                        <input type="text" name="start_date" class="form-control datepicker-timeline"
+                                            placeholder="Start Date" required>
+                                        <span class="input-group-text">s/d</span>
+                                        <span class="input-group-text"><i class="bi bi-calendar-end"></i></span>
+                                        <input type="text" name="end_date" class="form-control datepicker-timeline"
+                                            placeholder="End Date" required>
+                                    </div>
+                                </div>
+                                <hr>
+                            @endif
+
+                            <div class="mb-3">
+                                <label for="modal_infra_nama_kantong_baru" class="form-label">Nama Kantong Baru</label>
+                                <input type="text" class="form-control" id="modal_infra_nama_kantong_baru"
+                                    name="nama_kantong" placeholder="e.g., Galian PM 1" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-floppy-fill me-1"></i> Simpan Kantong
                             </button>
                         </div>
-                    </div>
-                    <div>
-                        <button type="submit"
-                            class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-5 rounded-lg shadow-sm transition-colors duration-200">
-                            Submit
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            <!-- Card: List Pengerjaan Infra -->
-            <div class="bg-white rounded-lg shadow-lg">
-                <div class="bg-gray-700 text-white p-4 rounded-t-lg">
-                    <h2 class="text-lg font-semibold">List Pengerjaan Infra</h2>
-                </div>
-                <div class="p-6">
-                    <div class="flex flex-col md:flex-row justify-between items-center mb-4 space-y-2 md:space-y-0">
-                        <div class="flex items-center space-x-2">
-                            <button
-                                class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-4 rounded-lg shadow-sm text-sm">
-                                Excel
-                            </button>
-                            <div class="flex items-center space-x-1">
-                                <label for="show_entries" class="text-sm text-gray-600">Show</label>
-                                <select id="show_entries" name="show_entries"
-                                    class="border border-gray-300 rounded-md shadow-sm text-sm p-1.5 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                                    <option>10</option>
-                                    <option>25</option>
-                                    <option>50</option>
-                                </select>
-                                <span class="text-sm text-gray-600">entries</span>
-                            </div>
-                        </div>
-                        <div class="flex items-center space-x-1">
-                            <label for="search" class="text-sm text-gray-600">Search:</label>
-                            <input type="search" id="search" name="search"
-                                class="w-full md:w-auto px-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm">
-                        </div>
-                    </div>
-
-                    <!-- Tabel -->
-                    <div class="overflow-x-auto">
-                        <table class="w-full table-auto">
-                            <thead class="bg-gray-200">
-                                <tr>
-                                    <th
-                                        class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                        #</th>
-                                    <th
-                                        class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                        Nama Lokasi</th>
-                                    <th
-                                        class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                        Nomor PO</th>
-                                    <th
-                                        class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                        Progress Pengerjaan</th>
-                                    <th
-                                        class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                        Action</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
-                                <tr>
-                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">1</td>
-                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700 font-medium">ANCOL</td>
-                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">TALANGAN - Pasang kamera
-                                        LPR di gerbang pintu masuk</td>
-                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700 w-48">
-                                        <div class="flex items-center">
-                                            <div class="w-full bg-gray-200 rounded-full h-4 mr-2">
-                                                <div class="bg-green-500 h-4 rounded-full text-xs font-medium text-white text-center leading-none"
-                                                    style="width: 16%"></div>
-                                            </div>
-                                            <span class="font-medium text-green-600">16%</span>
-                                        </div>
-                                    </td>
-                                    <td class="px-4 py-3 whitespace-nowrap text-sm">
-                                        <button
-                                            class="open-modal-btn bg-blue-500 hover:bg-blue-600 text-white font-medium py-1.5 px-4 rounded-lg shadow-sm transition-colors duration-200">
-                                            Update
-                                        </button>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">2</td>
-                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700 font-medium">Hampton Park
-                                        Jakarta</td>
-                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">2024.11.430 - Setup awal
-                                        ( full manless )</td>
-                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700 w-48">
-                                        <div class="flex items-center">
-                                            <div class="w-full bg-gray-200 rounded-full h-4 mr-2">
-                                                <div class="bg-green-500 h-4 rounded-full text-xs font-medium text-white text-center leading-none"
-                                                    style="width: 5%"></div>
-                                            </div>
-                                            <span class="font-medium text-green-600">5%</span>
-                                        </div>
-                                    </td>
-                                    <td class="px-4 py-3 whitespace-nowrap text-sm">
-                                        <button
-                                            class="open-modal-btn bg-blue-500 hover:bg-blue-600 text-white font-medium py-1.5 px-4 rounded-lg shadow-sm transition-colors duration-200">
-                                            Update
-                                        </button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- Paginasi -->
-                    <div class="flex justify-end items-center mt-4">
-                        <nav class="flex items-center space-x-1">
-                            <a href="#"
-                                class="px-3 py-1.5 text-sm text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-100">Previous</a>
-                            <a href="#"
-                                class="px-3 py-1.5 text-sm text-white bg-blue-500 border border-blue-500 rounded-lg">1</a>
-                            <a href="#"
-                                class="px-3 py-1.5 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100">Next</a>
-                        </nav>
-                    </div>
-                </div>
-            </div>
-        </main>
-        <div id="updateModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 transition-opacity duration-300 hidden">
-            <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col m-6"
-                onclick="event.stopPropagation()">
-                <!-- Modal Header -->
-                <div
-                    class="flex items-center justify-between p-5 border-b border-gray-200 sticky top-0 bg-white rounded-t-lg">
-                    <h3 class="text-xl font-semibold text-gray-800">Update Pengerjaan</h3>
-                    <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600">
-                        <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                            stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
-
-                <!-- Modal Body -->
-                <div class="p-6 space-y-6 overflow-y-auto">
-                    <!-- Info & Progress -->
-                    <div class="flex flex-col md:flex-row justify-between md:items-center space-y-4 md:space-y-0">
-                        <div class="flex items-center space-x-3">
-                            <span class="text-2xl font-bold text-gray-800">ANCOL</span>
-                            <select
-                                class="border border-gray-300 rounded-md shadow-sm p-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm">
-                                <option>- pilih ploting -</option>
-                                <option>Ploting A</option>
-                                <option>Ploting B</option>
-                            </select>
-                        </div>
-                        <span class="text-sm text-gray-500">Last Update: 17-10-2025</span>
-                    </div>
-
-                    <div>
-                        <span class="text-sm font-medium text-gray-700">Progress</span>
-                        <div class="flex items-center mt-1">
-                            <div class="w-full bg-gray-200 rounded-full h-5">
-                                <div class="bg-green-500 h-5 rounded-full text-xs font-medium text-white text-center leading-5"
-                                    style="width: 16%">16%</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Form Grid -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-                        <!-- Kolom Kiri -->
-                        <div class="space-y-5">
-                            <h4 class="text-lg font-semibold text-gray-700 border-b pb-2">Penarikan / Piping Kabel</h4>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">UTP</label>
-                                <select
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                                    <option>done</option>
-                                    <option>- input progress -</option>
-                                    <option>tidak ada</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">FO</label>
-                                <select
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                                    <option>tidak ada</option>
-                                    <option>- input progress -</option>
-                                    <option>done</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Power</label>
-                                <select
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                                    <option>done</option>
-                                    <option>- input progress -</option>
-                                    <option>tidak ada</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Pasang Panel</label>
-                                <select
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                                    <option>- input progress -</option>
-                                    <option>done</option>
-                                    <option>tidak ada</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Kolom Kanan -->
-                        <div class="space-y-5">
-                            <h4 class="text-lg font-semibold text-gray-700 border-b pb-2">Pembuatan Pulau Pos</h4>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Pondasi</label>
-                                <select
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                                    <option>- input progress -</option>
-                                    <option>done</option>
-                                    <option>tidak ada</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Plester</label>
-                                <select
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                                    <option>- input progress -</option>
-                                    <option>done</option>
-                                    <option>tidak ada</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Looping</label>
-                                <select
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                                    <option>- input progress -</option>
-                                    <option>done</option>
-                                    <option>tidak ada</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">ACI</label>
-                                <select
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                                    <option>- input progress -</option>
-                                    <option>done</option>
-                                    <option>tidak ada</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Modal Footer -->
-                <div
-                    class="flex items-center justify-end p-5 border-t border-gray-200 space-x-3 sticky bottom-0 bg-white rounded-b-lg">
-                    <button id="deleteBtn"
-                        class="bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-5 rounded-lg shadow-sm transition-colors duration-200">
-                        Hapus
-                    </button>
-                    <button id="saveBtn"
-                        class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-5 rounded-lg shadow-sm transition-colors duration-200">
-                        Simpan Perubahan
-                    </button>
+                    </form>
                 </div>
             </div>
         </div>
 
+        <!-- =============================================================================== -->
+        <!-- [DIUBAH] Modal Tambah Ploting Infra -->
+        <!-- =============================================================================== -->
+        <div class="modal fade" id="AddPlotingInfraModal" tabindex="-1" aria-labelledby="AddPlotingInfraModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="AddPlotingInfraModalLabel">Tambah Ploting Infra Baru</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="{{ route('tasks.v2.infra.store', ['project_code' => $project_code]) }}" method="POST">
+                        @csrf
+                        <div class="modal-body">
+                            {{-- Form timeline dihapus dari sini --}}
+
+                            <div class="mb-3">
+                                <label for="modal_infra_select_kantong" class="form-label">Pilih Kantong</label>
+                                <select class="form-select" id="modal_infra_select_kantong" name="nama_kantong" required>
+                                    <option value="" disabled selected>-- Pilih Kantong --</option>
+                                    @php
+                                        // Ambil semua nama kantong unik
+                                        $kantongList = $infra_tasks->pluck('nama_kantong')->unique();
+                                    @endphp
+                                    @foreach ($kantongList as $kantong)
+                                        <option value="{{ $kantong }}">{{ $kantong }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="modal_infra_nama_ploting" class="form-label">Nama Ploting</label>
+                                <input type="text" class="form-control" id="modal_infra_nama_ploting"
+                                    name="nama_ploting" placeholder="e.g., Ploting Area Masuk" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-floppy-fill me-1"></i> Simpan & Buat Tasks
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================================================================== -->
+        <!-- [BARU] Modal Detail Ploting Infra -->
+        <!-- =============================================================================== -->
+        <div class="modal fade" id="InfraDetailModal" tabindex="-1" aria-labelledby="InfraDetailModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="InfraDetailModalLabel">Detail Ploting: </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- Detail Info Card -->
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h6 class="mb-0">Detail Info</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>Nama Ploting:</strong>
+                                        <span id="detail_modal_nama_ploting" class="text-muted"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Nama Kantong:</strong>
+                                        <span id="detail_modal_nama_kantong" class="text-muted"></span>
+                                    </div>
+                                </div>
+                                @if ($isAuthorized)
+                                    <hr>
+                                    <button type="button" class="btn btn-outline-warning btn-sm"
+                                        id="detail_modal_edit_ploting_btn" data-bs-toggle="modal"
+                                        data-bs-target="#EditPlotingInfoModal">
+                                        <i class="bi bi-pencil-square me-1"></i> Edit Info Ploting
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+
+                        <!-- Status Pengerjaan Card -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Status Pengerjaan</h6>
+                            </div>
+                            <div class="card-body p-2">
+                                <div id="detail_modal_component_list" class="px-2">
+                                    <!-- Daftar komponen akan di-generate oleh JavaScript di sini -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================================================================== -->
+        <!-- [BARU] Modal Edit Info Ploting Infra -->
+        <!-- =============================================================================== -->
+        <div class="modal fade" id="EditPlotingInfoModal" tabindex="-1" aria-labelledby="EditPlotingInfoModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="EditPlotingInfoModalLabel">Edit Informasi Ploting</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form method="POST"
+                        action="{{ route('tasks.v2.infra.update', ['project_code' => $project_code]) }}">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-body">
+                            <input type="hidden" name="old_nama_ploting" id="edit_ploting_old_nama_ploting">
+                            <input type="hidden" name="nama_kantong" id="edit_ploting_nama_kantong">
+                            <div class="mb-3">
+                                <label for="edit_ploting_nama_ploting" class="form-label">Nama Ploting</label>
+                                <input type="text" class="form-control" id="edit_ploting_nama_ploting"
+                                    name="nama_ploting" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================================================================== -->
+        <!-- [BARU] Modal Delete Ploting Infra -->
+        <!-- =============================================================================== -->
+        <div class="modal fade" id="DeletePlotingModal" tabindex="-1" aria-labelledby="DeletePlotingModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="DeletePlotingModalLabel">Konfirmasi Hapus Ploting</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form id="deletePlotingForm" method="POST"
+                        action="{{ route('tasks.v2.infra.destroy', ['project_code' => $project_code]) }}">
+                        @csrf
+                        @method('DELETE')
+                        <div class="modal-body">
+                            <input type="hidden" name="nama_ploting" id="delete_ploting_nama_ploting">
+                            <p>Apakah Anda yakin ingin menghapus seluruh baris untuk ploting <strong
+                                    id="plotingNameToDelete"></strong>? Tindakan ini akan menghapus semua task terkait
+                                dan
+                                tidak dapat dibatalkan.</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- =============================================================================== -->
+        <!-- [BARU] Modal Update Task (Sama seperti locationpage, tapi disalin ke sini) -->
+        <!-- =============================================================================== -->
+        <div class="modal fade" id="UpdateTaskModal">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="updateTaskModalTitle">Update Task Progress</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form method="POST" action="{{ route('tasks.v2.update') }}" enctype="multipart/form-data">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-body">
+                            <input type="hidden" name="id_task" id="modal_id_task">
+
+                            <div class="mb-3">
+                                <label class="form-label">Nama Ploting:</label>
+                                <input type="text" class="form-control" id="modal_nama_gate" readonly>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Nama Task:</label>
+                                <input type="text" class="form-control" id="modal_task" readonly>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="modal_status" class="form-label">Status:</label>
+                                <select class="form-select" name="status" id="modal_status">
+                                    @foreach ($infraStatusList as $status)
+                                        <option value="{{ $status }}">{{ $status }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="modal_executor" class="form-label">Executor:</label>
+                                <input type="text" class="form-control" id="modal_executor" name="executor" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="modal_notes" class="form-label">Update Notes:</label>
+                                <textarea class="form-control" id="modal_notes" name="notes" rows="3"></textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="modal_outstanding" class="form-label">Outstanding:</label>
+                                <textarea class="form-control" id="modal_outstanding" name="outstanding" rows="3"></textarea>
+                            </div>
+
+                            <div class="mb-3" id="upload-bukti-section">
+                                <label for="modal_bukti_pekerjaan" class="form-label">Upload Bukti Baru:</label>
+                                <input type="file" class="form-control" name="bukti_pekerjaan"
+                                    id="modal_bukti_pekerjaan">
+                            </div>
+
+                            <div id="view-bukti-container" class="mb-3" style="display: none;">
+                                <label class="form-label">Bukti Pekerjaan Saat Ini:</label>
+                                <div>
+                                    <a id="view-bukti-link" href="#" target="_blank" class="btn btn-info btn-sm">
+                                        <i class="bi bi-images me-1"></i> Lihat Bukti
+                                    </a>
+                                </div>
+                            </div>
+
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            <button type="submit" class="btn btn-primary" id="submit-task-update-btn">Submit</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- [BARU] Modal untuk Edit Timeline Keseluruhan -->
+        <div class="modal fade" id="EditTimelineModal" tabindex="-1" aria-labelledby="EditTimelineModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="EditTimelineModalLabel">Edit Timeline</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form id="editTimelineForm" method="POST" action="">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-body">
+                            <p>Anda akan mengubah timeline untuk semua task di <strong
+                                    id="timeline_type_display"></strong>.</p>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Timeline Baru</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-calendar-start"></i></span>
+                                    <input type="text" name="start_date" id="timeline_start_date"
+                                        class="form-control datepicker-timeline" placeholder="Start Date" required>
+                                    <span class="input-group-text">s/d</span>
+                                    <span class="input-group-text"><i class="bi bi-calendar-end"></i></span>
+                                    <input type="text" name="end_date" id="timeline_end_date"
+                                        class="form-control datepicker-timeline" placeholder="End Date" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- [BARU] Modal untuk Upload HOM PDF -->
+        <div class="modal fade" id="HomUploadModal" tabindex="-1" aria-labelledby="HomUploadModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="HomUploadModalLabel">Upload Hand Over Mutasi (HOM) PDF</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="{{ route('hom.store', ['project_code' => $project_code]) }}" method="POST"
+                        enctype="multipart/form-data">
+                        @csrf
+                        <div class="modal-body">
+                            <p>File akan disimpan sebagai <strong>Hom_{{ Str::slug($project_name, '_') }}.pdf</strong> dan
+                                dicatat dalam history.</p>
+                            <div class="mb-3">
+                                <label for="hom_pdf_upload" class="form-label">Pilih file PDF:</label>
+                                <input type="file" class="form-control" id="hom_pdf_upload" name="hom_pdf"
+                                    accept=".pdf" required>
+                                <small class="text-muted">Maks: 20MB, Tipe: .pdf</small>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-upload me-1"></i> Upload
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
 
         <!-- [BARU] Modal untuk History HOM -->
         <div class="modal fade" id="HomHistoryModal" tabindex="-1" aria-labelledby="HomHistoryModalLabel"
@@ -763,6 +1180,59 @@
                 </div>
             </div>
         </div>
+
+        <div class="modal fade" id="ProjectHistoryModal" tabindex="-1" aria-labelledby="ProjectHistoryModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="ProjectHistoryModalLabel">Riwayat Progress Proyek:
+                            {{ $project_name }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tanggal</th>
+                                        <th>Executor</th>
+                                        <th>Action</th>
+                                        <th>Activity</th>
+                                        <th>Keterangan</th>
+                                        <th>Outstanding</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="project_history_table_body">
+                                    <!-- Baris riwayat akan dimasukkan di sini oleh JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if ($errors->any())
+            <div class="toast-container position-fixed top-0 end-0 p-3">
+                @foreach ($errors->all() as $error)
+                    <div class="toast show" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="toast-header">
+                            <strong class="me-auto">Error</strong>
+                            <button type="button" class="btn-close" data-bs-dismiss="toast"
+                                aria-label="Close"></button>
+                        </div>
+                        <div class="toast-body">
+                            {{ $error }}
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
     @endsection
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -770,7 +1240,14 @@
         document.addEventListener('DOMContentLoaded', function() {
             // Definisikan variabel otorisasi di JavaScript untuk akses mudah
             const isAuthorized = {{ $isAuthorized ? 'true' : 'false' }};
-            const isOperation = {{ $isOperation ? 'true' : 'false' }};
+            const isOpertaionAndIT = {{ $isOpertaionAndIT ? 'true' : 'false' }};
+            const authUserName = "{{ auth()->check() ? auth()->user()->name : 'Guest' }}";
+            const infraStatusList = @json($infraStatusList);
+            const projectCode = '{{ $project_code }}';
+
+            // Definisikan daftar task infra di JS
+            const penarikanTasks = @json($penarikanTasks);
+            const pulauTasks = @json($pulauTasks);
 
 
             // [BARU] Definisikan fungsi global untuk badge
@@ -778,13 +1255,13 @@
                 switch (status) {
                     case 'Terpasang':
                         return 'bg-primary';
-                    case 'Aktif':
+                    case 'Aktif': // 'Done'
                         return 'bg-success';
-                    case 'Belum Aktif':
-                        return 'bg-danger';
-                    case 'Tidak Pakai':
+                    case 'Belum Aktif': // 'On Progress'
+                        return 'bg-info text-dark';
+                    case 'Tidak Pakai': // 'Tidak Ada'
                         return 'bg-secondary';
-                    case 'Belum Dikerjakan':
+                    case 'Belum Dikerjakan': // 'To Do'
                         return 'bg-warning text-dark';
                     case 'Terseting Belum Terpasang':
                         return 'bg-info text-dark';
@@ -796,56 +1273,247 @@
             };
 
 
-            // [BARU] Inisialisasi Flatpickr untuk modal office
-            flatpickr(".datepicker-office", {
-                dateFormat: "Y-m-d",
-            });
-
             // [BARU] Inisialisasi Flatpickr untuk modal timeline
             flatpickr(".datepicker-timeline", {
                 dateFormat: "Y-m-d",
             });
 
 
-
-
             const updateTaskModal = document.getElementById('UpdateTaskModal');
             const projectHistoryModalEl = document.getElementById('ProjectHistoryModal');
-            const addAccessModal = document.getElementById('AddAccessModal');
-            const deleteGateModal = document.getElementById('DeleteGateModal');
-            const editTimelineModal = document.getElementById('EditTimelineModal'); // [BARU]
-            const assetDetailModal = document.getElementById('AssetDetailModal'); // [BARU]
+            const deletePlotingModal = document.getElementById('DeletePlotingModal');
+            const editTimelineModal = document.getElementById('EditTimelineModal');
+            const infraDetailModal = document.getElementById('InfraDetailModal');
+            const editPlotingInfoModal = document.getElementById('EditPlotingInfoModal');
 
             // [BARU] Variabel untuk Modal HOM History
             const homHistoryModalEl = document.getElementById('HomHistoryModal');
             // [BARU] Variabel untuk tombol View HOM
             const viewLatestHomBtn = document.getElementById('viewLatestHomBtn');
 
+            // [DIUBAH] Event listener untuk modal edit timeline
+            if (editTimelineModal) {
+                editTimelineModal.addEventListener('show.bs.modal', function(event) {
+                    const trigger = event.relatedTarget;
+                    const type = trigger.getAttribute('data-type');
+                    const startDate = trigger.getAttribute('data-start-date');
+                    const endDate = trigger.getAttribute('data-end-date');
+
+                    const modal = this;
+                    const form = modal.querySelector('#editTimelineForm');
+
+                    // [DIUBAH] URL action form di-set secara dinamis
+                    const urlTemplate =
+                        "{{ route('tasks.v2.timeline.update', ['project_code' => $project_code, 'type' => ':type']) }}";
+                    form.setAttribute('action', urlTemplate.replace(':type', type));
+
+                    // [DIUBAH] Judul modal dinamis
+                    if (startDate && endDate) {
+                        modal.querySelector('#EditTimelineModalLabel').textContent = 'Edit Timeline ' +
+                            type;
+                    } else {
+                        modal.querySelector('#EditTimelineModalLabel').textContent = 'Set Timeline ' +
+                            type;
+                    }
+
+                    modal.querySelector('#timeline_type_display').textContent = 'PENGERJAAN ' +
+                        type;
+
+                    // Gunakan instance Flatpickr untuk set tanggal.
+                    flatpickr(modal.querySelector('#timeline_start_date'), {
+                        dateFormat: "Y-m-d"
+                    }).setDate(startDate || null, true);
+                    flatpickr(modal.querySelector('#timeline_end_date'), {
+                        dateFormat: "Y-m-d"
+                    }).setDate(endDate || null, true);
+                });
+            }
 
 
+            if (updateTaskModal) {
+                updateTaskModal.addEventListener('show.bs.modal', function(event) {
+                    const cell = event.relatedTarget;
+                    const modal = this;
+
+                    // Ambil semua data dari atribut data-*
+                    const idTask = cell.getAttribute('data-id-task');
+                    const task = cell.getAttribute('data-task');
+                    const namaGate = cell.getAttribute('data-nama-gate'); // Ini adalah "Nama Ploting"
+                    const status = cell.getAttribute('data-status');
+                    const notes = cell.getAttribute('data-notes');
+                    const outstanding = cell.getAttribute('data-outstanding');
+                    const buktiPekerjaan = cell.getAttribute('data-bukti-pekerjaan');
+
+                    // Isi field modal dengan data
+                    modal.querySelector('#modal_id_task').value = idTask;
+                    modal.querySelector('#modal_task').value = task;
+                    modal.querySelector('#modal_nama_gate').value = namaGate;
+                    modal.querySelector('#modal_status').value = status;
+                    modal.querySelector('#modal_executor').value = authUserName;
+                    modal.querySelector('#modal_notes').value = notes || '';
+                    modal.querySelector('#modal_outstanding').value = outstanding || '';
+                    modal.querySelector('#modal_bukti_pekerjaan').value = '';
+
+                    // Atur visibilitas dan status elemen berdasarkan peran pengguna
+                    const modalTitle = modal.querySelector('#updateTaskModalTitle');
+                    const statusSelect = modal.querySelector('#modal_status');
+                    const executorInput = modal.querySelector('#modal_executor');
+                    const notesTextarea = modal.querySelector('#modal_notes');
+                    const outstandingTextarea = modal.querySelector('#modal_outstanding');
+                    const uploadSection = modal.querySelector('#upload-bukti-section');
+                    const submitButton = modal.querySelector('#submit-task-update-btn');
+                    const viewBuktiContainer = modal.querySelector('#view-bukti-container');
+                    const viewBuktiLink = modal.querySelector('#view-bukti-link');
+
+                    // Logika untuk menampilkan/menyembunyikan link bukti
+                    if (buktiPekerjaan) {
+                        viewBuktiLink.setAttribute('href', buktiPekerjaan);
+                        viewBuktiContainer.style.display = 'block';
+                    } else {
+                        viewBuktiContainer.style.display = 'none';
+                    }
+
+                    // Pengguna yang berwenang: fungsionalitas penuh
+                    modalTitle.textContent = 'Update Task Progress';
+                    statusSelect.disabled = false;
+                    executorInput.disabled = false;
+                    notesTextarea.disabled = false;
+                    outstandingTextarea.disabled = false;
+                    uploadSection.style.display = 'block';
+                    submitButton.style.display = 'block';
 
 
+                    // Nonaktifkan jika tidak berwenang
+                    if (!isAuthorized && !isOpertaionAndIT) {
+                        modalTitle.textContent = 'Lihat Progress Tugas';
+                        statusSelect.disabled = true;
+                        executorInput.disabled = true;
+                        notesTextarea.disabled = true;
+                        outstandingTextarea.disabled = true;
+                        uploadSection.style.display = 'none';
+                        submitButton.style.display = 'none';
+                    }
+                });
+            }
+
+            // [BARU] Event listener untuk Modal Detail Ploting Infra
+            if (infraDetailModal) {
+                infraDetailModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const modal = this;
+
+                    const namaPloting = button.getAttribute('data-nama-ploting');
+                    const namaKantong = button.getAttribute('data-nama-kantong');
+                    const tasksJson = button.getAttribute('data-tasks-json');
+                    const tasksData = JSON.parse(tasksJson);
+
+                    // Set Judul Modal
+                    modal.querySelector('#InfraDetailModalLabel').textContent = 'Detail Ploting: ' +
+                        namaPloting;
+
+                    // Set Detail Info
+                    modal.querySelector('#detail_modal_nama_ploting').textContent = namaPloting;
+                    modal.querySelector('#detail_modal_nama_kantong').textContent = namaKantong;
+
+                    // Set data untuk tombol Edit Info
+                    const editBtn = modal.querySelector('#detail_modal_edit_ploting_btn');
+                    if (editBtn) {
+                        editBtn.setAttribute('data-nama-ploting', namaPloting);
+                        editBtn.setAttribute('data-nama-kantong', namaKantong);
+                    }
 
 
+                    // Buat daftar komponen
+                    const componentList = modal.querySelector('#detail_modal_component_list');
+                    componentList.innerHTML = ''; // Kosongkan daftar sebelumnya
 
+                    // Loop melalui grup task (Penarikan Kabel, Pembuatan Pulau)
+                    for (const groupName in tasksData) {
+                        const groupTasks = tasksData[groupName];
 
+                        // Buat header grup
+                        const groupHeader = document.createElement('h6');
+                        groupHeader.className = 'task-group-header';
+                        groupHeader.textContent = groupName;
+                        componentList.appendChild(groupHeader);
 
+                        // Loop melalui task dalam grup
+                        for (const taskName in groupTasks) {
+                            const task = groupTasks[taskName];
+                            if (!task) continue;
 
+                            const status = task.status || 'Belum Ada Asset';
+                            const badgeClass = getBadgeClass(status);
 
+                            const item = document.createElement('div');
+                            item.className = 'component-list-item';
 
+                            let updateButtonHtml = '';
+                            if (task.id_task && (isAuthorized || isOpertaionAndIT)) {
+                                updateButtonHtml = `
+                        <button class="btn btn-primary btn-sm" 
+                                data-bs-toggle="modal" 
+                                data-bs-target="#UpdateTaskModal"
+                                data-id-task="${task.id_task}"
+                                data-task="${taskName}"
+                                data-nama-gate="${namaPloting}"
+                                data-status="${status}"
+                                data-executor="${task.executor || ''}"
+                                data-notes="${task.notes || ''}"
+                                data-outstanding="${task.outstanding || ''}"
+                                data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
+                            Update
+                        </button>
+                        `;
+                            }
 
+                            item.innerHTML = `
+                    <div>
+                        <span class="component-name">${taskName}</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
+                        ${updateButtonHtml}
+                    </div>
+                    `;
+                            componentList.appendChild(item);
+                        }
+                    }
+                });
+            }
 
+            // [BARU] Event listener untuk Modal Edit Info Ploting
+            if (editPlotingInfoModal) {
+                editPlotingInfoModal.addEventListener('show.bs.modal', function(event) {
+                    const cell = event.relatedTarget;
+                    const namaPloting = cell.getAttribute('data-nama-ploting');
+                    const namaKantong = cell.getAttribute('data-nama-kantong');
 
+                    const modal = this;
+                    modal.querySelector('#edit_ploting_old_nama_ploting').value = namaPloting;
+                    modal.querySelector('#edit_ploting_nama_ploting').value = namaPloting;
+                    modal.querySelector('#edit_ploting_nama_kantong').value = namaKantong;
+                });
+            }
 
+            // [BARU] Event listener untuk Modal Delete Ploting
+            if (deletePlotingModal) {
+                deletePlotingModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const namaPloting = button.getAttribute('data-nama-ploting');
+
+                    const modal = this;
+                    modal.querySelector('#plotingNameToDelete').textContent = namaPloting;
+                    modal.querySelector('#delete_ploting_nama_ploting').value = namaPloting;
+                });
+            }
 
             // [BARU] Event listener untuk tombol View HOM
             if (viewLatestHomBtn) {
                 viewLatestHomBtn.addEventListener('click', function() {
-                    const projectCode = '{{ $project_code }}';
                     let historyUrl = "{{ route('hom.index', ['project_code' => ':projectCode']) }}";
                     historyUrl = historyUrl.replace(':projectCode', projectCode);
 
-                    // Tampilkan status loading pada tombol
                     this.disabled = true;
                     this.innerHTML = `<i class="bi bi-hourglass-split me-2"></i> Loading...`;
 
@@ -864,23 +1532,19 @@
                                 viewUrl = viewUrl.replace(':id', latestHom.id);
                                 window.open(viewUrl, '_blank');
                             } else {
-                                // Tampilkan pesan tidak ada file di tombol
                                 this.innerHTML = `<i class="bi bi-x-circle-fill me-2"></i> No File`;
                                 setTimeout(() => {
                                     this.disabled = false;
                                     this.innerHTML =
                                         `<i class="bi bi-eye-fill me-2"></i> View HOM`;
                                 }, 2000);
-                                return; // Hentikan eksekusi
+                                return;
                             }
-
-                            // Kembalikan tombol ke state normal
                             this.disabled = false;
                             this.innerHTML = `<i class="bi bi-eye-fill me-2"></i> View HOM`;
                         })
                         .catch(error => {
                             console.error('Error fetching latest HOM:', error);
-                            // Tampilkan error di tombol
                             this.innerHTML =
                                 `<i class="bi bi-exclamation-triangle-fill me-2"></i> Error`;
                             setTimeout(() => {
@@ -895,12 +1559,10 @@
             if (homHistoryModalEl) {
                 homHistoryModalEl.addEventListener('show.bs.modal', function() {
                     const historyTableBody = document.getElementById('hom_history_table_body');
-                    const projectCode = '{{ $project_code }}';
 
                     historyTableBody.innerHTML =
                         `<tr><td colspan="4" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
 
-                    // Gunakan route('hom.index')
                     let historyUrl = "{{ route('hom.index', ['project_code' => ':projectCode']) }}";
                     historyUrl = historyUrl.replace(':projectCode', projectCode);
 
@@ -913,16 +1575,13 @@
                         })
                         .then(data => {
                             historyTableBody.innerHTML = '';
-                            // 'data' akan berisi 'project' dan 'history'
                             const histories = data.history;
 
                             if (histories && histories.length > 0) {
                                 histories.forEach(history => {
-                                    // Buat URL untuk tombol view
                                     let viewUrl = "{{ route('hom.show', ['id' => ':id']) }}";
                                     viewUrl = viewUrl.replace(':id', history.id);
 
-                                    // Format tanggal (jika 'created_at' adalah ISO string)
                                     const uploadDate = new Date(history.created_at)
                                         .toLocaleString('id-ID', {
                                             day: '2-digit',
@@ -962,9 +1621,9 @@
                 });
             }
 
+            // Event listener untuk Project History
             projectHistoryModalEl.addEventListener('show.bs.modal', function() {
                 const historyTableBody = document.getElementById('project_history_table_body');
-                const projectCode = '{{ $project_code }}';
 
                 historyTableBody.innerHTML =
                     `<tr><td colspan="6" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
@@ -988,7 +1647,7 @@
                                         <td>${history.tanggal}</td>
                                         <td>${history.executor}</td>
                                         <td>${history.action}</td>
-                                        <td>Perakitan Asset ${history.activity}</td>
+                                        <td>${history.activity}</td>
                                         <td>${history.keterangan}</td>
                                         <td>${history.outstanding}</td>
                                     </tr>
@@ -1006,453 +1665,6 @@
                             `<tr><td colspan="6" class="text-center text-danger">Terjadi kesalahan saat memuat riwayat.</td></tr>`;
                     });
             });
-        });
-    </script>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // --- Logika Sidebar ---
-            const sidebar = document.getElementById('sidebar');
-            const sidebarToggle = document.getElementById('sidebarToggle');
-            const menuInfraToggle = document.getElementById('menuInfraToggle');
-            const menuInfraSubmenu = document.getElementById('menuInfraSubmenu');
-            const menuInfraIcon = document.getElementById('menuInfraIcon');
-
-            // Toggle sidebar mobile
-            if (sidebarToggle) {
-                sidebarToggle.addEventListener('click', () => {
-                    sidebar.classList.toggle('-translate-x-full');
-                });
-            }
-
-            // Toggle submenu 'Menu Infra'
-            if (menuInfraToggle) {
-                menuInfraToggle.addEventListener('click', () => {
-                    if (menuInfraSubmenu.style.maxHeight) {
-                        menuInfraSubmenu.style.maxHeight = null;
-                        menuInfraIcon.classList.remove('rotate-180');
-                    } else {
-                        // Atur submenu 'Pengerjaan Infra' aktif
-                        menuInfraSubmenu.style.maxHeight = menuInfraSubmenu.scrollHeight + 'px';
-                        menuInfraIcon.classList.add('rotate-180');
-                    }
-                });
-
-                // Buka submenu secara default
-                menuInfraToggle.click();
-            }
-
-            // --- Logika Modal ---
-            const modal = document.getElementById('updateModal');
-            const openModalButtons = document.querySelectorAll('.open-modal-btn');
-            const closeModalBtn = document.getElementById('closeModalBtn');
-            const deleteBtn = document.getElementById('deleteBtn');
-            const saveBtn = document.getElementById('saveBtn');
-
-            const openModal = () => {
-                if (modal) {
-                    modal.classList.remove('hidden');
-                    document.body.style.overflow = 'hidden'; // Mencegah scroll body
-                }
-            };
-
-            const closeModal = () => {
-                if (modal) {
-                    modal.classList.add('hidden');
-                    document.body.style.overflow = 'auto';
-                }
-            };
-
-            // Event listener untuk tombol 'Update' di tabel
-            openModalButtons.forEach(button => {
-                button.addEventListener('click', openModal);
-            });
-
-            // Event listener untuk tombol 'X' di modal
-            if (closeModalBtn) {
-                closeModalBtn.addEventListener('click', closeModal);
-            }
-
-            // Event listener untuk klik di luar modal (overlay)
-            if (modal) {
-                modal.addEventListener('click', (event) => {
-                    if (event.target === modal) {
-                        closeModal();
-                    }
-                });
-            }
-
-            // Event listener untuk tombol 'Hapus' (hanya menutup modal untuk demo)
-            if (deleteBtn) {
-                deleteBtn.addEventListener('click', () => {
-                    console.log('Aksi Hapus Dijalankan');
-                    closeModal();
-                });
-            }
-
-            // Event listener untuk tombol 'Simpan' (hanya menutup modal untuk demo)
-            if (saveBtn) {
-                saveBtn.addEventListener('click', () => {
-                    console.log('Aksi Simpan Dijalankan');
-                    // Di sini Anda bisa menambahkan logika validasi atau AJAX save
-                    closeModal();
-                });
-            }
-
-            // Menutup modal dengan tombol Escape
-            document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
-                    closeModal();
-                }
-            });
-        });
-    </script>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // =======================================================================
-            // SCRIPT UNTUK CUSTOM TASK (LOGIKA BARU)
-            // =======================================================================
-            const isAuthorizedForCustomTask = {{ $isAuthorized ? 'true' : 'false' }};
-
-            const customTasksContainer = document.getElementById('custom-tasks-container');
-            const createCustomTaskBtn = document.getElementById('create-custom-task-btn');
-            const templateCard = document.getElementById('custom-task-template');
-            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-
-            // Elemen-elemen Modal Pembuatan Task (Hanya jika pengguna berwenang)
-            if (isAuthorizedForCustomTask) {
-                const createTaskModalEl = document.getElementById('createCustomTaskModal');
-                const createTaskModal = new bootstrap.Modal(createTaskModalEl);
-                const confirmCreateBtn = document.getElementById('confirm_create_task_btn');
-                const addNewColumnFieldBtn = document.getElementById('add_new_column_field_btn');
-                const columnsContainer = document.getElementById('new_task_columns_container');
-                const newTaskTitleInput = document.getElementById('new_task_title');
-
-                function addColumnField(value = '') {
-                    const colDiv = document.createElement('div');
-                    colDiv.className = 'input-group mb-2';
-                    colDiv.innerHTML = `
-                <input type="text" class="form-control new-column-name" placeholder="Nama Kolom" value="${value}">
-                <button class="btn btn-outline-danger remove-column-field-btn" type="button"><i class="bi bi-trash"></i></button>
-            `;
-                    colDiv.querySelector('.remove-column-field-btn').addEventListener('click', () => colDiv
-                        .remove());
-                    columnsContainer.appendChild(colDiv);
-                }
-
-                createTaskModalEl.addEventListener('show.bs.modal', function() {
-                    columnsContainer.innerHTML = '';
-                    newTaskTitleInput.value = 'Judul Kustom Baru';
-                    addColumnField();
-                });
-
-                addNewColumnFieldBtn.addEventListener('click', () => addColumnField());
-
-                confirmCreateBtn.addEventListener('click', () => {
-                    const title = newTaskTitleInput.value.trim();
-                    const headers = Array.from(columnsContainer.querySelectorAll('.new-column-name'))
-                        .map(input => input.value.trim())
-                        .filter(name => name !== '');
-
-                    if (!title) {
-                        alert('Judul task tidak boleh kosong.');
-                        return;
-                    }
-
-                    const newCard = templateCard.firstElementChild.cloneNode(true);
-                    newCard.setAttribute('data-task-id', '');
-                    newCard.querySelector('.card-title-display').textContent = title;
-                    newCard.querySelector('.card-title-input').value = title;
-
-                    const table = newCard.querySelector('.custom-task-table');
-                    const theadTr = table.querySelector('thead tr');
-                    const tbody = table.querySelector('tbody');
-
-                    theadTr.innerHTML = '';
-                    tbody.innerHTML = '';
-
-                    headers.forEach(headerText => {
-                        const th = document.createElement('th');
-                        th.innerHTML =
-                            `<span class="header-text">${headerText}</span><input type="text" class="form-control d-none header-input" value="${headerText}">`;
-                        theadTr.appendChild(th);
-                    });
-
-                    if (headers.length > 0) {
-                        const tr = tbody.insertRow();
-                        headers.forEach(() => {
-                            const td = tr.insertCell();
-                            td.innerHTML =
-                                '<input type="text" class="form-control" value="">';
-                        });
-                    }
-
-                    customTasksContainer.appendChild(newCard);
-                    initializeCardEventListeners(newCard);
-                    createTaskModal.hide();
-                });
-            }
-
-
-            function initializeCardEventListeners(card) {
-                if (!isAuthorizedForCustomTask) return; // Hentikan jika tidak berwenang
-
-                card.querySelector('.save-btn')?.addEventListener('click', () => saveOrUpdateTask(card));
-                card.querySelector('.delete-card-btn')?.addEventListener('click', () => deleteTask(card));
-                card.querySelector('.edit-title-btn')?.addEventListener('click', () => toggleTitleEdit(card));
-
-                const addRowBtn = card.querySelector('.add-row-btn');
-                if (addRowBtn) {
-                    addRowBtn.addEventListener('click', () => {
-                        const table = card.querySelector('.custom-task-table');
-                        const tbody = table.querySelector('tbody');
-                        if (tbody.rows.length > 0) {
-                            const newRow = tbody.rows[tbody.rows.length - 1].cloneNode(true);
-                            newRow.querySelectorAll('input').forEach(input => input.value = '');
-                            tbody.appendChild(newRow);
-                        } else {
-                            const headers = table.querySelectorAll('thead th');
-                            if (headers.length > 0) {
-                                const newRow = tbody.insertRow();
-                                for (let i = 0; i < headers.length; i++) {
-                                    const newCell = newRow.insertCell();
-                                    newCell.innerHTML =
-                                        '<input type="text" class="form-control" value="">';
-                                }
-                            }
-                        }
-                    });
-                }
-
-                const removeRowBtn = card.querySelector('.remove-row-btn');
-                if (removeRowBtn) {
-                    removeRowBtn.addEventListener('click', () => {
-                        const table = card.querySelector('.custom-task-table');
-                        const rows = table.querySelectorAll('tbody tr');
-                        if (rows.length > 1) {
-                            rows[rows.length - 1].remove();
-                        }
-                    });
-                }
-
-
-                const addColBtn = card.querySelector('.add-col-btn');
-                if (addColBtn) {
-                    addColBtn.addEventListener('click', () => {
-                        const table = card.querySelector('.custom-task-table');
-                        const newHeaderName = prompt("Masukkan nama header kolom baru:", `Kolom Baru`);
-                        if (newHeaderName) {
-                            const newTh = document.createElement('th');
-                            newTh.innerHTML =
-                                `<span class="header-text">${newHeaderName}</span><input type="text" class="form-control d-none header-input" value="${newHeaderName}">`;
-                            table.querySelector('thead tr').appendChild(newTh);
-
-                            table.querySelectorAll('tbody tr').forEach(row => {
-                                const newTd = document.createElement('td');
-                                newTd.innerHTML =
-                                    '<input type="text" class="form-control" value="">';
-                                row.appendChild(newTd);
-                            });
-                        }
-                    });
-                }
-
-
-                const removeColBtn = card.querySelector('.remove-col-btn');
-                if (removeColBtn) {
-                    removeColBtn.addEventListener('click', () => {
-                        const table = card.querySelector('.custom-task-table');
-                        const headers = table.querySelectorAll('thead th');
-                        if (headers.length > 1) {
-                            headers[headers.length - 1].remove();
-                            table.querySelectorAll('tbody tr').forEach(row => {
-                                const cells = row.querySelectorAll('td');
-                                cells[cells.length - 1].remove();
-                            });
-                        }
-                    });
-                }
-            }
-
-            document.querySelectorAll('.custom-task-card').forEach(card => {
-                initializeCardEventListeners(card);
-            });
-
-            function toggleTitleEdit(card) {
-                const display = card.querySelector('.card-title-display');
-                const input = card.querySelector('.card-title-input');
-                const button = card.querySelector('.edit-title-btn');
-                const buttonText = button.querySelector('span');
-
-                if (display.classList.contains('d-none')) {
-                    display.textContent = input.value;
-                    display.classList.remove('d-none');
-                    input.classList.add('d-none');
-                    buttonText.textContent = 'Edit Judul';
-                    button.classList.remove('btn-success');
-                    button.classList.add('btn-outline-secondary');
-                } else {
-                    input.value = display.textContent;
-                    display.classList.add('d-none');
-                    input.classList.remove('d-none');
-                    input.focus();
-                    buttonText.textContent = 'Simpan Judul';
-                    button.classList.remove('btn-outline-secondary');
-                    button.classList.add('btn-success');
-                }
-            }
-
-            async function saveOrUpdateTask(card) {
-                const taskId = card.getAttribute('data-task-id');
-                const isUpdate = taskId !== '';
-
-                let url;
-                if (isUpdate) {
-                    url = "{{ route('custom-tasks.update', ['customTask' => ':taskId']) }}".replace(':taskId',
-                        taskId);
-                } else {
-                    url = "{{ route('custom-tasks.store', ['project_code' => $project_code]) }}";
-                }
-                const method = isUpdate ? 'PUT' : 'POST';
-
-                const title = card.querySelector('.card-title-display').textContent.trim();
-                const headers = Array.from(card.querySelectorAll('thead th .header-text')).map(th => th
-                    .textContent.trim());
-                const data = Array.from(card.querySelectorAll('tbody tr')).map(row => {
-                    const rowData = {};
-                    const inputs = row.querySelectorAll('input');
-                    headers.forEach((header, index) => {
-                        rowData[header] = inputs[index] ? inputs[index].value : '';
-                    });
-                    return rowData;
-                });
-
-                const saveStatus = card.querySelector('.save-status');
-                saveStatus.style.display = 'block';
-                saveStatus.className = 'save-status alert alert-info';
-                saveStatus.textContent = 'Menyimpan...';
-
-                try {
-                    const response = await fetch(url, {
-                        method: method,
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken
-                        },
-                        body: JSON.stringify({
-                            title: title,
-                            headers: headers,
-                            data: data
-                        })
-                    });
-
-                    const result = await response.json();
-
-                    if (!response.ok) {
-                        let errorMessage = result.message || 'Gagal menyimpan data.';
-                        if (result.errors) {
-                            errorMessage += ' ' + Object.values(result.errors).flat().join(' ');
-                        }
-                        throw new Error(errorMessage);
-                    }
-
-                    saveStatus.className = 'save-status alert alert-success';
-                    saveStatus.textContent = result.message;
-
-                    if (!isUpdate && result.task) {
-                        card.setAttribute('data-task-id', result.task.id);
-                    }
-
-                } catch (error) {
-                    console.error('Error:', error);
-                    saveStatus.className = 'save-status alert alert-danger';
-                    saveStatus.textContent = `Error: ${error.message}`;
-                } finally {
-                    setTimeout(() => {
-                        saveStatus.style.display = 'none';
-                    }, 5000);
-                }
-            }
-
-            async function deleteTask(card) {
-                const taskId = card.getAttribute('data-task-id');
-                if (!taskId) {
-                    card.remove();
-                    return;
-                }
-
-                if (confirm('Apakah Anda yakin ingin menghapus kartu ini?')) {
-                    try {
-                        let url = "{{ route('custom-tasks.destroy', ['customTask' => ':taskId']) }}".replace(
-                            ':taskId', taskId);
-
-                        const response = await fetch(url, {
-                            method: 'DELETE',
-                            headers: {
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': csrfToken
-                            }
-                        });
-
-                        if (!response.ok) throw new Error('Gagal menghapus kartu dari server.');
-
-                        card.remove();
-
-                    } catch (error) {
-                        alert('Gagal menghapus kartu: ' + error.message);
-                    }
-                }
-            }
-        });
-    </script>
-
-    {{-- Pindahkan script ini ke bawah agar bisa mengakses variabel isAuthorized yang didefinisikan di script sebelumnya --}}
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const isAuthorized = {{ $isAuthorizedViewChecklist ? 'true' : 'false' }};
-            const isOperation = {{ $isOperation ? 'true' : 'false' }};
-
-            const updateItemGroupModal = document.getElementById('UpdateItemGroupModal');
-            if (updateItemGroupModal) {
-                updateItemGroupModal.addEventListener('show.bs.modal', function(event) {
-                    const button = event.relatedTarget;
-                    const modal = this;
-
-                    // Ekstrak informasi dari atribut data-*
-                    const itemName = button.getAttribute('data-item-name');
-                    const quantity = button.getAttribute('data-quantity');
-                    const status = button.getAttribute('data-status');
-                    const originalItems = button.getAttribute('data-original-items');
-
-                    // Perbarui konten modal
-                    modal.querySelector('#group_nama_item').value = itemName;
-                    modal.querySelector('#group_quantity').value = quantity;
-                    modal.querySelector('#group_status').value = status;
-                    modal.querySelector('#group_original_items').value = originalItems;
-                    modal.querySelector('#group_bukti').value = '';
-
-                    // Ambil elemen modal untuk dimanipulasi
-                    const modalTitle = modal.querySelector('#updateItemGroupModalTitle');
-                    const buktiSection = modal.querySelector('#group_bukti_section');
-                    const statusSelect = modal.querySelector('#group_status');
-                    const saveButton = modal.querySelector('#saveItemGroupChangesBtn');
-
-                    // Atur modal berdasarkan peran (LOGIKA DIPERBAIKI)
-                    if (isOperation) {
-                        modalTitle.textContent = 'Update Item Group';
-                        buktiSection.style.display = 'block';
-                        statusSelect.disabled = false;
-                        saveButton.style.display = 'block';
-                    } else if (isAuthorized) {
-                        modalTitle.textContent = 'Lihat Item Group';
-                        buktiSection.style.display = 'none'; // Sembunyikan opsi upload
-                        statusSelect.disabled = true; // Nonaktifkan pilihan status
-                        saveButton.style.display = 'none'; // Sembunyikan tombol simpan
-                    }
-                });
-            }
         });
     </script>
 </body>

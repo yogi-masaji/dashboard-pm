@@ -366,6 +366,50 @@ class ProjectController extends Controller
             $p->totalItemCountSesuai = $p->countitemEntriesSesuai + $p->countitemExitsSesuai + $p->countitemAdminsSesuai;
 
             $p->totalprogresItem = $p->totalItemCount > 0 ? ($p->totalItemCountSesuai / $p->totalItemCount) * 100 : 0;
+            $infra_tasks = $TasksProject->where('tipe_gate', 'INFRA');
+            $penarikanTasks = [
+                'UTP',
+                'FO',
+                'Power',
+                'Pasang Panel',
+                'Splising',
+                'Instalasi (UTP)',
+                'Instalasi (FO)',
+                'Instalasi (Power)'
+            ];
+            $pulauTasks = [
+                'Pondasi',
+                'Plester',
+                'Looping',
+                'ACI',
+                'Dispenser',
+                'Boomgate',
+                'Tiang Kamera',
+                'TV / Rambu Tarif',
+                'Connect',
+                'Cat Pulau'
+            ];
+            $allInfraTasks = array_merge($penarikanTasks, $pulauTasks);
+            $infraDoneStatus = ['Aktif']; // Status "Selesai" untuk Infra
+
+            $p->totalInfraTasksCount = 0;
+            $p->doneInfraTasksCount = 0;
+
+            $infraTaskGroups = $infra_tasks->groupBy('nama_gate');
+
+            foreach ($infraTaskGroups as $nama_gate => $plotingTasks) {
+                // Lewati placeholder kantong jika ada
+                if ($nama_gate === 'K_PLACEHOLDER') continue;
+
+                $tasksMap = $plotingTasks->keyBy('task');
+                foreach ($allInfraTasks as $taskName) {
+                    $p->totalInfraTasksCount++;
+                    $currentTask = $tasksMap->get($taskName);
+                    if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                        $p->doneInfraTasksCount++;
+                    }
+                }
+            }
         }
 
         return view('home', compact(

@@ -63,7 +63,13 @@ Route::middleware(['auth'])->group(function () {
 
         // --- BARU: Rute untuk menghapus gate (PM/PK) ---
         Route::delete('/project/{project_code}/tasks-v2/gate/destroy', 'destroyGate')->name('tasks.v2.gate.destroy');
+
+        // --- BARU: Rute untuk Pengerjaan INFRA ---
+        Route::post('/project/{project_code}/tasks-v2/infra/store', 'storeInfraTask')->name('tasks.v2.infra.store');
+        Route::put('/project/{project_code}/tasks-v2/infra/update', 'updateInfraInfo')->name('tasks.v2.infra.update');
+        Route::delete('/project/{project_code}/tasks-v2/infra/destroy', 'destroyPloting')->name('tasks.v2.infra.destroy');
     });
+
     Route::put('/tasks/v2/update', [TaskV2Controller::class, 'update'])->name('tasks.v2.update');
     Route::get('/tasks/v2/{id}/history', [App\Http\Controllers\TaskV2Controller::class, 'getHistory'])->name('tasks.v2.history');
     Route::get('/project/{project_code}/history', [TaskV2Controller::class, 'getProjectHistory'])->name('project.history');
@@ -173,6 +179,12 @@ Route::middleware(['auth'])->group(function () {
     // Rute untuk melihat file PDF berdasarkan ID history
     Route::get('/hom/view/{id}', [HomController::class, 'show'])->name('hom.show');
     Route::get('/pengerjaan-infra/{project_name}', [PengerjaanInfra::class, 'showCurrentProject'])->name('pengerjaan.infra');
+
+    // [BARU] Rute untuk Pengerjaan Infra
+    Route::post('/project/{project_code}/tasks-v2/infra/store', [TaskV2Controller::class, 'storeInfraTask'])->name('tasks.v2.infra.store');
+    Route::post('/project/{project_code}/tasks-v2/infra/store-kantong', [TaskV2Controller::class, 'storeKantongInfra'])->name('tasks.v2.infra.storeKantong');
+    Route::put('/project/{project_code}/tasks-v2/infra/update', [TaskV2Controller::class, 'updateInfraInfo'])->name('tasks.v2.infra.update');
+    Route::delete('/project/{project_code}/tasks-v2/infra/destroy', [TaskV2Controller::class, 'destroyPloting'])->name('tasks.v2.infra.destroy');
 });
 
 Route::get('/income-payment', [IncomePaymentController::class, 'index'])->name('income.index');

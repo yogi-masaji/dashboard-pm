@@ -482,7 +482,7 @@ class ItemController extends Controller
 
 
         // Hitung progres berdasarkan TaskV2
-        $countTasksProject = $task_v2->count();
+        $countTasksProject = $task_v2->count(); // Ini adalah total 111 (atau berapapun)
         $finishedStatuses = ['Aktif', 'Terpasang', 'Tidak Pakai'];
         $countFinishedTasksProject = $task_v2->whereIn('status', $finishedStatuses)->count();
 
@@ -493,6 +493,55 @@ class ItemController extends Controller
             $totalprogress = ($countFinishedTasksProject / $countTasksProject) * 100;
             $progressDisplay = number_format($totalprogress, 2, ',', '.');
         }
+
+        // =================================================================
+        // [FIX DI SINI] Hitung total Gate/Asset untuk teks display
+        // =================================================================
+
+        // 1. Pisahkan task PM/PK dan task Office
+        $pm_pk_tasks = $task_v2->whereIn('tipe_gate', ['PM', 'PK']);
+        $office_tasks = $task_v2->where('tipe_gate', 'OFFICE');
+
+        // [BARU] Hitung jumlah task untuk debugging
+        $count_pm_tasks = $task_v2->where('tipe_gate', 'PM')->count();
+        $count_pk_tasks = $task_v2->where('tipe_gate', 'PK')->count();
+        $count_office_tasks = $office_tasks->count();
+
+
+        // 2. Hitung total "Things" (Gate/Asset) yang dibuat
+        $countGates = $pm_pk_tasks->pluck('nama_gate')->unique()->count();
+        $countOfficeAssets = $office_tasks->count();
+        $totalThingsCreated = $countGates + $countOfficeAssets; // Ini adalah total "Y"
+
+        // 3. Hitung "Things" (Gate/Asset) yang sudah selesai
+
+        // 3a. Hitung Office Asset yang selesai (mudah, 1 task = 1 asset)
+        $finishedOfficeAssets = $office_tasks->whereIn('status', $finishedStatuses)->count();
+
+        // 3b. Hitung Gate yang selesai (sedikit lebih kompleks)
+        $gatesGrouped = $pm_pk_tasks->groupBy('nama_gate');
+        $finishedGates = 0;
+
+        foreach ($gatesGrouped as $gateName => $tasksInGate) {
+            if ($tasksInGate->count() == 0) continue; // Lewati jika grup kosong (seharusnya tidak terjadi)
+
+            // Cek apakah SEMUA task dalam grup ini memiliki status selesai
+            $allDone = $tasksInGate->every(function ($task) use ($finishedStatuses) {
+                return in_array($task->status, $finishedStatuses);
+            });
+
+            if ($allDone) {
+                $finishedGates++;
+            }
+        }
+
+        // 4. Total "Things" yang Selesai
+        $totalThingsFinished = $finishedGates + $finishedOfficeAssets; // Ini adalah total "X"
+        // =================================================================
+        // AKHIR BLOK FIX
+        // =================================================================
+
+
         $latestHom = HomHistory::where('project_code', $project->project_code)
             ->orderBy('created_at', 'desc')
             ->first();
@@ -531,13 +580,22 @@ class ItemController extends Controller
             'task_v2' => $task_v2,
             'customTasks' => $customTasks,
             'task' => collect(),
-            'countTasksProject' => $countTasksProject,
-            'countFinishedTasksProject' => $countFinishedTasksProject,
+            'countTasksProject' => $countTasksProject, // Tetap kirim 111 untuk progress bar
+            'countFinishedTasksProject' => $countFinishedTasksProject, // Tetap kirim untuk progress bar
             'totalprogress' => $totalprogress,
             'progressDisplay' => $progressDisplay,
             'totalItemCount' => $totalItemCount,
             'totalItemSesuaiCount' => $totalItemSesuaiCount,
             'latestHomName' => $latestHomName,
+
+            // [TAMBAHKAN 2 BARIS INI] Variabel baru untuk display teks
+            'totalThingsCreated' => $totalThingsCreated,
+            'totalThingsFinished' => $totalThingsFinished,
+
+            // [BARU] Variabel untuk debugging jumlah task
+            'count_pm_tasks' => $count_pm_tasks,
+            'count_pk_tasks' => $count_pk_tasks,
+            'count_office_tasks' => $count_office_tasks,
         ]);
     }
 

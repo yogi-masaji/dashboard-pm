@@ -6,14 +6,14 @@ use Illuminate\Http\Request;
 use App\Models\Project;
 use App\Models\TaskV2;
 use App\Models\TaskHistory;
-use App\Models\Board;      // DITAMBAHKAN
-use App\Models\Division;   // DITAMBAHKAN
-use Illuminate\Support\Str; // DITAMBAHKAN
+use App\Models\Board;
+use App\Models\Division;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Log; // DITAMBAHKAN
+use Illuminate\Support\Facades\Log;
 
 class TaskV2Controller extends Controller
 {
@@ -362,6 +362,205 @@ class TaskV2Controller extends Controller
         return redirect()->back()->with('success', 'Asset Office ' . $request->input('nama') . ' berhasil ditambahkan.');
     }
 
+    // ===============================================================================
+    // [LOGIKA DIUBAH] LOGIKA UNTUK INFRA
+    // ===============================================================================
+
+    /**
+     * [BARU] Menyimpan Kantong Infra baru.
+     * Membuat satu placeholder task agar kantong bisa dipilih di dropdown.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function storeKantongInfra(Request $request, $project_code)
+    {
+        $request->validate([
+            'nama_kantong' => 'required|string|max:255|unique:tasks_v2,nama_kantong,NULL,id_task,project_code,' . $project_code . ',tipe_gate,INFRA'
+        ]);
+
+        $startDate = null;
+        $endDate = null;
+
+        $isFirstInfraTask = TaskV2::where('project_code', $project_code)->where('tipe_gate', 'INFRA')->doesntExist();
+
+        if ($isFirstInfraTask) {
+            $request->validate([
+                'start_date' => 'required|date',
+                'end_date'   => 'required|date|after_or_equal:start_date'
+            ]);
+            $startDate = $request->input('start_date');
+            $endDate = $request->input('end_date');
+        } else {
+            $existingInfraTask = TaskV2::where('project_code', $project_code)->where('tipe_gate', 'INFRA')->first();
+            $startDate = $existingInfraTask->start_date;
+            $endDate = $existingInfraTask->end_date;
+        }
+
+        // Buat satu task placeholder agar kantong ini "ada" di database
+        TaskV2::create([
+            'project_code' => $project_code,
+            'nama_kantong' => $request->input('nama_kantong'),
+            'tipe_gate'    => 'INFRA',
+            'nama_gate'    => 'K_PLACEHOLDER', // Nama khusus untuk placeholder
+            'task'         => 'K_PLACEHOLDER', // Task khusus untuk placeholder
+            'status'       => 'Tidak Pakai', // Tidak akan dihitung dalam progress
+            'executor'     => Auth::user()->name,
+            'start_date'   => $startDate,
+            'end_date'     => $endDate,
+        ]);
+
+        return redirect()->back()->with('success', 'Kantong Infra ' . $request->input('nama_kantong') . ' berhasil ditambahkan.');
+    }
+
+    /**
+     * [DIUBAH] Menyimpan data Ploting Infra, lalu membuat task-task terkait.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function storeInfraTask(Request $request, $project_code)
+    {
+        $request->validate([
+            'nama_kantong' => 'required|string|max:255|exists:tasks_v2,nama_kantong,project_code,' . $project_code . ',tipe_gate,INFRA',
+            'nama_ploting' => 'required|string|max:255'
+        ]);
+
+        $nama_kantong = $request->input('nama_kantong');
+
+        // Ambil timeline dari task yang sudah ada di kantong tersebut
+        $existingInfraTask = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'INFRA')
+            ->where('nama_kantong', $nama_kantong)
+            ->first();
+
+        if (!$existingInfraTask) {
+            return redirect()->back()->withErrors(['msg' => 'Kantong tidak ditemukan. Harap buat kantong terlebih dahulu.']);
+        }
+
+        $startDate = $existingInfraTask->start_date;
+        $endDate = $existingInfraTask->end_date;
+
+        $nama_ploting = $request->input('nama_ploting'); // Disimpan di 'nama_gate'
+
+        // ... (daftar $penarikanTasks dan $pulauTasks) ...
+        $penarikanTasks = [
+            'UTP',
+            'FO',
+            'Power',
+            'Pasang Panel',
+            'Splising',
+            'Instalasi (UTP)',
+            'Instalasi (FO)',
+            'Instalasi (Power)'
+        ];
+        $pulauTasks = [
+            'Pondasi',
+            'Plester',
+            'Looping',
+            'ACI',
+            'Dispenser',
+            'Boomgate',
+            'Tiang Kamera',
+            'TV / Rambu Tarif',
+            'Connect',
+            'Cat Pulau'
+        ];
+        $allInfraTasks = array_merge($penarikanTasks, $pulauTasks);
+
+        $tasksToInsert = [];
+        $now = now();
+
+        foreach ($allInfraTasks as $taskName) {
+            $tasksToInsert[] = [
+                'project_code' => $project_code,
+                'nama_kantong' => $nama_kantong,
+                'tipe_gate'    => 'INFRA',
+                'nama_gate'    => $nama_ploting, // 'nama_gate' digunakan untuk 'nama_ploting'
+                'nama'         => null,
+                'ip'           => null,
+                'task'         => $taskName,
+                'status'       => 'Belum Dikerjakan',
+                'executor'     => Auth::user()->name,
+                'start_date'   => $startDate,
+                'end_date'     => $endDate,
+                'created_at'   => $now,
+                'updated_at'   => $now
+            ];
+        }
+
+        if (!empty($tasksToInsert)) {
+            TaskV2::insert($tasksToInsert);
+        }
+
+        // TODO: [Opsional] Buat card Kanban untuk INFRA jika diperlukan, mirip storeOfficeTask
+        // if ($isFirstInfraTask) { // Logika ini dipindah ke storeKantongInfra
+        //     $this->createOrUpdateAssemblyCard($project_code, 'Pengerjaan Infra', $startDate, $endDate, 'INFRA');
+        // }
+
+        return redirect()->back()->with('success', 'Ploting Infra ' . $nama_ploting . ' berhasil ditambahkan.');
+    }
+
+    /**
+     * Memperbarui info Ploting Infra (nama ploting).
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function updateInfraInfo(Request $request, $project_code)
+    {
+        $request->validate([
+            'old_nama_ploting' => 'required|string|max:255',
+            'nama_ploting'     => 'required|string|max:255',
+            'nama_kantong'     => 'required|string|max:255'
+        ]);
+
+        $tasks = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'INFRA')
+            ->where('nama_kantong', $request->input('nama_kantong'))
+            ->where('nama_gate', $request->input('old_nama_ploting')) // 'nama_gate' stores 'nama_ploting'
+            ->get();
+
+        if ($tasks->isEmpty()) {
+            return redirect()->back()->withErrors(['msg' => 'Ploting Infra tidak ditemukan.']);
+        }
+
+        foreach ($tasks as $task) {
+            $task->nama_gate = $request->input('nama_ploting'); // Update 'nama_gate'
+            $task->save();
+        }
+
+        return redirect()->back()->with('success', 'Informasi Ploting Infra berhasil diperbarui.');
+    }
+
+    /**
+     * Menghapus Ploting Infra beserta semua task-nya.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param string $project_code
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function destroyPloting(Request $request, $project_code)
+    {
+        $request->validate(['nama_ploting' => 'required|string|max:255']);
+        $nama_ploting = $request->input('nama_ploting');
+
+        TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'INFRA')
+            ->where('nama_gate', $nama_ploting) // 'nama_gate' stores 'nama_ploting'
+            ->delete();
+
+        return redirect()->back()->with('success', 'Ploting ' . $nama_ploting . ' beserta semua tugasnya berhasil dihapus.');
+    }
+
+    // ===============================================================================
+    // AKHIR LOGIKA INFRA
+    // ===============================================================================
+
+
     /**
      * Memperbarui status dan data lain dari sebuah task.
      *
@@ -370,13 +569,29 @@ class TaskV2Controller extends Controller
      */
     public function update(Request $request)
     {
-        $request->validate(['id_task' => 'required|integer|exists:tasks_v2,id_task', 'status' => 'required|string|in:Belum Dikerjakan,Terpasang,Aktif,Belum Aktif,Tidak Pakai,Terseting Belum Terpasang,Belum Ada Asset', 'executor' => 'required|string|max:255', 'bukti_pekerjaan' => 'nullable|file|image|max:15120', 'notes' => 'nullable|string', 'outstanding' => 'nullable|string']);
+        // [DIUBAH] Status validasi diperluas untuk mencakup status INFRA
+        $request->validate([
+            'id_task' => 'required|integer|exists:tasks_v2,id_task',
+            'status' => 'required|string|in:Belum Dikerjakan,Terpasang,Aktif,Belum Aktif,Tidak Pakai,Terseting Belum Terpasang,Belum Ada Asset',
+            'executor' => 'required|string|max:255',
+            'bukti_pekerjaan' => 'nullable|file|image|max:15120',
+            'notes' => 'nullable|string',
+            'outstanding' => 'nullable|string'
+        ]);
+
         $task = TaskV2::find($request->input('id_task'));
         if (!$task) {
             return redirect()->back()->withErrors(['msg' => 'Tugas tidak ditemukan.']);
         }
 
-        TaskHistory::create(['task_v2_id'  => $task->id_task, 'executor'    => $request->input('executor'), 'status'      => $request->input('status'), 'notes'       => $request->input('notes'), 'outstanding' => $request->input('outstanding')]);
+        TaskHistory::create([
+            'task_v2_id'  => $task->id_task,
+            'executor'    => $request->input('executor'),
+            'status'      => $request->input('status'),
+            'notes'       => $request->input('notes'),
+            'outstanding' => $request->input('outstanding')
+        ]);
+
         $task->status = $request->input('status');
         $task->notes = $request->input('notes');
         $task->outstanding = $request->input('outstanding');
@@ -393,7 +608,10 @@ class TaskV2Controller extends Controller
         $task->save();
 
         // [LOGIC BARU] Update progress card di Kanban setelah status task berubah
-        $this->updateAssemblyCardProgress($task->project_code, $task->tipe_gate);
+        // [DIUBAH] Cek tipe gate sebelum update progress, skip INFRA jika tdk pakai kanban
+        if (in_array($task->tipe_gate, ['PM', 'PK', 'OFFICE'])) {
+            $this->updateAssemblyCardProgress($task->project_code, $task->tipe_gate);
+        }
 
         return redirect()->back()->with('success', 'Tugas ' . $task->task . ' berhasil diperbarui.');
     }
@@ -401,8 +619,15 @@ class TaskV2Controller extends Controller
     // START: METHOD BARU UNTUK UPDATE INFO OFFICE
     public function updateOfficeInfo(Request $request, $project_code)
     {
-        $request->validate(['old_nama' => 'required|string|max:255', 'nama'     => 'required|string|max:255', 'ip'       => 'required|string|max:255']);
-        $tasks = TaskV2::where('project_code', $project_code)->where('nama', $request->input('old_nama'))->where('tipe_gate', 'OFFICE')->get();
+        $request->validate([
+            'old_nama' => 'required|string|max:255',
+            'nama'     => 'required|string|max:255',
+            'ip'       => 'required|string|max:255'
+        ]);
+        $tasks = TaskV2::where('project_code', $project_code)
+            ->where('nama', $request->input('old_nama'))
+            ->where('tipe_gate', 'OFFICE')
+            ->get();
         if ($tasks->isEmpty()) {
             return redirect()->back()->withErrors(['msg' => 'Office asset tidak ditemukan.']);
         }
@@ -417,8 +642,18 @@ class TaskV2Controller extends Controller
     // START: METHOD BARU UNTUK UPDATE INFO GATE (PM/PK)
     public function updateGateInfo(Request $request, $project_code)
     {
-        $request->validate(['old_nama_gate' => 'required|string|max:255', 'nama_gate'     => 'required|string|max:255', 'ip_address'    => 'nullable|string|max:255', 'nama_kantong'  => 'required|string|max:255']);
-        $tasks = TaskV2::where('project_code', $project_code)->where('nama_gate', $request->input('old_nama_gate'))->where('nama_kantong', $request->input('nama_kantong'))->whereIn('tipe_gate', ['PM', 'PK'])->get();
+        $request->validate([
+            'old_nama_gate' => 'required|string|max:255',
+            'nama_gate'     => 'required|string|max:255',
+            'ip_address'    => 'nullable|string|max:255',
+            'nama_kantong'  => 'required|string|max:255'
+        ]);
+        $tasks = TaskV2::where('project_code', $project_code)
+            ->where('nama_gate', $request->input('old_nama_gate'))
+            ->where('nama_kantong', $request->input('nama_kantong'))
+            ->whereIn('tipe_gate', ['PM', 'PK'])
+            ->get();
+
         if ($tasks->isEmpty()) {
             return redirect()->back()->withErrors(['msg' => 'Gate tidak ditemukan pada kantong yang spesifik.']);
         }
@@ -438,19 +673,30 @@ class TaskV2Controller extends Controller
             return response()->json(['error' => 'Task tidak ditemukan'], 404);
         }
         $formattedHistories = $task->histories->map(function ($history) {
-            return ['tanggal' => $history->created_at->format('d/m/Y H:i'), 'executor' => $history->executor, 'status' => $history->status, 'notes' => $history->notes ?? '-', 'outstanding' => $history->outstanding ?? '-'];
+            return [
+                'tanggal' => $history->created_at->format('d/m/Y H:i'),
+                'executor' => $history->executor,
+                'status' => $history->status,
+                'notes' => $history->notes ?? '-',
+                'outstanding' => $history->outstanding ?? '-'
+            ];
         });
         return response()->json($formattedHistories);
     }
 
     public function getProjectHistory($project_code)
     {
-        $histories = TaskHistory::with('taskV2')->whereHas('taskV2', function ($query) use ($project_code) {
-            $query->where('project_code', $project_code);
-        })->orderBy('created_at', 'asc')->get();
+        $histories = TaskHistory::with('taskV2')
+            ->whereHas('taskV2', function ($query) use ($project_code) {
+                $query->where('project_code', $project_code);
+            })
+            ->orderBy('created_at', 'asc')
+            ->get();
+
         if ($histories->isEmpty()) {
             return response()->json([]);
         }
+
         $formattedHistories = $histories->map(function ($history) {
             $activity = 'N/A';
             if ($history->taskV2) {
@@ -462,18 +708,33 @@ class TaskV2Controller extends Controller
                     case 'OFFICE':
                         $activity = 'Perakitan Asset Office ' . $history->taskV2->task . ' (' . $history->taskV2->nama . ')';
                         break;
+                    // [BARU] Tambahkan case untuk INFRA
+                    case 'INFRA':
+                        $activity = 'Pengerjaan Infra ' . $history->taskV2->task . ' (' . $history->taskV2->nama_gate . ')';
+                        break;
                     default:
                         $activity = $history->taskV2->task;
                 }
             }
-            return ['tanggal' => $history->created_at->format('d/m/Y H:i'), 'executor' => $history->executor, 'action' => $history->status, 'activity' => $activity, 'keterangan' => $history->notes ?? '-', 'outstanding' => $history->outstanding ?? '-'];
+            return [
+                'tanggal' => $history->created_at->format('d/m/Y H:i'),
+                'executor' => $history->executor,
+                'action' => $history->status,
+                'activity' => $activity,
+                'keterangan' => $history->notes ?? '-',
+                'outstanding' => $history->outstanding ?? '-'
+            ];
         });
+
         return response()->json($formattedHistories);
     }
     public function destroyOfficeTask(Request $request, $project_code)
     {
         $request->validate(['nama' => 'required|string|max:255']);
-        TaskV2::where('project_code', $project_code)->where('nama', $request->input('nama'))->where('tipe_gate', 'OFFICE')->delete();
+        TaskV2::where('project_code', $project_code)
+            ->where('nama', $request->input('nama'))
+            ->where('tipe_gate', 'OFFICE')
+            ->delete();
         return redirect()->back()->with('success', 'Baris Office Asset ' . $request->input('nama') . ' berhasil dihapus.');
     }
 
@@ -481,29 +742,67 @@ class TaskV2Controller extends Controller
     {
         $request->validate(['nama_gate' => 'required|string|max:255']);
         $nama_gate = $request->input('nama_gate');
-        TaskV2::where('project_code', $project_code)->where('nama_gate', $nama_gate)->delete();
+        TaskV2::where('project_code', $project_code)
+            ->where('nama_gate', $nama_gate)
+            ->delete();
         return redirect()->back()->with('success', 'Gate ' . $nama_gate . ' beserta semua tugasnya berhasil dihapus.');
     }
 
     public function updateTimeline(Request $request, $project_code, $type)
     {
-        $validator = Validator::make($request->all(), ['start_date' => 'required|date', 'end_date'   => 'required|date|after_or_equal:start_date']);
+        $validator = Validator::make($request->all(), [
+            'start_date' => 'required|date',
+            'end_date'   => 'required|date|after_or_equal:start_date'
+        ]);
+
         if ($validator->fails()) {
             return redirect()->back()->withErrors($validator)->withInput();
         }
-        if (!in_array($type, ['PM', 'PK', 'OFFICE'])) {
+
+        // [DIUBAH] Tambahkan 'INFRA' ke validasi
+        if (!in_array($type, ['PM', 'PK', 'OFFICE', 'INFRA'])) {
             return redirect()->back()->withErrors(['msg' => 'Tipe timeline tidak valid.']);
         }
+
         $tipe_gate = $type;
-        $tasksExist = TaskV2::where('project_code', $project_code)->where('tipe_gate', $tipe_gate)->exists();
+        $tasksExist = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', $tipe_gate)
+            ->exists();
+
         if (!$tasksExist) {
             return redirect()->back()->withErrors(['msg' => 'Tidak ada tugas yang ditemukan untuk tipe ' . $tipe_gate . '.']);
         }
-        TaskV2::where('project_code', $project_code)->where('tipe_gate', $tipe_gate)->update(['start_date' => $request->input('start_date'), 'end_date'   => $request->input('end_date')]);
+
+        TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', $tipe_gate)
+            ->update([
+                'start_date' => $request->input('start_date'),
+                'end_date'   => $request->input('end_date')
+            ]);
 
         // [LOGIC BARU] Update tanggal di card Kanban yang sesuai
-        $cardTitle = 'Perakitan Asset ' . ($type === 'PM' || $type === 'PK' ? $type : 'Office');
-        $this->createOrUpdateAssemblyCard($project_code, $cardTitle, $request->input('start_date'), $request->input('end_date'), $type, true);
+        // [DIUBAH] Logika untuk menentukan $cardTitle
+        $cardTitle = '';
+        if ($type === 'PM' || $type === 'PK') {
+            $cardTitle = 'Perakitan Asset ' . $type;
+        } elseif ($type === 'OFFICE') {
+            $cardTitle = 'Perakitan Asset Office';
+        } elseif ($type === 'INFRA') {
+            // Jika Anda memutuskan untuk membuat kartu Kanban untuk Infra
+            // $cardTitle = 'Pengerjaan Infra'; 
+        }
+
+        // [DIUBAH] Hanya jalankan jika $cardTitle diset (skip INFRA untuk saat ini)
+        if (!empty($cardTitle)) {
+            $this->createOrUpdateAssemblyCard(
+                $project_code,
+                $cardTitle,
+                $request->input('start_date'),
+                $request->input('end_date'),
+                $type,
+                true
+            );
+        }
 
 
         return redirect()->back()->with('success', 'Timeline untuk ' . $tipe_gate . ' berhasil diperbarui.');

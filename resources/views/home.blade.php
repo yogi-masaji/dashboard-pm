@@ -5,7 +5,7 @@
     <title>Dashboard Tracking</title>
     <link rel="icon" type="image/x-icon" href="{{ asset('logo-cp-ico.png') }}" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
-        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+        xintegrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
@@ -207,8 +207,15 @@
                     @foreach ($projects as $p)
                         @php
 
-                            $progressDisplay = number_format($p->totalprogress, 2, ',', '');
-                            $progressItemDisplay = number_format($p->totalprogresItem, 2, ',', '');
+                            $progressDisplay = number_format($p->totalprogress, 0, ',', '');
+                            $progressItemDisplay = number_format($p->totalprogresItem, 0, ',', '');
+
+                            // [BARU] Hitung progress infra
+                            $infraProgressPercent =
+                                $p->totalInfraTasksCount > 0
+                                    ? ($p->doneInfraTasksCount / $p->totalInfraTasksCount) * 100
+                                    : 0;
+                            $infraProgressDisplay = number_format($infraProgressPercent, 0, ',', '');
                         @endphp
 
 
@@ -244,9 +251,11 @@
                                     <div class="card-text text-muted small my-3">
                                         <div><i class="bi bi-box-seam me-2"></i>Item: {{ $p->totalItemCountSesuai }} of
                                             {{ $p->totalItemCount }}</div>
-                                        <div><i class="bi bi-list-check me-2"></i>Task:
+                                        <div><i class="bi bi-list-check me-2"></i>Task IT:
                                             {{ $p->countFinishedTasksProject }}
                                             of {{ $p->countTasksProject }}</div>
+                                        <div><i class="bi bi-list-check me-2"></i>Task Infra:
+                                            {{ $p->doneInfraTasksCount }} of {{ $p->totalInfraTasksCount }}</div>
                                     </div>
 
                                     <div class="d-flex justify-content-around mt-auto text-center">
@@ -259,11 +268,20 @@
                                             </div>
                                         </div>
                                         <div class="progress-wrapper">
-                                            <div class="mb-1 small">Task</div>
+                                            <div class="mb-1 small">Task IT</div>
                                             <div class="progress-container">
                                                 <div class="progress-circle" style="--percent: {{ $p->totalprogress }};">
                                                 </div>
                                                 <div class="progress-text">{{ $progressDisplay }}%</div>
+                                            </div>
+                                        </div>
+                                        <div class="progress-wrapper">
+                                            <div class="mb-1 small">Task INFRA</div>
+                                            <div class="progress-container">
+                                                <div class="progress-circle"
+                                                    style="--percent: {{ $infraProgressPercent }};">
+                                                </div>
+                                                <div class="progress-text">{{ $infraProgressDisplay }}%</div>
                                             </div>
                                         </div>
                                     </div>
@@ -283,7 +301,9 @@
                 const text = container.querySelector('.progress-text');
 
                 const percent = parseInt(circle.style.getPropertyValue('--percent')) || 0;
-                text.textContent = `${percent}%`;
+                // [DIUBAH] Menggunakan textContent dari elemen progress-text itu sendiri
+                //          daripada mengaturnya ke 'percent' lagi, karena sudah diatur di PHP.
+                // text.textContent = `${percent}%`; // Baris ini tidak lagi diperlukan
             });
         </script>
         <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
