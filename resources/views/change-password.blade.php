@@ -1,50 +1,202 @@
 @extends('Layouts.app')
 
 @section('content')
-    <div class="container mx-auto">
-        <div class="max-w-xl mx-auto bg-white p-8 rounded-lg shadow-md">
-            <h1 class="text-2xl font-bold mb-6 text-gray-800">Change Password</h1>
+    {{-- CSS Kustom untuk Halaman Ini --}}
+    <style>
+        .form-card {
+            max-width: 42rem;
+            /* max-w-xl */
+            margin-left: auto;
+            margin-right: auto;
+            background-color: #ffffff;
+            /* bg-white */
+            padding: 2rem;
+            /* p-8 */
+            border-radius: 0.5rem;
+            /* rounded-lg */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            /* shadow-md */
+        }
 
+        .form-title {
+            font-size: 1.5rem;
+            /* text-2xl */
+            font-weight: 700;
+            /* font-bold */
+            margin-bottom: 1.5rem;
+            /* mb-6 */
+            color: #1f2937;
+            /* text-gray-800 */
+            text-align: center;
+            /* Judul di tengah */
+        }
 
-            @if (session('success'))
-                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4"
-                    role="alert">
-                    <strong class="font-bold">Success!</strong>
-                    <span class="block sm:inline">{{ session('success') }}</span>
-                </div>
-            @endif
+        /* --- ALERTS --- */
+        .alert {
+            padding: 1rem 1.25rem;
+            /* px-4 py-3 */
+            margin-bottom: 1rem;
+            /* mb-4 */
+            border-radius: 0.5rem;
+            /* rounded */
+            border-width: 1px;
+            border-style: solid;
+        }
 
-            <form action="{{ route('password.update') }}" method="POST">
-                @csrf
+        .alert-success {
+            background-color: #d1fae5;
+            /* bg-green-100 */
+            border-color: #6ee7b7;
+            /* border-green-400 */
+            color: #065f46;
+            /* text-green-700 */
+        }
 
+        .alert-success strong {
+            font-weight: 700;
+            /* font-bold */
+        }
 
-                <div class="mb-4">
-                    <label for="new_password" class="block text-gray-700 text-sm font-bold mb-2">New Password</label>
-                    <input type="password" name="new_password" id="new_password"
-                        class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline @error('new_password') border-red-500 @enderror"
-                        required>
-                    @error('new_password')
-                        <p class="text-red-500 text-xs italic mt-2">{{ $message }}</p>
-                    @enderror
-                </div>
+        /* --- FORM ELEMENTS --- */
+        .form-group {
+            margin-bottom: 1.5rem;
+            /* mb-6 */
+        }
 
+        .form-label {
+            display: block;
+            color: #374151;
+            /* text-gray-700 */
+            font-size: 0.875rem;
+            /* text-sm */
+            font-weight: 600;
+            /* font-semibold */
+            margin-bottom: 0.5rem;
+            /* mb-2 */
+        }
 
-                <div class="mb-6">
-                    <label for="new_password_confirmation" class="block text-gray-700 text-sm font-bold mb-2">Confirm New
-                        Password</label>
-                    <input type="password" name="new_password_confirmation" id="new_password_confirmation"
-                        class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-                        required>
-                </div>
+        .form-input {
+            display: block;
+            width: 100%;
+            /* w-full */
+            padding: 0.75rem 1rem;
+            /* py-3 px-4 */
+            color: #1f2937;
+            /* text-gray-700 */
+            background-color: #f9fafb;
+            /* bg-gray-50 */
+            border: 1px solid #d1d5db;
+            /* border-gray-300 */
+            border-radius: 0.5rem;
+            /* rounded-md */
+            appearance: none;
+            line-height: 1.25;
+            /* leading-tight */
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
 
+        .form-input:focus {
+            outline: none;
+            border-color: #164961;
+            /* Warna border fokus kustom */
+            box-shadow: 0 0 0 3px rgba(22, 73, 97, 0.3);
+            /* Shadow fokus kustom */
+        }
 
-                <div class="flex items-center justify-end">
-                    <button type="submit"
-                        class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline transition duration-200">
-                        Update Password
-                    </button>
-                </div>
-            </form>
-        </div>
+        .form-input.form-input-error {
+            border-color: #ef4444;
+            /* border-red-500 */
+        }
+
+        .form-error-message {
+            color: #dc2626;
+            /* text-red-500 */
+            font-size: 0.875rem;
+            /* text-xs */
+            margin-top: 0.5rem;
+            /* mt-2 */
+        }
+
+        /* --- FORM ACTIONS --- */
+        .form-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            /* justify-end */
+            margin-top: 1.5rem;
+            /* mt-6 */
+        }
+
+        .btn {
+            font-weight: 600;
+            /* font-bold */
+            padding: 0.75rem 1.5rem;
+            /* py-2 px-4 */
+            border-radius: 0.5rem;
+            /* rounded */
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, box-shadow 0.2s;
+            font-size: 0.875rem;
+            /* text-sm */
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(22, 73, 97, 0.4);
+            /* Shadow fokus kustom */
+        }
+
+        .btn-primary {
+            background-color: #164961;
+            /* Warna kustom dari sidebar */
+            color: #ffffff;
+            /* text-white */
+        }
+
+        .btn-primary:hover {
+            background-color: #11374a;
+            /* Warna hover lebih gelap */
+        }
+    </style>
+    {{-- Akhir CSS Kustom --}}
+
+    {{-- Konten tidak perlu .container atau .mx-auto karena .content-area sudah ada padding --}}
+    <div class="form-card">
+        <h1 class="form-title">Change Password</h1>
+
+        @if (session('success'))
+            <div class="alert alert-success" role="alert">
+                <strong>Success!</strong>
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
+
+        <form action="{{ route('password.update') }}" method="POST">
+            @csrf
+
+            <div class="form-group">
+                <label for="new_password" class="form-label">New Password</label>
+                <input type="password" name="new_password" id="new_password"
+                    class="form-input @error('new_password') form-input-error @enderror" required>
+                @error('new_password')
+                    <p class="form-error-message">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div class="form-group">
+                <label for="new_password_confirmation" class="form-label">Confirm New Password</label>
+                <input type="password" name="new_password_confirmation" id="new_password_confirmation" class="form-input"
+                    required>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    Update Password
+                </button>
+            </div>
+        </form>
     </div>
 @endsection

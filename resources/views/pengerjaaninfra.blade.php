@@ -270,6 +270,7 @@
             // Cek role dasar
             $isStaffIT = auth()->check() && (auth()->user()->role == 'Staff' && auth()->user()->division == 'IT');
             $isManager = auth()->check() && auth()->user()->role == 'Manajer';
+            $isInfra = auth()->check() && auth()->user()->division == 'Infrastructure';
 
             // Cek apakah user adalah helper untuk project ini.
             $projectHelpers = $project->helpers ?? []; // Ambil data helper, default array kosong jika tidak ada atau project null.
@@ -278,7 +279,7 @@
             $isPicIt = auth()->check() && in_array(auth()->id(), $projectPicIt);
 
             // Otorisasi diberikan jika user adalah Staff IT, Manajer, ATAU seorang helper.
-            $isAuthorized = $isManager || $isHelper || $isPicIt;
+            $isAuthorized = $isManager || $isInfra;
 
             // [BARU] Status list untuk Infra
             $infraStatusList = ['Belum Dikerjakan', 'Belum Aktif', 'Aktif', 'Tidak Pakai'];
@@ -290,7 +291,7 @@
 
 
         <div class="homeheader mb-3">
-            <h4 class="bolder">Pengerjaan Infra Lokasi: {{ $project_name }}</h4>
+            <h5 class="bolder">Pengerjaan Infra Lokasi: {{ $project_name }}</h5>
         </div>
 
 
@@ -578,7 +579,7 @@
                 <!-- Header Infra (Tombol, Timeline) -->
                 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
                     <div class="me-3">
-                        <h3 class="text-primary mb-0"><strong>PENGERJAAN INFRA</strong></h3>
+                        <h5 class="text-primary mb-0"><strong>PENGERJAAN INFRA</strong></h5>
                         @if ($infra_timeline_start && $infra_timeline_end)
                             <div class="timeline-container @if ($isAuthorized) editable-timeline @endif"
                                 @if ($isAuthorized) data-bs-toggle="modal" 
@@ -798,13 +799,26 @@
                                                         </div>
                                                     </div>
                                                     <div class="asset-card-footer">
-                                                        <button type="button" class="btn btn-primary btn-sm w-100"
-                                                            data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
-                                                            data-nama-ploting="{{ $nama_ploting }}"
-                                                            data-nama-kantong="{{ $nama_kantong }}"
-                                                            data-tasks-json="{{ json_encode($plotingTasksData) }}">
-                                                            Update Status
-                                                        </button>
+                                                        {{-- [PERUBAHAN] Tombol dinamis berdasarkan $isAuthorized --}}
+                                                        @if ($isAuthorized || $isOpertaionAndIT)
+                                                            <button type="button" class="btn btn-primary btn-sm w-100"
+                                                                data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
+                                                                data-nama-ploting="{{ $nama_ploting }}"
+                                                                data-nama-kantong="{{ $nama_kantong }}"
+                                                                data-tasks-json="{{ json_encode($plotingTasksData) }}">
+                                                                Update Status
+                                                            </button>
+                                                        @else
+                                                            <button type="button"
+                                                                class="btn btn-outline-secondary btn-sm w-100"
+                                                                data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
+                                                                data-nama-ploting="{{ $nama_ploting }}"
+                                                                data-nama-kantong="{{ $nama_kantong }}"
+                                                                data-tasks-json="{{ json_encode($plotingTasksData) }}">
+                                                                Lihat Detail
+                                                            </button>
+                                                        @endif
+
                                                         @if ($isAuthorized)
                                                             <button type="button" class="btn btn-outline-danger btn-sm"
                                                                 data-bs-toggle="modal"
@@ -977,13 +991,26 @@
                                                         </div>
                                                     </div>
                                                     <div class="asset-card-footer">
-                                                        <button type="button" class="btn btn-primary btn-sm w-100"
-                                                            data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
-                                                            data-nama-ploting="{{ $nama_ploting }}"
-                                                            data-nama-kantong="{{ $nama_kantong }}"
-                                                            data-tasks-json="{{ json_encode($plotingTasksData) }}">
-                                                            Update Status
-                                                        </button>
+                                                        {{-- [PERUBAHAN] Tombol dinamis berdasarkan $isAuthorized --}}
+                                                        @if ($isAuthorized || $isOpertaionAndIT)
+                                                            <button type="button" class="btn btn-primary btn-sm w-100"
+                                                                data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
+                                                                data-nama-ploting="{{ $nama_ploting }}"
+                                                                data-nama-kantong="{{ $nama_kantong }}"
+                                                                data-tasks-json="{{ json_encode($plotingTasksData) }}">
+                                                                Update Status
+                                                            </button>
+                                                        @else
+                                                            <button type="button"
+                                                                class="btn btn-outline-secondary btn-sm w-100"
+                                                                data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
+                                                                data-nama-ploting="{{ $nama_ploting }}"
+                                                                data-nama-kantong="{{ $nama_kantong }}"
+                                                                data-tasks-json="{{ json_encode($plotingTasksData) }}">
+                                                                Lihat Detail
+                                                            </button>
+                                                        @endif
+
                                                         @if ($isAuthorized)
                                                             <button type="button" class="btn btn-outline-danger btn-sm"
                                                                 data-bs-toggle="modal"
@@ -1156,13 +1183,26 @@
                                                         </div>
                                                     </div>
                                                     <div class="asset-card-footer">
-                                                        <button type="button" class="btn btn-primary btn-sm w-100"
-                                                            data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
-                                                            data-nama-ploting="{{ $nama_ploting }}"
-                                                            data-nama-kantong="{{ $nama_kantong }}"
-                                                            data-tasks-json="{{ json_encode($plotingTasksData) }}">
-                                                            Update Status
-                                                        </button>
+                                                        {{-- [PERUBAHAN] Tombol dinamis berdasarkan $isAuthorized --}}
+                                                        @if ($isAuthorized || $isOpertaionAndIT)
+                                                            <button type="button" class="btn btn-primary btn-sm w-100"
+                                                                data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
+                                                                data-nama-ploting="{{ $nama_ploting }}"
+                                                                data-nama-kantong="{{ $nama_kantong }}"
+                                                                data-tasks-json="{{ json_encode($plotingTasksData) }}">
+                                                                Update Status
+                                                            </button>
+                                                        @else
+                                                            <button type="button"
+                                                                class="btn btn-outline-secondary btn-sm w-100"
+                                                                data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
+                                                                data-nama-ploting="{{ $nama_ploting }}"
+                                                                data-nama-kantong="{{ $nama_kantong }}"
+                                                                data-tasks-json="{{ json_encode($plotingTasksData) }}">
+                                                                Lihat Detail
+                                                            </button>
+                                                        @endif
+
                                                         @if ($isAuthorized)
                                                             <button type="button" class="btn btn-outline-danger btn-sm"
                                                                 data-bs-toggle="modal"
@@ -1280,7 +1320,8 @@
                         <h5 class="modal-title" id="AddPlotingInfraModalLabel">Tambah Ploting Infra Baru</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <form action="{{ route('tasks.v2.infra.store', ['project_code' => $project_code]) }}" method="POST">
+                    <form action="{{ route('tasks.v2.infra.store', ['project_code' => $project_code]) }}"
+                        method="POST">
                         @csrf
                         <div class="modal-body">
                             {{-- Form timeline dihapus dari sini --}}
@@ -1811,18 +1852,18 @@
                         viewBuktiContainer.style.display = 'none';
                     }
 
+                    // [PERUBAHAN] Logika pengecekan otorisasi
                     // Pengguna yang berwenang: fungsionalitas penuh
-                    modalTitle.textContent = 'Update Task Progress';
-                    statusSelect.disabled = false;
-                    executorInput.disabled = false;
-                    notesTextarea.disabled = false;
-                    outstandingTextarea.disabled = false;
-                    uploadSection.style.display = 'block';
-                    submitButton.style.display = 'block';
-
-
-                    // Nonaktifkan jika tidak berwenang
-                    if (!isAuthorized && !isOpertaionAndIT) {
+                    if (isAuthorized || isOpertaionAndIT) {
+                        modalTitle.textContent = 'Update Task Progress';
+                        statusSelect.disabled = false;
+                        executorInput.disabled = false;
+                        notesTextarea.disabled = false;
+                        outstandingTextarea.disabled = false;
+                        uploadSection.style.display = 'block';
+                        submitButton.style.display = 'block';
+                    } else {
+                        // Nonaktifkan jika tidak berwenang
                         modalTitle.textContent = 'Lihat Progress Tugas';
                         statusSelect.disabled = true;
                         executorInput.disabled = true;
@@ -1886,34 +1927,56 @@
                             const item = document.createElement('div');
                             item.className = 'component-list-item';
 
-                            let updateButtonHtml = '';
-                            if (task.id_task && (isAuthorized || isOpertaionAndIT)) {
-                                updateButtonHtml = `
-                        <button class="btn btn-primary btn-sm" 
-                                data-bs-toggle="modal" 
-                                data-bs-target="#UpdateTaskModal"
-                                data-id-task="${task.id_task}"
-                                data-task="${taskName}"
-                                data-nama-gate="${namaPloting}"
-                                data-status="${status}"
-                                data-executor="${task.executor || ''}"
-                                data-notes="${task.notes || ''}"
-                                data-outstanding="${task.outstanding || ''}"
-                                data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
-                            Update
-                        </button>
-                        `;
+                            // [PERUBAHAN] Logika tombol dinamis (Update/Lihat)
+                            let actionButtonHtml = '';
+                            if (task.id_task) {
+                                if (isAuthorized || isOpertaionAndIT) {
+                                    // Tombol "Update" untuk user berwenang
+                                    actionButtonHtml = `
+                            <button class="btn btn-primary btn-sm" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#UpdateTaskModal"
+                                    data-id-task="${task.id_task}"
+                                    data-task="${taskName}"
+                                    data-nama-gate="${namaPloting}"
+                                    data-status="${status}"
+                                    data-executor="${task.executor || ''}"
+                                    data-notes="${task.notes || ''}"
+                                    data-outstanding="${task.outstanding || ''}"
+                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
+                                Update
+                            </button>
+                            `;
+                                } else {
+                                    // Tombol "Lihat" untuk user tidak berwenang
+                                    actionButtonHtml = `
+                            <button class="btn btn-outline-secondary btn-sm" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#UpdateTaskModal"
+                                    data-id-task="${task.id_task}"
+                                    data-task="${taskName}"
+                                    data-nama-gate="${namaPloting}"
+                                    data-status="${status}"
+                                    data-executor="${task.executor || ''}"
+                                    data-notes="${task.notes || ''}"
+                                    data-outstanding="${task.outstanding || ''}"
+                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
+                                Lihat
+                            </button>
+                            `;
+                                }
                             }
 
+
                             item.innerHTML = `
-                    <div>
-                        <span class="component-name">${taskName}</span>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
-                        ${updateButtonHtml}
-                    </div>
-                    `;
+                        <div>
+                            <span class="component-name">${taskName}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
+                            ${actionButtonHtml}
+                        </div>
+                        `;
                             componentList.appendChild(item);
                         }
                     }

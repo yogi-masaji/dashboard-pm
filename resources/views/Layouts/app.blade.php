@@ -5,8 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CP | Project Management</title>
-    <!-- Tailwind CSS for styling -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind CSS dihilangkan -->
     <link rel="icon" type="image/x-icon" href="{{ asset('logo-cp-ico.png') }}" />
 
     <!-- Bootstrap Icons for fallback icons -->
@@ -18,44 +17,347 @@
 
     <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
     <style>
-        /* Use the Inter font family */
+        /* --- CSS RESET & DEFAULTS --- */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
             font-family: 'Inter', sans-serif;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
+            background-color: #f3f4f6;
+            /* bg-gray-100 */
+            height: 100vh;
+            /* h-screen */
+        }
+
+        a {
+            text-decoration: none !important;
+            color: inherit;
+        }
+
+        /* --- MAIN LAYOUT --- */
+        .main-container {
+            display: flex;
+            height: 100%;
+            background-color: #f3f4f6;
+            /* bg-gray-100 */
+        }
+
+        #sidebar {
+            width: 16rem;
+            /* w-64 */
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease-in-out;
+            background-color: #111827;
+            /* WARNA BARU: bg-gray-900 */
+        }
+
+        /* Kelas utilitas untuk JS */
+        #sidebar.-translate-x-full {
+            transform: translateX(-100%);
+        }
+
+        @media (min-width: 768px) {
+            #sidebar {
+                position: relative;
+                transform: translateX(0);
+            }
+
+            #sidebar.-translate-x-full {
+                transform: translateX(0);
+            }
+        }
+
+        /* --- SIDEBAR HEADER --- */
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 6rem;
+            /* h-24 */
+            padding-left: 1.5rem;
+            /* px-6 */
+            padding-right: 1.5rem;
+            /* px-6 */
+            border-bottom: 1px solid #374151;
+            /* border-gray-700 */
+        }
+
+        .sidebar-header img {
+            height: 3rem;
+            /* h-12 */
+        }
+
+        #sidebar-close {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #9ca3af;
+            /* text-gray-400 */
+        }
+
+        #sidebar-close:hover {
+            color: #ffffff;
+            /* hover:text-white */
+        }
+
+        #sidebar-close svg {
+            width: 1.5rem;
+            /* w-6 */
+            height: 1.5rem;
+            /* h-6 */
+        }
+
+        @media (min-width: 768px) {
+            #sidebar-close {
+                display: none;
+                /* md:hidden */
+            }
+        }
+
+        /* --- SIDEBAR USER INFO --- */
+        .user-info {
+            padding: 1rem;
+            /* p-4 */
+            text-align: center;
+            border-bottom: 1px solid #374151;
+            /* border-gray-700 */
+        }
+
+        .user-info .welcome-text {
+            font-size: 0.875rem;
+            /* text-sm */
+            color: #9ca3af;
+            /* text-gray-400 */
+            margin-bottom: 0.25rem;
+            /* mb-1 */
+        }
+
+        .user-info .username {
+            font-weight: 600;
+            /* font-semibold */
+            font-size: 1.125rem;
+            /* text-lg */
+            color: #ffffff;
+            /* text-white */
+        }
+
+        /* --- SIDEBAR NAVIGATION --- */
+        .sidebar-nav {
+            flex-grow: 1;
+            padding: 1rem;
+            /* p-4 */
+            overflow-y: auto;
+            /* Custom scrollbar */
+        }
+
+        .sidebar-nav-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            /* space-y-2 */
+        }
+
+        .nav-menu-title {
+            padding-left: 1rem;
+            /* px-4 */
+            padding-right: 1rem;
+            /* px-4 */
+            font-size: 0.75rem;
+            /* text-xs */
+            font-weight: 600;
+            /* font-semibold */
+            text-transform: uppercase;
+            color: #6b7280;
+            /* text-gray-500 */
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            /* px-4 py-3 */
+            border-radius: 0.5rem;
+            /* rounded-lg */
+            color: #d1d5db;
+            /* text-gray-300 */
+            transition: color 0.2s, background-color 0.2s;
+        }
+
+        .sidebar-link:hover {
+            background-color: #374151;
+            /* hover:bg-gray-700 */
+            color: #ffffff;
+            /* hover:text-white */
+        }
+
+        .sidebar-link i {
+            margin-right: 0.75rem;
+            /* mr-3 */
+            width: 1.25rem;
+            /* w-5 */
+            text-align: center;
+            font-size: 1.125rem;
+            /* text-lg */
         }
 
         /* Style for the active navigation link */
         .sidebar-link.active {
             background-color: #164961;
+            /* Warna kustom Anda */
             color: #ffffff;
             font-weight: 600;
         }
 
-        .sidebar-link.active svg {
-            stroke: #ffffff;
+        .sidebar-link.active i {
+            color: #ffffff;
         }
 
-        a {
-            text-decoration: none !important;
+        /* Custom scrollbar for sidebar nav */
+        .sidebar-nav::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .sidebar-nav::-webkit-scrollbar-thumb {
+            background-color: #4b5563;
+            /* gray-600 */
+            border-radius: 20px;
+        }
+
+        .sidebar-nav::-webkit-scrollbar-track {
+            background-color: transparent;
+        }
+
+        /* --- SIDEBAR FOOTER (LOGOUT) --- */
+        .sidebar-footer {
+            padding: 1rem;
+            /* p-4 */
+            border-top: 1px solid #374151;
+            /* border-gray-700 */
+        }
+
+        .sidebar-footer .sidebar-link:hover {
+            background-color: #dc2626;
+            /* hover:bg-red-600 */
+            color: #ffffff;
+            /* hover:text-white */
+        }
+
+        /* --- MAIN CONTENT AREA --- */
+        .main-content-wrapper {
+            flex: 1 1 0%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- MOBILE HEADER --- */
+        .mobile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #ffffff;
+            padding: 1rem;
+            /* p-4 */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            /* shadow-md */
+        }
+
+        @media (min-width: 768px) {
+            .mobile-header {
+                display: none;
+                /* md:hidden */
+            }
+        }
+
+        #menu-toggle {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #374151;
+            /* text-gray-800 */
+        }
+
+        #menu-toggle svg {
+            width: 1.5rem;
+            /* w-6 */
+            height: 1.5rem;
+            /* h-6 */
+        }
+
+        .mobile-header img {
+            height: 2.5rem;
+            /* h-10 */
+        }
+
+        .mobile-header .header-placeholder {
+            width: 1.5rem;
+            /* w-6 */
+        }
+
+        /* --- CONTENT AREA --- */
+        .content-area {
+            flex: 1 1 0%;
+            overflow-x: hidden;
+            overflow-y: auto;
+            background-color: #f3f4f6;
+            /* bg-gray-100 */
+            padding: 1.5rem;
+            /* p-6 */
+        }
+
+        /* --- SIDEBAR OVERLAY --- */
+        #sidebar-overlay {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 40;
+        }
+
+        /* Kelas utilitas untuk JS */
+        #sidebar-overlay.hidden {
+            display: none;
+        }
+
+        @media (min-width: 768px) {
+
+            #sidebar-overlay,
+            #sidebar-overlay.hidden {
+                display: none !important;
+                /* md:hidden */
+            }
         }
     </style>
 </head>
 
-<body class="bg-gray-100">
+<body>
     <!-- Main container -->
-    <div class="flex h-screen bg-gray-100">
+    <div class="main-container">
         <!-- Sidebar -->
-        <aside id="sidebar"
-            class="w-64 -translate-x-full fixed inset-y-0 left-0 z-50 bg-gray-900 flex flex-col transition-transform duration-300 ease-in-out md:relative md:translate-x-0">
+        <!-- Kelas utilitas Tailwind (-translate-x-full) disimpan untuk JS, tapi didefinisikan di CSS -->
+        <aside id="sidebar" class="-translate-x-full">
 
             <!-- Sidebar Header -->
-            <div class="flex items-center justify-between h-24 px-6 border-b border-gray-700">
-                <img class="h-12" src="{{ asset('cpV1.png') }}" alt="Logo CP">
+            <div class="sidebar-header">
+                <img src="{{ asset('cpV1.png') }}" alt="Logo CP">
                 <!-- Mobile Close Button -->
-                <button id="sidebar-close" class="md:hidden text-gray-400 hover:text-white">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                        xmlns="http://www.w3.org/2000/svg">
+                <button id="sidebar-close">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
                         </path>
                     </svg>
@@ -63,9 +365,9 @@
             </div>
 
             <!-- User Info -->
-            <div class="p-4 text-center border-b border-gray-700">
-                <div class="text-sm text-gray-400 mb-1">Welcome</div>
-                <div class="font-semibold text-lg text-white">
+            <div class="user-info">
+                <div class="welcome-text">Welcome</div>
+                <div class="username">
                     {{-- Check if user is authenticated before accessing name --}}
                     @if (Auth::check())
                         {{ Auth::user()->name }}
@@ -76,74 +378,75 @@
             </div>
 
             <!-- Navigation Links -->
-            <nav class="flex-grow p-4 space-y-2">
-                <span class="px-4 text-xs font-semibold uppercase text-gray-500">Menu</span>
-                <a href="{{ route('home') }}"
-                    class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
-                    Dashboard
-                </a>
-                @if (in_array(auth()->user()->role, ['Admin', 'Manajer']))
-                    <a href="{{ route('addproject') }}"
-                        class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
-                        Add New Project
+            <nav class="sidebar-nav">
+                <div class="sidebar-nav-container">
+                    <span class="nav-menu-title">Menu</span>
+                    <a href="{{ route('home') }}" class="sidebar-link">
+                        <i class="bi bi-grid-1x2-fill"></i>
+                        Dashboard
                     </a>
-                @endif
-                <a href="{{ route('projects') }}"
-                    class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
-                    Projects
-                </a>
-                <a href="{{ route('kanban.view') }}"
-                    class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
-                    Board/Timeline
-                </a>
-                <a href="{{ route('password.change') }}"
-                    class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
-                    Change Password
-                </a>
-                @if (auth()->user()->role === 'Manajer')
-                    <a href="{{ route('register') }}"
-                        class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors duration-200">
-                        Register User
+                    @if (in_array(auth()->user()->role, ['Admin', 'Manajer']))
+                        <a href="{{ route('addproject') }}" class="sidebar-link">
+                            <i class="bi bi-plus-circle-fill"></i>
+                            Add New Project
+                        </a>
+                    @endif
+                    <a href="{{ route('projects') }}" class="sidebar-link">
+                        <i class="bi bi-folder-fill"></i>
+                        Projects
                     </a>
-                @endif
+                    <a href="{{ route('kanban.view') }}" class="sidebar-link">
+                        <i class="bi bi-kanban-fill"></i>
+                        Board/Timeline
+                    </a>
+                    <a href="{{ route('password.change') }}" class="sidebar-link">
+                        <i class="bi bi-key-fill"></i>
+                        Change Password
+                    </a>
+                    @if (auth()->user()->role === 'Manajer')
+                        <a href="{{ route('register') }}" class="sidebar-link">
+                            <i class="bi bi-person-plus-fill"></i>
+                            Register User
+                        </a>
+                    @endif
+                </div>
             </nav>
 
             <!-- Logout Button -->
-            <div class="p-4 border-t border-gray-700">
-                <a href="{{ route('logout') }}"
-                    class="sidebar-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-red-600 hover:text-white transition-colors duration-200">
-                    <i class="bi bi-box-arrow-right mr-3"></i>
+            <div class="sidebar-footer">
+                <a href="{{ route('logout') }}" class="sidebar-link">
+                    <i class="bi bi-box-arrow-right"></i>
                     Logout
                 </a>
             </div>
         </aside>
 
         <!-- Main Content & Mobile Header -->
-        <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="main-content-wrapper">
             <!-- Mobile Header -->
-            <header class="md:hidden flex justify-between items-center bg-white p-4 shadow-md">
-                <button id="menu-toggle" class="text-gray-800 focus:outline-none">
+            <header class="mobile-header">
+                <button id="menu-toggle">
                     <!-- Hamburger Icon -->
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                        xmlns="http://www.w3.org/2000/svg">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M4 6h16M4 12h16M4 18h16"></path>
                     </svg>
                 </button>
-                <img class="h-10" src="{{ asset('logo-real.png') }}" alt="Logo CP">
+                <img src="{{ asset('logo-real.png') }}" alt="Logo CP">
                 <!-- Placeholder for right-side items -->
-                <div class="w-6"></div>
+                <div class="header-placeholder"></div>
             </header>
 
             <!-- Content Area -->
-            <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 p-6">
+            <main class="content-area">
                 {{-- This is where your page-specific content will be injected --}}
                 @yield('content')
             </main>
         </div>
 
         <!-- Sidebar Overlay -->
-        <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden md:hidden"></div>
+        <!-- Kelas utilitas Tailwind (hidden) disimpan untuk JS, tapi didefinisikan di CSS -->
+        <div id="sidebar-overlay" class="hidden"></div>
     </div>
 
     <script>
@@ -153,10 +456,12 @@
             const sidebarClose = document.getElementById('sidebar-close');
             const sidebarOverlay = document.getElementById('sidebar-overlay');
             const sidebarLinks = document.querySelectorAll('.sidebar-link');
-            const currentPath = window.location.pathname;
+            const currentUrl = window.location.href;
+            const homeUrl = '{{ route('home') }}'; // Dapatkan URL home
 
             // --- Function to toggle sidebar visibility ---
             const toggleSidebar = () => {
+                // Kelas-kelas ini sekarang didefinisikan di CSS
                 sidebar.classList.toggle('-translate-x-full');
                 sidebarOverlay.classList.toggle('hidden');
             };
@@ -176,8 +481,14 @@
 
             // --- Set active link based on current URL ---
             sidebarLinks.forEach(link => {
-                const linkPath = link.getAttribute('href');
-                if (currentPath === linkPath || (linkPath !== '/' && currentPath.startsWith(linkPath))) {
+                const linkPath = link.href;
+
+                // Logika active link disempurnakan
+                // 1. Cocokkan jika URL saat ini sama persis dengan link
+                // 2. ATAU jika link bukan 'home' DAN URL saat ini dimulai dengan link tsb
+                if (currentUrl === linkPath) {
+                    link.classList.add('active');
+                } else if (linkPath !== homeUrl && currentUrl.startsWith(linkPath)) {
                     link.classList.add('active');
                 }
             });

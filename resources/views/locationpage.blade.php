@@ -264,7 +264,7 @@
             $isPicIt = auth()->check() && in_array(auth()->id(), $projectPicIt);
 
             // Otorisasi diberikan jika user adalah Staff IT, Manajer, ATAU seorang helper.
-            $isAuthorized = $isManager || $isHelper || $isPicIt;
+            $isAuthorized = $isManager || $isHelper || $isPicIt || $isStaffIT;
 
             $isAuthorizedViewChecklist = $isManager || $isStaffIT || $isHelper || $isPicIt;
 
@@ -439,8 +439,8 @@
                 <!-- Task Progress Section -->
                 <div class="w-100" style="width: 100%;">
                     <div style="width: 100%;">
-                        <h2 class="fw-bold">Item Checklist {{ $totalItemSesuaiCount }} of
-                            {{ $totalItemCount }}</h2>
+                        <h5 class="fw-bold">Item Checklist {{ $totalItemSesuaiCount }} of
+                            {{ $totalItemCount }}</h5>
 
                         <div class="progress mt-2" style="height: 25px;">
                             <div class="progress-bar progress-bar-striped progress-bar-animated bg-success"
@@ -599,7 +599,7 @@
                         <!-- Header PM (Tombol, Timeline) -->
                         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
                             <div class="me-3">
-                                <h3 class="text-primary mb-0"><strong>PERAKITAN ASSET PM</strong></h3>
+                                <h5 class="text-primary mb-0"><strong>PERAKITAN ASSET PM</strong></h5>
                                 @if ($pm_timeline_start && $pm_timeline_end)
                                     <div class="timeline-container @if ($isAuthorized) editable-timeline @endif"
                                         @if ($isAuthorized) data-bs-toggle="modal" 
@@ -793,7 +793,7 @@
                         <!-- Header PK (Tombol, Timeline) -->
                         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
                             <div class="me-3">
-                                <h3 class="text-danger mb-0"><strong>PERAKITAN ASSET PK</strong></h3>
+                                <h5 class="text-danger mb-0"><strong>PERAKITAN ASSET PK</strong></h5>
                                 @if ($pk_timeline_start && $pk_timeline_end)
                                     <div class="timeline-container @if ($isAuthorized) editable-timeline @endif"
                                         @if ($isAuthorized) data-bs-toggle="modal" 
@@ -989,7 +989,7 @@
                         <!-- Header Office (Tombol, Timeline) -->
                         <div class="d-flex justify-content-between align-items:center mb-3 flex-wrap">
                             <div class="me-3">
-                                <h3 class="text-success mb-0"><strong>PERAKITAN ASSET OFFICE</strong></h3>
+                                <h5 class="text-success mb-0"><strong>PERAKITAN ASSET OFFICE</strong></h5>
                                 @if ($office_timeline_start && $office_timeline_end)
                                     <div class="timeline-container @if ($isAuthorized) editable-timeline @endif"
                                         @if ($isAuthorized) data-bs-toggle="modal" 
@@ -1179,16 +1179,16 @@
                                 <div id="detail_modal_component_list" class="px-2">
                                     <!-- Daftar komponen akan di-generate oleh JavaScript di sini -->
                                     <!-- Contoh item:
-                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="component-list-item">
-                                                                                                                                                                                                                                                                                                                                                                                                                                <div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                    <span class="component-name">DISPENSER</span>
-                                                                                                                                                                                                                                                                                                                                                                                                                                </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                <div class="d-flex align-items-center gap-2">
-                                                                                                                                                                                                                                                                                                                                                                                                                                    <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
-                                                                                                                                                                                                                                                                                                                                                                                                                                    <button class="btn btn-primary btn-sm">Update</button>
-                                                                                                                                                                                                                                                                                                                                                                                                                                </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                            -->
+                                                                                                                                                                                                                                                                                                                                                                                                                                    <div class="component-list-item">
+                                                                                                                                                                                                                                                                                                                                                                                                                                        <div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                            <span class="component-name">DISPENSER</span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                        </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                        <div class="d-flex align-items-center gap-2">
+                                                                                                                                                                                                                                                                                                                                                                                                                                            <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                            <button class="btn btn-primary btn-sm">Update</button>
+                                                                                                                                                                                                                                                                                                                                                                                                                                        </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                    </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                    -->
                                 </div>
                             </div>
                         </div>

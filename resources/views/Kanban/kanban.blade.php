@@ -1015,7 +1015,7 @@
                     `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="column-title-icon"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>`;
             }
             const isLockedTitle = listTitleLower.includes('in progress') || listTitleLower.includes('done') ||
-                listTitleLower.includes('complete');
+                listTitleLower.includes('complete') || listTitleLower.includes('to do'); // <-- TAMBAHKAN INI
 
             // [MODIFIKASI] Menghapus HTML .add-card-form dari innerHTML
             column.innerHTML =

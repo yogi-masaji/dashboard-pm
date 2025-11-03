@@ -65,16 +65,16 @@
             }
 
             /*
-                      CATATAN: CSS untuk .progress-circle tidak ada di file ini.
-                      Jika lingkaran progress (progress-circle) Anda masih terlalu besar,
-                      Anda perlu mengecilkan 'width' dan 'height'-nya di file CSS utama Anda
-                      (mungkin di app.css atau yang di-load oleh Layouts.app).
-                      Contoh:
-                      .progress-circle {
-                        width: 60px !important;
-                        height: 60px !important;
-                      }
-                    */
+                              CATATAN: CSS untuk .progress-circle tidak ada di file ini.
+                              Jika lingkaran progress (progress-circle) Anda masih terlalu besar,
+                              Anda perlu mengecilkan 'width' dan 'height'-nya di file CSS utama Anda
+                              (mungkin di app.css atau yang di-load oleh Layouts.app).
+                              Contoh:
+                              .progress-circle {
+                                width: 60px !important;
+                                height: 60px !important;
+                              }
+                            */
         </style>
         <!-- Akhir CSS Tambahan -->
 
@@ -276,7 +276,7 @@
             </header>
 
             <div class="mt-4">
-                <h2 class="mb-3">Active Projects</h2>
+                <h5 class="mb-3">Active Projects</h5>
 
                 <div class="row g-4 row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4">
 
