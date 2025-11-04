@@ -65,16 +65,16 @@
             }
 
             /*
-                              CATATAN: CSS untuk .progress-circle tidak ada di file ini.
-                              Jika lingkaran progress (progress-circle) Anda masih terlalu besar,
-                              Anda perlu mengecilkan 'width' dan 'height'-nya di file CSS utama Anda
-                              (mungkin di app.css atau yang di-load oleh Layouts.app).
-                              Contoh:
-                              .progress-circle {
-                                width: 60px !important;
-                                height: 60px !important;
-                              }
-                            */
+                                  CATATAN: CSS untuk .progress-circle tidak ada di file ini.
+                                  Jika lingkaran progress (progress-circle) Anda masih terlalu besar,
+                                  Anda perlu mengecilkan 'width' dan 'height'-nya di file CSS utama Anda
+                                  (mungkin di app.css atau yang di-load oleh Layouts.app).
+                                  Contoh:
+                                  .progress-circle {
+                                    width: 60px !important;
+                                    height: 60px !important;
+                                  }
+                                */
         </style>
         <!-- Akhir CSS Tambahan -->
 
@@ -278,7 +278,28 @@
             <div class="mt-4">
                 <h5 class="mb-3">Active Projects</h5>
 
-                <div class="row g-4 row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4">
+                <!-- [BARU] Filter Bar -->
+                <div class="row g-3 mb-3 align-items-center">
+                    <div class="col-md-8 col-lg-9">
+                        <div class="input-group">
+                            <span class="input-group-text" id="search-icon"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control" id="projectSearchInput"
+                                placeholder="Search by project name..." aria-label="Search project"
+                                aria-describedby="search-icon">
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-lg-3">
+                        <select class="form-select" id="projectStatusFilter" aria-label="Filter by status">
+                            <option value="all" selected>All Status</option>
+                            <option value="New Project">New Project</option>
+                            <option value="On-going">On-going</option>
+                            <option value="Finished">Finished</option>
+                        </select>
+                    </div>
+                </div>
+                <!-- Akhir Filter Bar -->
+
+                <div class="row g-4 row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4" id="projectListContainer">
 
                     @foreach ($projects as $p)
                         @php
@@ -295,7 +316,9 @@
                         @endphp
 
 
-                        <div class="col">
+                        <!-- [MODIFIKASI] Menambahkan class 'project-col' dan data attributes -->
+                        <div class="col project-col" data-project-name="{{ $p->project_name }}"
+                            data-project-status="{{ $p->status }}">
 
                             <div class="card h-100 project-card"
                                 onclick="window.location='{{ route('location.page', ['project_name' => $p->project_name]) }}'">
@@ -383,6 +406,59 @@
                 // text.textContent = `${percent}%`; // Baris ini tidak lagi diperlukan
             });
         </script>
+
+        <!-- [BARU] Script untuk filter proyek -->
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const searchInput = document.getElementById('projectSearchInput');
+                const statusFilter = document.getElementById('projectStatusFilter');
+                // [MODIFIKASI] Menggunakan ID yang ditambahkan ke row container
+                const projectListContainer = document.getElementById('projectListContainer');
+
+                if (projectListContainer) {
+                    const allProjectCards = projectListContainer.querySelectorAll('.project-col');
+
+                    function filterProjects() {
+                        if (!searchInput || !statusFilter) {
+                            console.warn('Filter elements not found.');
+                            return;
+                        }
+
+                        const searchText = searchInput.value.toLowerCase().trim();
+                        const selectedStatus = statusFilter.value;
+
+                        allProjectCards.forEach(card => {
+                            const projectName = (card.dataset.projectName || '').toLowerCase();
+                            const projectStatus = card.dataset.projectStatus || '';
+
+                            // Cek kecocokan
+                            const nameMatch = projectName.includes(searchText);
+                            const statusMatch = (selectedStatus === 'all') || (projectStatus ===
+                            selectedStatus);
+
+                            // Tampilkan atau sembunyikan card
+                            if (nameMatch && statusMatch) {
+                                card.style.display = ''; // Tampilkan
+                            } else {
+                                card.style.display = 'none'; // Sembunyikan
+                            }
+                        });
+                    }
+
+                    // Tambahkan event listeners
+                    if (searchInput) {
+                        searchInput.addEventListener('input', filterProjects);
+                    }
+                    if (statusFilter) {
+                        statusFilter.addEventListener('change', filterProjects);
+                    }
+                } else {
+                    console.warn('Project list container (#projectListContainer) not found.');
+                }
+            });
+        </script>
+        <!-- Akhir script filter -->
+
         <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
         {{-- <script>
             $(document).ready(function() {
