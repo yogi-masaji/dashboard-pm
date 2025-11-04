@@ -19,6 +19,7 @@ use App\Models\ItemLog;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\PDF;
+use Illuminate\Support\Facades\Schema; // [FIX] Import Schema
 
 class ItemController extends Controller
 {
@@ -381,9 +382,20 @@ class ItemController extends Controller
         $itemExits = ItemExit::where('project_code', $projectCode)
             ->where('jenis_permintaan', $type)
             ->get();
-        $itemAdmins = ItemAdmin::where('project_code', $projectCode)
-            // ->where('jenis_permintaan', $type) // ItemAdmin might not have this field
-            ->get();
+
+        // [FIX] Logika filter ItemAdmin diperbaiki
+        $itemAdminsQuery = ItemAdmin::where('project_code', $projectCode);
+        // Hanya filter by 'jenis_permintaan' jika kolomnya ada di tabel
+        if (Schema::hasColumn((new ItemAdmin)->getTable(), 'jenis_permintaan')) {
+            $itemAdminsQuery->where('jenis_permintaan', $type);
+        } else {
+            // Jika kolom tidak ada, asumsikan semua item admin adalah 'IR'.
+            // Jadi, jika user minta 'POR', jangan tampilkan item admin sama sekali.
+            if ($type == 'POR') {
+                $itemAdminsQuery->whereRaw('1 = 0'); // Paksa hasil kosong
+            }
+        }
+        $itemAdmins = $itemAdminsQuery->get();
 
         // [BARU] Ambil item asset
         $itemAssets = ItemAsset::where('project_code', $projectCode)
@@ -838,7 +850,9 @@ class ItemController extends Controller
                     $dirty = true;
                 }
 
-                if (in_array('jenis_permintaan', $item->getFillable()) && $item->jenis_permintaan != $submittedData['jenis_permintaan']) {
+                // [FIX] Ganti 'property_exists' dengan 'Schema::hasColumn'
+                // Ini akan mengupdate properti jika kolomnya ada di DB, tanpa bergantung pada $fillable
+                if (Schema::hasColumn($item->getTable(), 'jenis_permintaan') && $item->jenis_permintaan != $submittedData['jenis_permintaan']) {
                     $logChange('Updated', $item, 'jenis_permintaan', $item->jenis_permintaan, $submittedData['jenis_permintaan']);
                     $item->jenis_permintaan = $submittedData['jenis_permintaan'];
                     $dirty = true;
@@ -856,14 +870,23 @@ class ItemController extends Controller
                     'quantity' => $submittedData['quantity'],
                 ];
 
+                // Cek $fillable tetap penting untuk 'create' (mass assignment)
                 if (in_array('jenis_permintaan', (new $modelClass)->getFillable())) {
                     $newItemData['jenis_permintaan'] = $submittedData['jenis_permintaan'];
                 }
 
                 $newItem = $modelClass::create($newItemData);
 
-                // Log creation
-                $logChange('Created', $newItem, 'Item Baru', null, $newItem->nama_item . ' (Qty: ' . $newItem->quantity . ')');
+                // [FIX] Jika 'jenis_permintaan' tidak ada di $fillable TAPI ada di tabel, set manual
+                if (!in_array('jenis_permintaan', $newItem->getFillable()) && Schema::hasColumn($newItem->getTable(), 'jenis_permintaan')) {
+                    $newItem->jenis_permintaan = $submittedData['jenis_permintaan'];
+                    $newItem->save(); // Simpan lagi untuk set 'jenis_permintaan'
+                    // Log terpisah untuk 'jenis_permintaan'
+                    $logChange('Created', $newItem, 'Item Baru & Jenis Permintaan', null, $newItem->nama_item . ' (Qty: ' . $newItem->quantity . ', Jenis: ' . $newItem->jenis_permintaan . ')');
+                } else {
+                    // Log creation (normal)
+                    $logChange('Created', $newItem, 'Item Baru', null, $newItem->nama_item . ' (Qty: ' . $newItem->quantity . ')');
+                }
             }
         }
 

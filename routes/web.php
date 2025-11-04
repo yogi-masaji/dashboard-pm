@@ -15,6 +15,7 @@ use App\Http\Controllers\KanbanController;
 use App\Http\Controllers\HomController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\PengerjaanInfra;
+use App\Http\Controllers\RabController;
 use App\Models\User;
 
 
@@ -176,11 +177,19 @@ Route::middleware(['auth'])->group(function () {
         // Aksi untuk menyimpan file yang diupload
         Route::post('/upload', [HomController::class, 'store'])->name('store');
     });
+    Route::prefix('project/{project_code}/rab')->name('rab.')->group(function () {
+        // Rute untuk mengambil data history (JSON)
+        Route::get('/', [RabController::class, 'index'])->name('index');
+        // Aksi untuk menyimpan file yang diupload
+        Route::post('/upload', [RabController::class, 'store'])->name('store');
+    });
+    //  Rute untuk melihat file PDF RAB berdasarkan ID history
+    Route::get('/rab/view/{id}', [RabController::class, 'show'])->name('rab.show');
     // Rute untuk melihat file PDF berdasarkan ID history
     Route::get('/hom/view/{id}', [HomController::class, 'show'])->name('hom.show');
     Route::get('/pengerjaan-infra/{project_name}', [PengerjaanInfra::class, 'showCurrentProject'])->name('pengerjaan.infra');
 
-    // [BARU] Rute untuk Pengerjaan Infra
+    // Rute untuk Pengerjaan Infra
     Route::post('/project/{project_code}/tasks-v2/infra/store', [TaskV2Controller::class, 'storeInfraTask'])->name('tasks.v2.infra.store');
     Route::post('/project/{project_code}/tasks-v2/infra/store-kantong', [TaskV2Controller::class, 'storeKantongInfra'])->name('tasks.v2.infra.storeKantong');
     Route::put('/project/{project_code}/tasks-v2/infra/update', [TaskV2Controller::class, 'updateInfraInfo'])->name('tasks.v2.infra.update');

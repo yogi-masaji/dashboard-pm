@@ -287,6 +287,12 @@
             $infraDoneStatus = ['Aktif'];
             $isOperation = auth()->check() && auth()->user()->role == 'Operation';
             $isOpertaionAndIT = $isOperation && $isStaffIT;
+
+            // [BARU] Ambil data RAB terbaru
+            $latestRab = \App\Models\RabHistory::where('project_code', $project_code)
+                ->orderBy('created_at', 'desc')
+                ->first();
+            $latestRabName = $latestRab ? $latestRab->original_name : 'Belum ada file';
         @endphp
 
 
@@ -356,7 +362,7 @@
                         <div class="mb-3">
                             <strong>Alamat:</strong> <span class="text-muted">{{ $alamat }}</span>
                         </div>
-                        <div class="mb-3">
+                        {{-- <div class="mb-3">
                             <div class="d-flex justify-content-start align-items-center">
                                 <div>
                                     <strong>HOM :</strong><span class="text-muted">{{ $latestHomName }}</span>
@@ -382,6 +388,36 @@
                                     <?php endif; ?>
                                 </div>
 
+                            </div>
+                        </div> --}}
+
+                        {{-- [DIUBAH] Blok RAB --}}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-start align-items-center">
+                                <div>
+                                    <strong>RAB :</strong><span class="text-muted">{{ $latestRabName }}</span>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-2">
+                                    <!-- View RAB Button -->
+                                    <button type="button" class="btn btn-outline-info btn-sm d-flex align-items-center"
+                                        id="viewLatestRabBtn"> {{-- ID Unik --}}
+                                        <i class="bi bi-eye-fill me-1"></i> View RAB
+                                    </button>
+                                    <?php if ($isAuthorized): ?>
+                                    <button type="button" class="btn btn-outline-primary btn-sm d-flex align-items-center"
+                                        data-bs-toggle="modal" data-bs-target="#RabUploadModal"> {{-- Target Modal Unik --}}
+                                        <i class="bi bi-cloud-upload-fill me-1"></i> Upload RAB
+                                    </button>
+
+                                    <button type="button"
+                                        class="btn btn-outline-secondary btn-sm d-flex align-items-center"
+                                        data-bs-toggle="modal" data-bs-target="#RabHistoryModal" id="viewRabHistoryBtn">
+                                        {{-- ID & Target Unik --}}
+                                        <i class="bi bi-clock-history me-1"></i> History RAB
+                                    </button>
+                                    <?php endif; ?>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1660,6 +1696,76 @@
             </div>
         </div>
 
+        <!-- [BARU] Modal untuk Upload RAB PDF -->
+        <div class="modal fade" id="RabUploadModal" tabindex="-1" aria-labelledby="RabUploadModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="RabUploadModalLabel">Upload Rencana Anggaran Biaya (RAB) PDF</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="{{ route('rab.store', ['project_code' => $project_code]) }}" method="POST"
+                        enctype="multipart/form-data">
+                        @csrf
+                        <div class="modal-body">
+                            <p>File akan disimpan sebagai <strong>Rab_{{ Str::slug($project_name, '_') }}.pdf</strong> dan
+                                dicatat dalam history.</p>
+                            <div class="mb-3">
+                                <label for="rab_pdf_upload" class="form-label">Pilih file PDF:</label>
+                                <input type="file" class="form-control" id="rab_pdf_upload" name="rab_pdf"
+                                    accept=".pdf" required>
+                                <small class="text-muted">Maks: 20MB, Tipe: .pdf</small>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-upload me-1"></i> Upload
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- [BARU] Modal untuk History RAB -->
+        <div class="modal fade" id="RabHistoryModal" tabindex="-1" aria-labelledby="RabHistoryModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="RabHistoryModalLabel">Riwayat File RAB: {{ $project_name }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tanggal Upload</th>
+                                        <th>Nama File</th>
+                                        <th>Diupload Oleh</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rab_history_table_body">
+                                    <!-- Baris riwayat akan dimasukkan di sini oleh JavaScript -->
+                                    <tr>
+                                        <td colspan="4" class="text-center">Memuat riwayat...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
         <div class="modal fade" id="ProjectHistoryModal" tabindex="-1" aria-labelledby="ProjectHistoryModalLabel"
             aria-hidden="true">
             <div class="modal-dialog modal-xl modal-dialog-scrollable">
@@ -1769,6 +1875,12 @@
             const homHistoryModalEl = document.getElementById('HomHistoryModal');
             // [BARU] Variabel untuk tombol View HOM
             const viewLatestHomBtn = document.getElementById('viewLatestHomBtn');
+
+            // [BARU] Variabel untuk Modal RAB History
+            const rabHistoryModalEl = document.getElementById('RabHistoryModal');
+            // [BARU] Variabel untuk tombol View RAB
+            const viewLatestRabBtn = document.getElementById('viewLatestRabBtn');
+
 
             // [DIUBAH] Event listener untuk modal edit timeline
             if (editTimelineModal) {
@@ -2108,6 +2220,7 @@
                                         </tr>
                                     `;
                                     historyTableBody.insertAdjacentHTML('beforeend', row);
+
                                 });
                             } else {
                                 historyTableBody.innerHTML =
@@ -2121,6 +2234,129 @@
                         });
                 });
             }
+
+            // [BARU] Event listener untuk tombol View RAB
+            if (viewLatestRabBtn) {
+                viewLatestRabBtn.addEventListener('click', function() {
+                    let historyUrl =
+                        "{{ route('rab.index', ['project_code' => ':projectCode']) }}"; // [DIUBAH] route('rab.index')
+                    historyUrl = historyUrl.replace(':projectCode', projectCode);
+
+                    this.disabled = true;
+                    this.innerHTML = `<i class="bi bi-hourglass-split me-2"></i> Loading...`;
+
+                    fetch(historyUrl)
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error(
+                                    'Gagal mengambil data riwayat RAB.'); // [DIUBAH] Pesan error
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            const histories = data.history;
+                            if (histories && histories.length > 0) {
+                                const latestRab = histories[0]; // Ambil yang terbaru
+                                let viewUrl =
+                                    "{{ route('rab.show', ['id' => ':id']) }}"; // [DIUBAH] route('rab.show')
+                                viewUrl = viewUrl.replace(':id', latestRab.id);
+                                window.open(viewUrl, '_blank');
+                            } else {
+                                this.innerHTML = `<i class="bi bi-x-circle-fill me-2"></i> No File`;
+                                setTimeout(() => {
+                                    this.disabled = false;
+                                    this.innerHTML =
+                                        `<i class="bi bi-eye-fill me-2"></i> View RAB`; // [DIUBAH] Teks tombol
+                                }, 2000);
+                                return;
+                            }
+                            this.disabled = false;
+                            this.innerHTML =
+                                `<i class="bi bi-eye-fill me-2"></i> View RAB`; // [DIUBAH] Teks tombol
+                        })
+                        .catch(error => {
+                            console.error('Error fetching latest RAB:', error); // [DIUBAH] Pesan error
+                            this.innerHTML =
+                                `<i class="bi bi-exclamation-triangle-fill me-2"></i> Error`;
+                            setTimeout(() => {
+                                this.disabled = false;
+                                this.innerHTML =
+                                    `<i class="bi bi-eye-fill me-2"></i> View RAB`; // [DIUBAH] Teks tombol
+                            }, 2000);
+                        });
+                });
+            }
+
+            // [BARU] Event listener untuk memuat history RAB
+            if (rabHistoryModalEl) {
+                rabHistoryModalEl.addEventListener('show.bs.modal', function() {
+                    const historyTableBody = document.getElementById(
+                        'rab_history_table_body'); // [DIUBAH] ID Table body
+
+                    historyTableBody.innerHTML =
+                        `<tr><td colspan="4" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
+
+                    let historyUrl =
+                        "{{ route('rab.index', ['project_code' => ':projectCode']) }}"; // [DIUBAH] route('rab.index')
+                    historyUrl = historyUrl.replace(':projectCode', projectCode);
+
+                    fetch(historyUrl)
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error(
+                                    'Gagal mengambil data riwayat RAB.'); // [DIUBAH] Pesan error
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            historyTableBody.innerHTML = '';
+                            const histories = data.history;
+
+                            if (histories && histories.length > 0) {
+                                histories.forEach(history => {
+                                    let viewUrl =
+                                        "{{ route('rab.show', ['id' => ':id']) }}"; // [DIUBAH] route('rab.show')
+                                    viewUrl = viewUrl.replace(':id', history.id);
+
+                                    const uploadDate = new Date(history.created_at)
+                                        .toLocaleString('id-ID', {
+                                            day: '2-digit',
+                                            month: 'short',
+                                            year: 'numeric',
+                                            hour: '2-digit',
+                                            minute: '2-digit'
+                                        });
+
+                                    const uploaderName = history.uploader ? history.uploader
+                                        .name : 'N/A';
+
+                                    const row = `
+                                        <tr>
+                                            <td>${uploadDate}</td>
+                                            <td>${history.original_name}</td>
+                                            <td>${uploaderName}</td>
+                                            <td>
+                                                <a href="${viewUrl}" target="_blank" class="btn btn-primary btn-sm">
+                                                    <i class="bi bi-eye-fill me-1"></i> View PDF
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    `;
+                                    historyTableBody.insertAdjacentHTML('beforeend', row);
+                                });
+                            } else {
+                                historyTableBody.innerHTML =
+                                    `<tr><td colspan="4" class="text-center text-muted">Belum ada riwayat file RAB.</td></tr>`; // [DIUBAH] Teks
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error fetching RAB history:', error); // [DIUBAH] Pesan error
+                            historyTableBody.innerHTML =
+                                `<tr><td colspan="4" class="text-center text-danger">Terjadi kesalahan saat memuat riwayat.</td></tr>`;
+                        });
+                });
+            }
+
 
             // Event listener untuk Project History
             projectHistoryModalEl.addEventListener('show.bs.modal', function() {

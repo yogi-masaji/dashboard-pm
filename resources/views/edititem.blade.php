@@ -191,13 +191,15 @@
                                                             name="quantity_admin[]" min="1"
                                                             value="{{ $item->quantity }}" required>
                                                     </div>
+                                                    {{-- [FIX] Un-comment logic 'selected' dan tambahkan null check --}}
                                                     <div class="col-md-2">
                                                         <select class="form-select form-select-sm"
                                                             name="jenis_permintaan_admin[]">
-                                                            <option value="IR" {{-- ItemAdmin tidak punya jenis_permintaan di model asli, tapi tambahkan jika ada --}}
-                                                                {{-- {{ $item->jenis_permintaan == 'IR' ? 'selected' : '' }} --}}>
+                                                            <option value="IR"
+                                                                {{ ($item->jenis_permintaan ?? 'IR') == 'IR' ? 'selected' : '' }}>
                                                                 IR</option>
-                                                            <option value="POR" {{-- {{ $item->jenis_permintaan == 'POR' ? 'selected' : '' }} --}}>
+                                                            <option value="POR"
+                                                                {{ ($item->jenis_permintaan ?? 'IR') == 'POR' ? 'selected' : '' }}>
                                                                 POR</option>
                                                         </select>
                                                     </div>
