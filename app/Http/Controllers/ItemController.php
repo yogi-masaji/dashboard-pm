@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\PDF;
 use Illuminate\Support\Facades\Schema; // [FIX] Import Schema
+use Illuminate\Support\Collection; // [BARU] Import Collection
 
 class ItemController extends Controller
 {
@@ -274,6 +275,9 @@ class ItemController extends Controller
     {
         $project = Project::where('project_code', $projectCode)->firstOrFail();
 
+        // [BARU] Versi pertama selalu 1
+        $submissionVersion = 1;
+
         Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => 'Entry']);
         Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => 'Exit']);
         Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => 'Admin']);
@@ -292,6 +296,7 @@ class ItemController extends Controller
                     $item->nama_item = $namaItemEntry;
                     $item->quantity = $quantityEntryList[$entryIndex];
                     $item->jenis_permintaan = $jenisPermintaanEntryList[$entryIndex] ?? 'IR';
+                    $item->submission_version = $submissionVersion; // [BARU] Set versi
                     $item->save();
                 }
             }
@@ -311,6 +316,7 @@ class ItemController extends Controller
                     $item->nama_item = $namaItemExit;
                     $item->quantity = $quantityExitList[$exitIndex];
                     $item->jenis_permintaan = $jenisPermintaanExitList[$exitIndex] ?? 'IR';
+                    $item->submission_version = $submissionVersion; // [BARU] Set versi
                     $item->save();
                 }
             }
@@ -329,6 +335,7 @@ class ItemController extends Controller
                     $item->nama_kantong = 'Admin';
                     $item->nama_item = $namaItemAdmin;
                     $item->quantity = $quantityAdminList[$adminIndex];
+                    $item->submission_version = $submissionVersion; // [BARU] Set versi
                     // The ItemAdmin model does not have 'jenis_permintaan' by default.
                     // $item->jenis_permintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
                     $item->save();
@@ -358,6 +365,7 @@ class ItemController extends Controller
                                 'nama_item' => $namaItem,
                                 'quantity' => $quantityList[$itemIndex],
                                 'jenis_permintaan' => $jenisPermintaanList[$itemIndex] ?? 'IR',
+                                'submission_version' => $submissionVersion, // [BARU] Set versi
                             ]);
                         }
                     }
@@ -426,10 +434,14 @@ class ItemController extends Controller
         // =================================================================
         // START: Logic for grouping checklist items
         // =================================================================
-        $itemEntries = ItemEntry::where('project_code', $project->project_code)->get();
-        $itemExits = ItemExit::where('project_code', $project->project_code)->get();
-        $itemAdmins = ItemAdmin::where('project_code', $project->project_code)->get();
-        $itemAssets = ItemAsset::where('project_code', $project->project_code)->get(); // [BARU] Ambil Item Asset
+
+        // [MODIFIKASI] Hanya ambil item dari versi submission TERBARU untuk checklist
+        $latestVersion = $this->getLatestVersion($project->project_code);
+
+        $itemEntries = ItemEntry::where('project_code', $project->project_code)->where('submission_version', $latestVersion)->get();
+        $itemExits = ItemExit::where('project_code', $project->project_code)->where('submission_version', $latestVersion)->get();
+        $itemAdmins = ItemAdmin::where('project_code', $project->project_code)->where('submission_version', $latestVersion)->get();
+        $itemAssets = ItemAsset::where('project_code', $project->project_code)->where('submission_version', $latestVersion)->get(); // [BARU] Ambil Item Asset
 
         // Combine all items into one collection, adding a 'type' identifier
         $allItems = collect([]);
@@ -769,14 +781,49 @@ class ItemController extends Controller
         $total_pm = $request->query('total_pm', 1);
         $total_pk = $request->query('total_pk', 1);
 
-        // Fetch existing items from the database without grouping by kantong
-        $itemEntries = ItemEntry::where('project_code', $projectCode)->get();
-        $itemExits = ItemExit::where('project_code', $projectCode)->get();
-        $itemAdmins = ItemAdmin::where('project_code', $projectCode)->get();
-        // [BARU] Ambil item asset dan kelompokkan berdasarkan kantong
-        $itemAssets = ItemAsset::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
+        // [MODIFIKASI] Ambil semua item, lalu kelompokkan berdasarkan versi
+        $itemEntries = ItemEntry::where('project_code', $projectCode)->get()->groupBy('submission_version');
+        $itemExits = ItemExit::where('project_code', $projectCode)->get()->groupBy('submission_version');
+        $itemAdmins = ItemAdmin::where('project_code', $projectCode)->get()->groupBy('submission_version');
+        $itemAssets = ItemAsset::where('project_code', $projectCode)->get()->groupBy('submission_version');
 
-        return view('edititem', compact('project', 'itemEntries', 'itemExits', 'itemAdmins', 'itemAssets', 'total_pm', 'total_pk'));
+        // [BARU] Gabungkan semua kunci versi untuk mendapatkan daftar lengkap
+        $allVersionKeys = $itemEntries->keys()
+            ->merge($itemExits->keys())
+            ->merge($itemAdmins->keys())
+            ->merge($itemAssets->keys())
+            ->unique()
+            ->sort();
+
+        // [BARU] Jika tidak ada item sama sekali, default ke array kosong
+        if ($allVersionKeys->isEmpty()) {
+            // Ini seharusnya tidak terjadi jika 'store' sudah benar, tapi sebagai pengaman
+            // Sebenarnya, jika kosong, harus redirect ke 'additem'
+            $itemCount = ItemEntry::where('project_code', $projectCode)->count() +
+                ItemExit::where('project_code', $projectCode)->count() +
+                ItemAdmin::where('project_code', $projectCode)->count() +
+                ItemAsset::where('project_code', $projectCode)->count();
+
+            if ($itemCount == 0) {
+                // Mungkin lebih baik redirect ke additem jika belum ada item sama sekali
+                // return redirect()->route('additem', ['project_code' => $projectCode]); 
+                // Untuk saat ini, kirim data kosong saja
+            }
+        }
+
+        // [BARU] Susun data berdasarkan versi untuk view
+        $versionsData = new Collection();
+        foreach ($allVersionKeys as $version) {
+            $versionsData[$version] = [
+                'itemEntries' => $itemEntries->get($version, collect()),
+                'itemExits' => $itemExits->get($version, collect()),
+                'itemAdmins' => $itemAdmins->get($version, collect()),
+                // Penting: Kelompokkan lagi item asset berdasarkan nama kantong *di dalam* versi
+                'itemAssets' => $itemAssets->get($version, collect())->groupBy('nama_kantong'),
+            ];
+        }
+
+        return view('edititem', compact('project', 'versionsData', 'total_pm', 'total_pk'));
     }
 
     // [MODIFIED] update function rewritten to log changes
@@ -785,14 +832,21 @@ class ItemController extends Controller
         $project = Project::where('project_code', $projectCode)->firstOrFail();
         $userId = Auth::id();
 
+        // [BARU] Ambil versi submission dari form
+        $submissionVersion = $request->input('submission_version');
+        if (!$submissionVersion) {
+            // Fallback jika 'submission_version' tidak dikirim (seharusnya tidak terjadi)
+            return redirect()->back()->with('error', 'Versi submission tidak ditemukan.');
+        }
+
         // Helper function to log changes
-        $logChange = function ($action, $item, $field = null, $oldValue = null, $newValue = null) use ($userId, $projectCode) {
+        $logChange = function ($action, $item, $field = null, $oldValue = null, $newValue = null) use ($userId, $projectCode, $submissionVersion) {
             ItemLog::create([
                 'user_id' => $userId,
                 'project_code' => $projectCode,
                 'nama_item' => $item->nama_item,
                 'kantong' => $item->nama_kantong,
-                'action' => $action,
+                'action' => $action . ' (V' . $submissionVersion . ')', // Tambahkan info versi ke log
                 'field_changed' => $field,
                 'old_value' => $oldValue,
                 'new_value' => $newValue,
@@ -800,18 +854,19 @@ class ItemController extends Controller
         };
 
         // --- Process Updates, Creates, and Deletes ---
-        $this->processItems($request, 'entry', ItemEntry::class, $projectCode, $logChange);
-        $this->processItems($request, 'exit', ItemExit::class, $projectCode, $logChange);
-        $this->processItems($request, 'admin', ItemAdmin::class, $projectCode, $logChange);
-        $this->processAssetItems($request, $projectCode, $logChange); // [BARU] Proses item asset
+        // [MODIFIKASI] Kirim $submissionVersion ke helper
+        $this->processItems($request, 'entry', ItemEntry::class, $projectCode, $submissionVersion, $logChange);
+        $this->processItems($request, 'exit', ItemExit::class, $projectCode, $submissionVersion, $logChange);
+        $this->processItems($request, 'admin', ItemAdmin::class, $projectCode, $submissionVersion, $logChange);
+        $this->processAssetItems($request, $projectCode, $submissionVersion, $logChange); // [BARU] Proses item asset
 
         // Redirect back to the project detail page
         return redirect()->route('location.page', ['project_name' => $project->project_name])
-            ->with('success', 'Project items updated successfully.');
+            ->with('success', 'Item pengajuan (Versi ' . $submissionVersion . ') berhasil diperbarui.');
     }
 
     // [BARU] Helper function to process items for update
-    private function processItems(Request $request, $type, $modelClass, $projectCode, callable $logChange)
+    private function processItems(Request $request, $type, $modelClass, $projectCode, $submissionVersion, callable $logChange)
     {
         $kantongName = ucfirst($type);
 
@@ -834,7 +889,11 @@ class ItemController extends Controller
         }
 
         // Get existing items from DB, keyed by item name for easy lookup
-        $existingItems = $modelClass::where('project_code', $projectCode)->get()->keyBy('nama_item');
+        // [MODIFIKASI] Filter berdasarkan submission_version
+        $existingItems = $modelClass::where('project_code', $projectCode)
+            ->where('submission_version', $submissionVersion)
+            ->get()
+            ->keyBy('nama_item');
 
         // Find items to update or create
         foreach ($submittedItems as $namaItem => $submittedData) {
@@ -868,6 +927,7 @@ class ItemController extends Controller
                     'nama_kantong' => $kantongName,
                     'nama_item' => $submittedData['nama_item'],
                     'quantity' => $submittedData['quantity'],
+                    'submission_version' => $submissionVersion, // [MODIFIKASI] Set versi
                 ];
 
                 // Cek $fillable tetap penting untuk 'create' (mass assignment)
@@ -899,14 +959,18 @@ class ItemController extends Controller
     }
 
     // [BARU] Helper function to process dynamic asset items for update
-    private function processAssetItems(Request $request, $projectCode, callable $logChange)
+    private function processAssetItems(Request $request, $projectCode, $submissionVersion, callable $logChange)
     {
         // Get all submitted kantong titles
         $submittedKantongTitles = $request->input("nama_kantong_asset", []);
         if (!is_array($submittedKantongTitles)) $submittedKantongTitles = [];
 
         // Get all existing asset items from DB, grouped by kantong
-        $existingKantongs = ItemAsset::where('project_code', $projectCode)->get()->groupBy('nama_kantong');
+        // [MODIFIKASI] Filter berdasarkan submission_version
+        $existingKantongs = ItemAsset::where('project_code', $projectCode)
+            ->where('submission_version', $submissionVersion)
+            ->get()
+            ->groupBy('nama_kantong');
         $existingKantongTitles = $existingKantongs->keys()->toArray();
 
         $processedKantongTitles = [];
@@ -964,6 +1028,7 @@ class ItemController extends Controller
                             'nama_item' => $submittedData['nama_item'],
                             'quantity' => $submittedData['quantity'],
                             'jenis_permintaan' => $submittedData['jenis_permintaan'],
+                            'submission_version' => $submissionVersion, // [MODIFIKASI] Set versi
                         ]);
                         $logChange('Created', $newItem, 'Item Baru', null, $newItem->nama_item . ' (Qty: ' . $newItem->quantity . ')');
                     }
@@ -984,6 +1049,7 @@ class ItemController extends Controller
                         'nama_item' => $submittedData['nama_item'],
                         'quantity' => $submittedData['quantity'],
                         'jenis_permintaan' => $submittedData['jenis_permintaan'],
+                        'submission_version' => $submissionVersion, // [MODIFIKASI] Set versi
                     ]);
                     $logChange('Created', $newItem, 'Kantong & Item Baru', null, $kantongTitle . ' / ' . $newItem->nama_item);
                 }
@@ -1032,5 +1098,157 @@ class ItemController extends Controller
             ->get();
 
         return view('item_log_details', compact('project', 'date', 'logs'));
+    }
+
+    // [BARU] Helper untuk mendapatkan versi terbaru
+    private function getLatestVersion($projectCode)
+    {
+        $v1 = ItemEntry::where('project_code', $projectCode)->max('submission_version');
+        $v2 = ItemExit::where('project_code', $projectCode)->max('submission_version');
+        $v3 = ItemAdmin::where('project_code', $projectCode)->max('submission_version');
+        $v4 = ItemAsset::where('project_code', $projectCode)->max('submission_version');
+
+        return max($v1, $v2, $v3, $v4, 1); // Default ke 1 jika tidak ada data
+    }
+
+    /**
+     * [BARU] Menampilkan form untuk membuat submission baru,
+     * pre-filled dengan data dari versi terbaru.
+     */
+    public function createSubmission(Request $request, $projectCode)
+    {
+        $project = Project::where('project_code', $projectCode)->firstOrFail();
+
+        // Dapatkan versi terbaru
+        $latestVersion = $this->getLatestVersion($projectCode);
+
+        // Ambil data dari versi terbaru
+        $itemEntries = ItemEntry::where('project_code', $projectCode)->where('submission_version', $latestVersion)->get();
+        $itemExits = ItemExit::where('project_code', $projectCode)->where('submission_version', $latestVersion)->get();
+        $itemAdmins = ItemAdmin::where('project_code', $projectCode)->where('submission_version', $latestVersion)->get();
+        $itemAssets = ItemAsset::where('project_code', $projectCode)->where('submission_version', $latestVersion)->get()->groupBy('nama_kantong');
+
+        // Dapatkan nomor versi berikutnya
+        $newVersion = $latestVersion + 1;
+
+        // Kirim data ke view baru (misal: 'createsubmission.blade.php')
+        // View ini akan mirip dengan 'edititem' atau 'additem'
+        return view('createsubmission', compact(
+            'project',
+            'itemEntries',
+            'itemExits',
+            'itemAdmins',
+            'itemAssets',
+            'newVersion'
+        ));
+    }
+
+    /**
+     * [BARU] Menyimpan data dari form 'createSubmission' sebagai versi baru.
+     */
+    public function storeSubmission(Request $request, $projectCode)
+    {
+        $project = Project::where('project_code', $projectCode)->firstOrFail();
+
+        // Dapatkan nomor versi baru dari helper
+        $newVersion = $this->getLatestVersion($projectCode) + 1;
+
+        // Pastikan kantong default ada
+        Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => 'Entry']);
+        Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => 'Exit']);
+        Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => 'Admin']);
+
+        // ---- Process Item Entry ----
+        $namaItemEntryList = $request->input("nama_item_entry", []);
+        $quantityEntryList = $request->input("quantity_entry", []);
+        $jenisPermintaanEntryList = $request->input("jenis_permintaan_entry", []);
+
+        if (is_array($namaItemEntryList)) {
+            foreach ($namaItemEntryList as $entryIndex => $namaItemEntry) {
+                if (!empty($namaItemEntry) && ($quantityEntryList[$entryIndex] ?? 0) > 0) {
+                    ItemEntry::create([
+                        'project_code' => $projectCode,
+                        'nama_kantong' => 'Entry',
+                        'nama_item' => $namaItemEntry,
+                        'quantity' => $quantityEntryList[$entryIndex],
+                        'jenis_permintaan' => $jenisPermintaanEntryList[$entryIndex] ?? 'IR',
+                        'submission_version' => $newVersion, // [BARU] Set versi baru
+                    ]);
+                }
+            }
+        }
+
+        // ---- Process Item Exit ----
+        $namaItemExitList = $request->input("nama_item_exit", []);
+        $quantityExitList = $request->input("quantity_exit", []);
+        $jenisPermintaanExitList = $request->input("jenis_permintaan_exit", []);
+
+        if (is_array($namaItemExitList)) {
+            foreach ($namaItemExitList as $exitIndex => $namaItemExit) {
+                if (!empty($namaItemExit) && ($quantityExitList[$exitIndex] ?? 0) > 0) {
+                    ItemExit::create([
+                        'project_code' => $projectCode,
+                        'nama_kantong' => 'Exit',
+                        'nama_item' => $namaItemExit,
+                        'quantity' => $quantityExitList[$exitIndex],
+                        'jenis_permintaan' => $jenisPermintaanExitList[$exitIndex] ?? 'IR',
+                        'submission_version' => $newVersion, // [BARU] Set versi baru
+                    ]);
+                }
+            }
+        }
+
+        // ---- Process Item Admin ----
+        $namaItemAdminList = $request->input("nama_item_admin", []);
+        $quantityAdminList = $request->input("quantity_admin", []);
+        $jenisPermintaanAdminList = $request->input("jenis_permintaan_admin", []);
+
+        if (is_array($namaItemAdminList)) {
+            foreach ($namaItemAdminList as $adminIndex => $namaItemAdmin) {
+                if (!empty($namaItemAdmin) && ($quantityAdminList[$adminIndex] ?? 0) > 0) {
+                    ItemAdmin::create([
+                        'project_code' => $projectCode,
+                        'nama_kantong' => 'Admin',
+                        'nama_item' => $namaItemAdmin,
+                        'quantity' => $quantityAdminList[$adminIndex],
+                        'submission_version' => $newVersion, // [BARU] Set versi baru
+                        // 'jenis_permintaan' => $jenisPermintaanAdminList[$adminIndex] ?? 'IR',
+                    ]);
+                }
+            }
+        }
+
+        // [BARU] ---- Process Item Asset ----
+        $kantongAssetTitles = $request->input("nama_kantong_asset", []);
+        if (is_array($kantongAssetTitles)) {
+            foreach ($kantongAssetTitles as $index => $kantongTitle) {
+                if (empty($kantongTitle)) continue;
+
+                Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => $kantongTitle]);
+
+                $namaItemList = $request->input("nama_item_asset_{$index}", []);
+                $quantityList = $request->input("quantity_asset_{$index}", []);
+                $jenisPermintaanList = $request->input("jenis_permintaan_asset_{$index}", []);
+
+                if (is_array($namaItemList)) {
+                    foreach ($namaItemList as $itemIndex => $namaItem) {
+                        if (!empty($namaItem) && ($quantityList[$itemIndex] ?? 0) > 0) {
+                            ItemAsset::create([
+                                'project_code' => $projectCode,
+                                'nama_kantong' => $kantongTitle,
+                                'nama_item' => $namaItem,
+                                'quantity' => $quantityList[$itemIndex],
+                                'jenis_permintaan' => $jenisPermintaanList[$itemIndex] ?? 'IR',
+                                'submission_version' => $newVersion, // [BARU] Set versi baru
+                            ]);
+                        }
+                    }
+                }
+            }
+        }
+
+        // [BARU] Redirect kembali ke halaman edit utama, yang sekarang akan menampilkan versi baru
+        return redirect()->route('edititem', ['project_code' => $projectCode])
+            ->with('success', 'Pengajuan Versi ' . $newVersion . ' berhasil dibuat.');
     }
 }

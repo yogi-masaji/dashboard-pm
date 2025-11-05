@@ -9,7 +9,7 @@ use App\Models\Kantong; // Pastikan model Kantong di-import
 use App\Models\AccessKantong; // Pastikan model AccessKantong di-import
 use App\Models\TaskV2; // Mengganti Task dengan TaskV2
 use App\Models\ItemEntry;
-
+use App\Models\ItemAsset;
 use App\Models\ItemExit;
 use App\Models\ItemAdmin;
 use Carbon\Carbon;
@@ -227,6 +227,34 @@ class ProjectController extends Controller
     public function displayProjects(Request $request)
     {
         $projects = Project::all();
+
+        // [BARU] Dapatkan semua versi submission untuk semua project
+        $versions = collect()
+            ->merge(ItemEntry::select('project_code', 'submission_version')->distinct()->get())
+            ->merge(ItemExit::select('project_code', 'submission_version')->distinct()->get())
+            ->merge(ItemAdmin::select('project_code', 'submission_version')->distinct()->get())
+            ->merge(ItemAsset::select('project_code', 'submission_version')->distinct()->get())
+            ->unique(function ($item) {
+                // Pastikan item ada dan memiliki properti sebelum diakses
+                if (isset($item) && isset($item['project_code']) && isset($item['submission_version'])) {
+                    return $item['project_code'] . $item['submission_version'];
+                }
+                return rand(); // Fallback jika data tidak valid
+            })
+            ->filter(function ($item) {
+                // Filter data yang tidak lengkap
+                return isset($item) && isset($item['project_code']) && isset($item['submission_version']);
+            })
+            ->groupBy('project_code')
+            ->map(function ($group) {
+                return $group->pluck('submission_version')->sort()->values();
+            });
+
+        // [BARU] Tambahkan data versi ke setiap project
+        foreach ($projects as $project) {
+            $project->submission_versions = $versions->get($project->project_code, collect());
+        }
+
         return view('projects', compact('projects'));
     }
 

@@ -82,7 +82,7 @@
                                     <th>Project Code</th>
                                     <th>Category</th>
                                     {{-- MODIFIKASI: Menambahkan class untuk memotong teks --}}
-                                    <th class="truncate-cell">Company</th>
+                                    {{-- <th class="truncate-cell">Company</th> --}}
                                     <th>PIC</th>
                                     <th>Target Live</th>
                                     {{-- MODIFIKASI: Menambahkan class .notes-cell di <th> --}}
@@ -109,10 +109,10 @@
                                         <td>{{ $p->project_code }}</td>
                                         <td>{{ $p->project_category }}</td>
                                         {{-- MODIFIKASI: Menambahkan class & tooltip --}}
-                                        <td class="truncate-cell" data-bs-toggle="tooltip" data-bs-placement="top"
+                                        {{-- <td class="truncate-cell" data-bs-toggle="tooltip" data-bs-placement="top"
                                             title="{{ $p->perusahaan }}">
                                             {{ $p->perusahaan }}
-                                        </td>
+                                        </td> --}}
                                         <td>{{ $p->pic }}</td>
                                         <td>{{ $p->target_live_project }}</td>
                                         {{-- MODIFIED: Added a class and attributes for tooltip functionality --}}
@@ -174,27 +174,15 @@
                                                     </a>
                                                 @endif
 
-                                                {{-- Tombol Download/Download IR & POR untuk Admin dan Manajer --}}
-                                                <div class="dropdown mb-1 d-inline-block">
-                                                    <button class="btn btn-sm btn-secondary dropdown-toggle" type="button"
-                                                        data-bs-toggle="dropdown" aria-expanded="false">
-                                                        <i class="bi bi-download"></i> Download IR/POR
-                                                    </button>
-                                                    <ul class="dropdown-menu">
-                                                        <li>
-                                                            <a class="dropdown-item"
-                                                                href="{{ route('invoice', ['project_code' => $p->project_code, 'type' => 'IR']) }}">
-                                                                <i class="bi bi-file-earmark-text"></i> Download IR
-                                                            </a>
-                                                        </li>
-                                                        <li>
-                                                            <a class="dropdown-item"
-                                                                href="{{ route('invoice', ['project_code' => $p->project_code, 'type' => 'POR']) }}">
-                                                                <i class="bi bi-file-earmark-text"></i> Download POR
-                                                            </a>
-                                                        </li>
-                                                    </ul>
-                                                </div>
+                                                {{-- [MODIFIKASI] Tombol "Download IR/POR" diubah menjadi Modal Trigger --}}
+                                                <button type="button" class="btn btn-sm btn-secondary mb-1"
+                                                    data-bs-toggle="modal" data-bs-target="#invoiceVersionModal"
+                                                    data-project-code="{{ $p->project_code }}"
+                                                    data-project-name="{{ $p->project_name }}"
+                                                    data-versions="{{ $p->submission_versions->toJson() }}">
+                                                    <i class="bi bi-download"></i> Download IR/POR
+                                                </button>
+
                                                 <a href="{{ route('item-logs.dates', ['project_code' => $p->project_code]) }}"
                                                     class="btn btn-sm btn-info mb-1" title="Lihat History Perubahan Item">
                                                     <i class="bi bi-clock-history"></i> History
@@ -244,6 +232,28 @@
             </div>
         </div>
 
+        {{-- [BARU] Modal untuk Memilih Versi Invoice --}}
+        <div class="modal fade" id="invoiceVersionModal" tabindex="-1" aria-labelledby="invoiceVersionModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="invoiceVersionModalLabel">Pilih Pengajuan POR/IR</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Pilih pengajuan untuk <strong id="invoiceProjectName"></strong>:</p>
+                        <ul class="list-group" id="invoiceVersionList">
+                            {{-- List akan diisi oleh JavaScript --}}
+                        </ul>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
         <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
@@ -277,6 +287,59 @@
                 const projectNameInModal = document.getElementById('projectNameInModal');
                 projectNameInModal.textContent = projectName;
             });
+
+            // [BARU] JavaScript untuk Modal Invoice
+            const invoiceVersionModal = document.getElementById('invoiceVersionModal');
+            if (invoiceVersionModal) {
+                invoiceVersionModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const projectCode = button.getAttribute('data-project-code');
+                    const projectName = button.getAttribute('data-project-name');
+                    const versions = JSON.parse(button.getAttribute('data-versions'));
+
+                    const modalTitle = document.getElementById('invoiceVersionModalLabel');
+                    const modalProjectName = document.getElementById('invoiceProjectName');
+                    const versionList = document.getElementById('invoiceVersionList');
+
+                    // Set nama project
+                    modalTitle.textContent = `Pilih Pengajuan - ${projectName}`;
+                    modalProjectName.textContent = projectName;
+
+                    // Kosongkan list sebelumnya
+                    versionList.innerHTML = '';
+
+                    if (versions && versions.length > 0) {
+                        versions.forEach(version => {
+                            // Buat route URL
+                            // Penting: Gunakan 'submission_version' di route, dan 'type' sebagai query string
+                            let irUrl =
+                                "{{ route('invoice', ['project_code' => ':code', 'submission_version' => ':ver']) }}?type=IR";
+                            irUrl = irUrl.replace(':code', projectCode).replace(':ver', version);
+
+                            let porUrl =
+                                "{{ route('invoice', ['project_code' => ':code', 'submission_version' => ':ver']) }}?type=POR";
+                            porUrl = porUrl.replace(':code', projectCode).replace(':ver', version);
+
+                            const li = document.createElement('li');
+                            li.className =
+                                'list-group-item d-flex justify-content-between align-items-center';
+                            li.innerHTML = `
+                                <strong>Versi ${version}</strong>
+                                <div>
+                                    <a href="${irUrl}" class="btn btn-outline-primary btn-sm">Buka IR</a>
+                                    <a href="${porUrl}" class="btn btn-outline-primary btn-sm ms-2">Buka POR</a>
+                                </div>
+                            `;
+                            versionList.appendChild(li);
+                        });
+                    } else {
+                        const li = document.createElement('li');
+                        li.className = 'list-group-item text-muted';
+                        li.textContent = 'Belum ada versi pengajuan untuk project ini.';
+                        versionList.appendChild(li);
+                    }
+                });
+            }
         </script>
     @endsection
 

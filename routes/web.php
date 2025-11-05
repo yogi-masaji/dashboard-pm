@@ -109,14 +109,21 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/project/{project_code}/add-item', [ItemController::class, 'store'])->name('additem.store');
     Route::get('/project/{project_code}/edit-item', [ItemController::class, 'edit'])->name('edititem');
     Route::put('/project/{project_code}/edit-item', [ItemController::class, 'update'])->name('edititem.update');
+
+    // [BARU] Rute untuk membuat submission baru
+    Route::get('/project/{project_code}/create-submission', [ItemController::class, 'createSubmission'])->name('submission.create');
+    Route::post('/project/{project_code}/store-submission', [ItemController::class, 'storeSubmission'])->name('submission.store');
+
+
     Route::put('/projects/{project_code}/tasks/v2/timeline/{type}', [TaskV2Controller::class, 'updateTimeline'])->name('tasks.v2.timeline.update');
     // [BARU] Rute untuk log histori item
     Route::get('/project/{project_code}/item-logs', [ItemController::class, 'showLogDates'])->name('item-logs.dates');
     Route::get('/project/{project_code}/item-logs/{date}', [ItemController::class, 'showLogByDate'])->name('item-logs.details');
 
 
-    Route::get('/invoice/{project_code}', [InvoiceController::class, 'show'])->name('invoice');
-    Route::get('/invoice/{project_code}/pdf/{type}', [InvoiceController::class, 'generatePDF'])->name('invoice.pdf');
+    // [MODIFIKASI] Rute invoice sekarang menerima {submission_version} opsional
+    Route::get('/invoice/{project_code}/{submission_version?}', [InvoiceController::class, 'show'])->name('invoice');
+    Route::get('/invoice/{project_code}/pdf/{type}/{submission_version?}', [InvoiceController::class, 'generatePDF'])->name('invoice.pdf');
 
 
     Route::get('/location/{project_name}', [ItemController::class, 'showCurrentProject'])

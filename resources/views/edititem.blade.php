@@ -18,6 +18,18 @@
         flex-shrink: 0;
         /* Mencegah tombol mengecil */
     }
+
+    /* [BARU] Style untuk card versi */
+    .card-header-version {
+        background-color: #f8f9fa;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    /* [BARU] Style untuk form baru yang di-clone */
+    .new-submission-card {
+        border: 2px dashed #0d6efd;
+        /* Border biru putus-putus */
+    }
 </style>
 
 <body>
@@ -25,325 +37,423 @@
 
     @section('content')
         <div class="homeheader">
-            <h5 class="bolder">Edit Item Project Data (Model: {{ $project->model_parkir }})</h5>
+            {{-- [UI EDIT] Mengubah judul --}}
+            <h5 class="bolder">Edit Item (Model: {{ $project->model_parkir }})</h5>
+            <div class="topproject">
+                {{-- [UI EDIT] Mengubah teks --}}
+                <p class="title-project">Kode Lokasi : {{ $project->project_code }}</p>
+                <input type="hidden" name="project_code" value="{{ $project->project_code }}" readonly>
+            </div>
         </div>
 
-        <main>
-            {{-- Form points to the 'edititem.update' route with PUT method --}}
-            <form class="itemform" method="post"
-                action="{{ route('edititem.update', ['project_code' => $project->project_code]) }}">
-                @csrf
-                @method('PUT')
+        <main class="py-3">
 
-                <div class="topproject">
-                    <p class="title-project">Project Code : {{ $project->project_code }}</p>
-                    <input type="hidden" name="project_code" value="{{ $project->project_code }}" readonly>
-                </div>
+            {{-- [MODIFIKASI] Loop utama untuk setiap versi pengajuan --}}
+            @forelse($versionsData as $version => $data)
+                {{-- [PERBAIKAN] Logika untuk menentukan tanggal submission yang benar --}}
+                @php
+                    $submission_date = $project->created_at; // Default untuk v1
+                    if ($version > 1) {
+                        // Jika v2+, cari tanggal item pertama dari versi ini
+                        $first_item =
+                            $data['itemEntries']->first() ??
+                            ($data['itemExits']->first() ??
+                                ($data['itemAdmins']->first() ?? $data['itemAssets']->flatten()->first()));
+                        if ($first_item) {
+                            $submission_date = $first_item->created_at;
+                        }
+                    }
+                @endphp
+                {{-- [MODIFIKASI] Tambahkan ID unik untuk card, agar bisa di-clone --}}
+                <div class="card mb-4" id="version-card-{{ $version }}">
+                    <div class="card-header card-header-version">
+                        {{-- [UI EDIT] Menghapus H4 dan menambah Teks POR --}}
+                        {{-- Tampilkan ID POR/IR unik untuk versi ini --}}
+                        <p class="mb-0 text-muted">
+                            Nomor IR:
+                            {{-- [PERBAIKAN] Gunakan $submission_date yang benar --}}
+                            IR.{{ $submission_date->format('Y.m.d') }}-{{ $project->id_por_ir }}-{{ str_pad($version, 2, '0', STR_PAD_LEFT) }}
+                        </p>
+                        <p class="mb-0 text-muted">
+                            Nomor POR:
+                            {{-- [PERBAIKAN] Gunakan $submission_date yang benar --}}
+                            POR.{{ $submission_date->format('Y.m.d') }}-{{ $project->id_por_ir }}-{{ str_pad($version, 2, '0', STR_PAD_LEFT) }}
+                        </p>
+                    </div>
+                    <div class="card-body">
+                        {{-- [MODIFIKASI] Form sekarang ada di dalam loop, satu per versi --}}
+                        <form class="itemform" method="post"
+                            action="{{ route('edititem.update', ['project_code' => $project->project_code]) }}">
+                            @csrf
+                            @method('PUT')
 
-                <div class="item-form-content">
-                    <div class="itemkantongform">
-                        {{-- Menggunakan Bootstrap Accordion --}}
-                        <div class="accordion" id="itemAccordion">
+                            {{-- [MODIFIKASI] Hidden input untuk mengirimkan versi mana yang di-update --}}
+                            <input type="hidden" name="submission_version" value="{{ $version }}">
 
-                            <!-- ENTRY CONTROL SYSTEM & HARDWARE -->
-                            <div class="accordion-item">
-                                <h2 class="accordion-header" id="headingEntry">
-                                    <button class="accordion-button text-primary fw-bold" type="button"
-                                        data-bs-toggle="collapse" data-bs-target="#collapseEntry" aria-expanded="true"
-                                        aria-controls="collapseEntry">
-                                        ENTRY CONTROL SYSTEM & HARDWARE
-                                    </button>
-                                </h2>
-                                <div id="collapseEntry" class="accordion-collapse collapse" aria-labelledby="headingEntry"
-                                    data-bs-parent="#itemAccordion">
-                                    <div class="accordion-body">
-                                        <div id="entry-items-container">
-                                            @php $noEntry = 1; @endphp
-                                            {{-- Loop through existing entry items from the database --}}
-                                            @foreach ($itemEntries as $item)
-                                                <div class="row align-items-center g-2 mb-2">
-                                                    <div class="col-auto"><button type="button"
-                                                            class="btn btn-outline-danger btn-sm"
-                                                            onclick="this.closest('.row').remove()"><i
-                                                                class="bi bi-trash3"></i></button></div>
-                                                    <div class="col-auto"><span
-                                                            class="fw-semibold">{{ $noEntry++ }}.</span>
-                                                    </div>
-                                                    <div class="col">
-                                                        <input type="text" class="form-control form-control-sm"
-                                                            name="nama_item_entry[]" value="{{ $item->nama_item }}"
-                                                            required>
-                                                    </div>
-                                                    <div class="col-md-2">
-                                                        <input type="number" class="form-control form-control-sm"
-                                                            name="quantity_entry[]" min="1"
-                                                            value="{{ $item->quantity }}" required>
-                                                    </div>
-                                                    <div class="col-md-2">
-                                                        <select class="form-select form-select-sm"
-                                                            name="jenis_permintaan_entry[]">
-                                                            <option value="IR"
-                                                                {{ $item->jenis_permintaan == 'IR' ? 'selected' : '' }}>
-                                                                IR</option>
-                                                            <option value="POR"
-                                                                {{ $item->jenis_permintaan == 'POR' ? 'selected' : '' }}>
-                                                                POR</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                        <button type="button"
-                                            class="btn btn-primary btn-sm mt-2 align-self-start itembutton"
-                                            data-container="entry-items-container" data-type="entry"
-                                            data-default-quantity="{{ $total_pm }}">+ New Item</button>
-                                    </div>
-                                </div>
-                            </div>
+                            <div class="item-form-content">
+                                <div class="itemkantongform">
+                                    {{-- [MODIFIKASI] Accordion ID dibuat unik per versi --}}
+                                    <div class="accordion" id="itemAccordion_v{{ $version }}">
 
-                            <!-- EXIT CONTROL SYSTEM & HARDWARE -->
-                            <div class="accordion-item">
-                                <h2 class="accordion-header" id="headingExit">
-                                    <button class="accordion-button collapsed fw-bold text-danger" type="button"
-                                        data-bs-toggle="collapse" data-bs-target="#collapseExit" aria-expanded="false"
-                                        aria-controls="collapseExit">
-                                        EXIT CONTROL SYSTEM & HARDWARE
-                                    </button>
-                                </h2>
-                                <div id="collapseExit" class="accordion-collapse collapse" aria-labelledby="headingExit"
-                                    data-bs-parent="#itemAccordion">
-                                    <div class="accordion-body">
-                                        <div id="exit-items-container">
-                                            @php $noExit = 1; @endphp
-                                            {{-- Loop through existing exit items from the database --}}
-                                            @foreach ($itemExits as $item)
-                                                <div class="row align-items-center g-2 mb-2">
-                                                    <div class="col-auto"><button type="button"
-                                                            class="btn btn-outline-danger btn-sm"
-                                                            onclick="this.closest('.row').remove()"><i
-                                                                class="bi bi-trash3"></i></button></div>
-                                                    <div class="col-auto"><span
-                                                            class="fw-semibold">{{ $noExit++ }}.</span>
-                                                    </div>
-                                                    <div class="col">
-                                                        <input type="text" class="form-control form-control-sm"
-                                                            name="nama_item_exit[]" value="{{ $item->nama_item }}"
-                                                            required>
-                                                    </div>
-                                                    <div class="col-md-2">
-                                                        <input type="number" class="form-control form-control-sm"
-                                                            name="quantity_exit[]" min="1"
-                                                            value="{{ $item->quantity }}" required>
-                                                    </div>
-                                                    <div class="col-md-2">
-                                                        <select class="form-select form-select-sm"
-                                                            name="jenis_permintaan_exit[]">
-                                                            <option value="IR"
-                                                                {{ $item->jenis_permintaan == 'IR' ? 'selected' : '' }}>
-                                                                IR</option>
-                                                            <option value="POR"
-                                                                {{ $item->jenis_permintaan == 'POR' ? 'selected' : '' }}>
-                                                                POR</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                        <button type="button"
-                                            class="btn btn-danger btn-sm mt-2 align-self-start itembutton"
-                                            data-container="exit-items-container" data-type="exit"
-                                            data-default-quantity="{{ $total_pk }}">+ New Item</button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- ADMINISTRATION & SERVER -->
-                            <div class="accordion-item">
-                                <h2 class="accordion-header" id="headingAdmin">
-                                    <button class="accordion-button collapsed text-warning fw-bold" type="button"
-                                        data-bs-toggle="collapse" data-bs-target="#collapseAdmin" aria-expanded="false"
-                                        aria-controls="collapseAdmin">
-                                        ADMINISTRATION & SERVER
-                                    </button>
-                                </h2>
-                                <div id="collapseAdmin" class="accordion-collapse collapse"
-                                    aria-labelledby="headingAdmin" data-bs-parent="#itemAccordion">
-                                    <div class="accordion-body">
-                                        <div id="admin-items-container">
-                                            @php $noAdmin = 1; @endphp
-                                            {{-- Loop through existing admin items from the database --}}
-                                            @foreach ($itemAdmins as $item)
-                                                <div class="row align-items-center g-2 mb-2">
-                                                    <div class="col-auto"><button type="button"
-                                                            class="btn btn-outline-danger btn-sm"
-                                                            onclick="this.closest('.row').remove()"><i
-                                                                class="bi bi-trash3"></i></button></div>
-                                                    <div class="col-auto"><span
-                                                            class="fw-semibold">{{ $noAdmin++ }}.</span>
-                                                    </div>
-                                                    <div class="col">
-                                                        <input type="text" class="form-control form-control-sm"
-                                                            name="nama_item_admin[]" value="{{ $item->nama_item }}"
-                                                            required>
-                                                    </div>
-                                                    <div class="col-md-2">
-                                                        <input type="number" class="form-control form-control-sm"
-                                                            name="quantity_admin[]" min="1"
-                                                            value="{{ $item->quantity }}" required>
-                                                    </div>
-                                                    {{-- [FIX] Un-comment logic 'selected' dan tambahkan null check --}}
-                                                    <div class="col-md-2">
-                                                        <select class="form-select form-select-sm"
-                                                            name="jenis_permintaan_admin[]">
-                                                            <option value="IR"
-                                                                {{ ($item->jenis_permintaan ?? 'IR') == 'IR' ? 'selected' : '' }}>
-                                                                IR</option>
-                                                            <option value="POR"
-                                                                {{ ($item->jenis_permintaan ?? 'IR') == 'POR' ? 'selected' : '' }}>
-                                                                POR</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                        <button type="button"
-                                            class="btn btn-secondary btn-sm mt-2 align-self-start itembutton"
-                                            data-container="admin-items-container" data-type="admin"
-                                            data-default-quantity="1">+
-                                            New Item</button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- [MODIFIKASI] Loop untuk Asset Kantongs yang sudah ada --}}
-                            @if (isset($itemAssets) && $itemAssets->count() > 0)
-                                @foreach ($itemAssets as $kantongTitle => $items)
-                                    @php
-                                        // Buat index unik untuk kantong ini.
-                                        $kantongIndex = $loop->index;
-                                        $accordionId = 'collapseAsset' . $kantongIndex;
-                                        $headingId = 'headingAsset' . $kantongIndex;
-                                        $containerId = 'asset-items-container-' . $kantongIndex;
-                                    @endphp
-                                    <div class="accordion-item">
-                                        {{-- [MODIFIKASI] Header dibuat flex untuk menampung tombol hapus --}}
-                                        <h2 class="accordion-header d-flex align-items-center" id="{{ $headingId }}">
-                                            <button class="accordion-button text-success fw-bold" type="button"
-                                                data-bs-toggle="collapse" data-bs-target="#{{ $accordionId }}"
-                                                aria-expanded="true" aria-controls="{{ $accordionId }}">
-                                                {{ $kantongTitle }}
-                                            </button>
-                                            <!-- [BARU] Tombol Hapus Accordion -->
-                                            <button type="button"
-                                                class="btn btn-outline-danger btn-sm delete-accordion-btn me-2"
-                                                aria-label="Delete Asset">
-                                                <i class="bi bi-trash3-fill"></i>
-                                            </button>
-                                        </h2>
-                                        <div id="{{ $accordionId }}" class="accordion-collapse collapse show"
-                                            aria-labelledby="{{ $headingId }}" data-bs-parent="#itemAccordion">
-                                            <div class="accordion-body">
-                                                {{-- Hidden input untuk kantong title --}}
-                                                <input type="hidden" name="nama_kantong_asset[]"
-                                                    value="{{ $kantongTitle }}">
-
-                                                <div id="{{ $containerId }}">
-                                                    @php $noAsset = 1; @endphp
-                                                    @foreach ($items as $item)
-                                                        <div class="row align-items-center g-2 mb-2">
-                                                            {{-- Tombol hapus item (baris) --}}
-                                                            <div class="col-auto"><button type="button"
-                                                                    class="btn btn-outline-danger btn-sm"
-                                                                    onclick="this.closest('.row').remove()"><i
-                                                                        class="bi bi-trash3"></i></button></div>
-                                                            <div class="col-auto"><span
-                                                                    class="fw-semibold">{{ $noAsset++ }}.</span>
+                                        <!-- ENTRY CONTROL SYSTEM & HARDWARE -->
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header" id="headingEntry_v{{ $version }}">
+                                                <button class="accordion-button text-primary fw-bold" type="button"
+                                                    data-bs-toggle="collapse"
+                                                    data-bs-target="#collapseEntry_v{{ $version }}"
+                                                    aria-expanded="true"
+                                                    aria-controls="collapseEntry_v{{ $version }}">
+                                                    ENTRY CONTROL SYSTEM & HARDWARE
+                                                </button>
+                                            </h2>
+                                            {{-- [MODIFIKASI] ID dan data-bs-parent dibuat unik --}}
+                                            <div id="collapseEntry_v{{ $version }}"
+                                                class="accordion-collapse collapse"
+                                                aria-labelledby="headingEntry_v{{ $version }}"
+                                                data-bs-parent="#itemAccordion_v{{ $version }}">
+                                                <div class="accordion-body">
+                                                    {{-- [MODIFIKASI] ID container dibuat unik --}}
+                                                    <div id="entry-items-container_v{{ $version }}">
+                                                        @php $noEntry = 1; @endphp
+                                                        {{-- [MODIFIKASI] Loop dari $data['itemEntries'] --}}
+                                                        @foreach ($data['itemEntries'] as $item)
+                                                            <div class="row align-items-center g-2 mb-2">
+                                                                <div class="col-auto"><button type="button"
+                                                                        class="btn btn-outline-danger btn-sm"
+                                                                        onclick="this.closest('.row').remove()"><i
+                                                                            class="bi bi-trash3"></i></button></div>
+                                                                <div class="col-auto"><span
+                                                                        class="fw-semibold">{{ $noEntry++ }}.</span>
+                                                                </div>
+                                                                <div class="col">
+                                                                    <input type="text"
+                                                                        class="form-control form-control-sm"
+                                                                        name="nama_item_entry[]"
+                                                                        value="{{ $item->nama_item }}" required>
+                                                                </div>
+                                                                <div class="col-md-2">
+                                                                    <input type="number"
+                                                                        class="form-control form-control-sm"
+                                                                        name="quantity_entry[]" min="1"
+                                                                        value="{{ $item->quantity }}" required>
+                                                                </div>
+                                                                <div class="col-md-2">
+                                                                    <select class="form-select form-select-sm"
+                                                                        name="jenis_permintaan_entry[]">
+                                                                        <option value="IR"
+                                                                            {{ $item->jenis_permintaan == 'IR' ? 'selected' : '' }}>
+                                                                            IR</option>
+                                                                        <option value="POR"
+                                                                            {{ $item->jenis_permintaan == 'POR' ? 'selected' : '' }}>
+                                                                            POR</option>
+                                                                    </select>
+                                                                </div>
                                                             </div>
-                                                            <div class="col">
-                                                                <input type="text" class="form-control form-control-sm"
-                                                                    name="nama_item_asset_{{ $kantongIndex }}[]"
-                                                                    value="{{ $item->nama_item }}" required>
-                                                            </div>
-                                                            <div class="col-md-2">
-                                                                <input type="number" class="form-control form-control-sm"
-                                                                    name="quantity_asset_{{ $kantongIndex }}[]"
-                                                                    min="1" value="{{ $item->quantity }}"
-                                                                    required>
-                                                            </div>
-                                                            <div class="col-md-2">
-                                                                <select class="form-select form-select-sm"
-                                                                    name="jenis_permintaan_asset_{{ $kantongIndex }}[]">
-                                                                    <option value="IR"
-                                                                        {{ $item->jenis_permintaan == 'IR' ? 'selected' : '' }}>
-                                                                        IR</option>
-                                                                    <option value="POR"
-                                                                        {{ $item->jenis_permintaan == 'POR' ? 'selected' : '' }}>
-                                                                        POR</option>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-                                                    @endforeach
+                                                        @endforeach
+                                                    </div>
+                                                    {{-- [MODIFIKASI] data-container dibuat unik --}}
+                                                    <button type="button"
+                                                        class="btn btn-primary btn-sm mt-2 align-self-start itembutton"
+                                                        data-container="entry-items-container_v{{ $version }}"
+                                                        data-type="entry" data-default-quantity="{{ $total_pm }}">+ New
+                                                        Item</button>
                                                 </div>
-                                                <button type="button"
-                                                    class="btn btn-success btn-sm mt-2 align-self-start itembutton"
-                                                    data-container="{{ $containerId }}"
-                                                    data-type="asset_{{ $kantongIndex }}" data-default-quantity="1">+
-                                                    New Item</button>
                                             </div>
                                         </div>
-                                    </div>
-                                @endforeach
-                            @endif
-                            {{-- Akhir Loop Asset --}}
 
-                        </div>
+                                        <!-- EXIT CONTROL SYSTEM & HARDWARE -->
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header" id="headingExit_v{{ $version }}">
+                                                <button class="accordion-button collapsed fw-bold text-danger"
+                                                    type="button" data-bs-toggle="collapse"
+                                                    data-bs-target="#collapseExit_v{{ $version }}"
+                                                    aria-expanded="false"
+                                                    aria-controls="collapseExit_v{{ $version }}">
+                                                    EXIT CONTROL SYSTEM & HARDWARE
+                                                </button>
+                                            </h2>
+                                            <div id="collapseExit_v{{ $version }}" class="accordion-collapse collapse"
+                                                aria-labelledby="headingExit_v{{ $version }}"
+                                                data-bs-parent="#itemAccordion_v{{ $version }}">
+                                                <div class="accordion-body">
+                                                    <div id="exit-items-container_v{{ $version }}">
+                                                        @php $noExit = 1; @endphp
+                                                        {{-- [MODIFIKASI] Loop dari $data['itemExits'] --}}
+                                                        @foreach ($data['itemExits'] as $item)
+                                                            <div class="row align-items-center g-2 mb-2">
+                                                                <div class="col-auto"><button type="button"
+                                                                        class="btn btn-outline-danger btn-sm"
+                                                                        onclick="this.closest('.row').remove()"><i
+                                                                            class="bi bi-trash3"></i></button></div>
+                                                                <div class="col-auto"><span
+                                                                        class="fw-semibold">{{ $noExit++ }}.</span>
+                                                                </div>
+                                                                <div class="col">
+                                                                    <input type="text"
+                                                                        class="form-control form-control-sm"
+                                                                        name="nama_item_exit[]"
+                                                                        value="{{ $item->nama_item }}" required>
+                                                                </div>
+                                                                <div class="col-md-2">
+                                                                    <input type="number"
+                                                                        class="form-control form-control-sm"
+                                                                        name="quantity_exit[]" min="1"
+                                                                        value="{{ $item->quantity }}" required>
+                                                                </div>
+                                                                <div class="col-md-2">
+                                                                    <select class="form-select form-select-sm"
+                                                                        name="jenis_permintaan_exit[]">
+                                                                        <option value="IR"
+                                                                            {{ $item->jenis_permintaan == 'IR' ? 'selected' : '' }}>
+                                                                            IR</option>
+                                                                        <option value="POR"
+                                                                            {{ $item->jenis_permintaan == 'POR' ? 'selected' : '' }}>
+                                                                            POR</option>
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                    <button type="button"
+                                                        class="btn btn-danger btn-sm mt-2 align-self-start itembutton"
+                                                        data-container="exit-items-container_v{{ $version }}"
+                                                        data-type="exit" data-default-quantity="{{ $total_pk }}">+
+                                                        New Item</button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- ADMINISTRATION & SERVER -->
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header" id="headingAdmin_v{{ $version }}">
+                                                <button class="accordion-button collapsed text-warning fw-bold"
+                                                    type="button" data-bs-toggle="collapse"
+                                                    data-bs-target="#collapseAdmin_v{{ $version }}"
+                                                    aria-expanded="false"
+                                                    aria-controls="collapseAdmin_v{{ $version }}">
+                                                    ADMINISTRATION & SERVER
+                                                </button>
+                                            </h2>
+                                            <div id="collapseAdmin_v{{ $version }}"
+                                                class="accordion-collapse collapse"
+                                                aria-labelledby="headingAdmin_v{{ $version }}"
+                                                data-bs-parent="#itemAccordion_v{{ $version }}">
+                                                <div class="accordion-body">
+                                                    <div id="admin-items-container_v{{ $version }}">
+                                                        @php $noAdmin = 1; @endphp
+                                                        {{-- [MODIFIKASI] Loop dari $data['itemAdmins'] --}}
+                                                        @foreach ($data['itemAdmins'] as $item)
+                                                            <div class="row align-items-center g-2 mb-2">
+                                                                <div class="col-auto"><button type="button"
+                                                                        class="btn btn-outline-danger btn-sm"
+                                                                        onclick="this.closest('.row').remove()"><i
+                                                                            class="bi bi-trash3"></i></button></div>
+                                                                <div class="col-auto"><span
+                                                                        class="fw-semibold">{{ $noAdmin++ }}.</span>
+                                                                </div>
+                                                                <div class="col">
+                                                                    <input type="text"
+                                                                        class="form-control form-control-sm"
+                                                                        name="nama_item_admin[]"
+                                                                        value="{{ $item->nama_item }}" required>
+                                                                </div>
+                                                                <div class="col-md-2">
+                                                                    <input type="number"
+                                                                        class="form-control form-control-sm"
+                                                                        name="quantity_admin[]" min="1"
+                                                                        value="{{ $item->quantity }}" required>
+                                                                </div>
+                                                                <div class="col-md-2">
+                                                                    <select class="form-select form-select-sm"
+                                                                        name="jenis_permintaan_admin[]">
+                                                                        <option value="IR"
+                                                                            {{ ($item->jenis_permintaan ?? 'IR') == 'IR' ? 'selected' : '' }}>
+                                                                            IR</option>
+                                                                        <option value="POR"
+                                                                            {{ ($item->jenis_permintaan ?? 'IR') == 'POR' ? 'selected' : '' }}>
+                                                                            POR</option>
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                    <button type="button"
+                                                        class="btn btn-secondary btn-sm mt-2 align-self-start itembutton"
+                                                        data-container="admin-items-container_v{{ $version }}"
+                                                        data-type="admin" data-default-quantity="1">+
+                                                        New Item</button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {{-- [MODIFIKASI] Loop untuk Asset Kantongs dari $data['itemAssets'] --}}
+                                        @if (isset($data['itemAssets']) && $data['itemAssets']->count() > 0)
+                                            @foreach ($data['itemAssets'] as $kantongTitle => $items)
+                                                @php
+                                                    // Buat index unik untuk kantong ini.
+                                                    $kantongIndex = $loop->index;
+                                                    $accordionId = 'collapseAsset' . $kantongIndex . '_v' . $version;
+                                                    $headingId = 'headingAsset' . $kantongIndex . '_v' . $version;
+                                                    $containerId =
+                                                        'asset-items-container-' . $kantongIndex . '_v' . $version;
+                                                @endphp
+                                                <div class="accordion-item">
+                                                    <h2 class="accordion-header d-flex align-items-center"
+                                                        id="{{ $headingId }}">
+                                                        <button class="accordion-button text-success fw-bold"
+                                                            type="button" data-bs-toggle="collapse"
+                                                            data-bs-target="#{{ $accordionId }}" aria-expanded="true"
+                                                            aria-controls="{{ $accordionId }}">
+                                                            {{ $kantongTitle }}
+                                                        </button>
+                                                        <button type="button"
+                                                            class="btn btn-outline-danger btn-sm delete-accordion-btn me-2"
+                                                            aria-label="Delete Asset">
+                                                            <i class="bi bi-trash3-fill"></i>
+                                                        </button>
+                                                    </h2>
+                                                    <div id="{{ $accordionId }}"
+                                                        class="accordion-collapse collapse show"
+                                                        aria-labelledby="{{ $headingId }}"
+                                                        data-bs-parent="#itemAccordion_v{{ $version }}">
+                                                        <div class="accordion-body">
+                                                            <input type="hidden" name="nama_kantong_asset[]"
+                                                                value="{{ $kantongTitle }}">
+
+                                                            <div id="{{ $containerId }}">
+                                                                @php $noAsset = 1; @endphp
+                                                                @foreach ($items as $item)
+                                                                    <div class="row align-items-center g-2 mb-2">
+                                                                        <div class="col-auto"><button type="button"
+                                                                                class="btn btn-outline-danger btn-sm"
+                                                                                onclick="this.closest('.row').remove()"><i
+                                                                                    class="bi bi-trash3"></i></button>
+                                                                        </div>
+                                                                        <div class="col-auto"><span
+                                                                                class="fw-semibold">{{ $noAsset++ }}.</span>
+                                                                        </div>
+                                                                        <div class="col">
+                                                                            <input type="text"
+                                                                                class="form-control form-control-sm"
+                                                                                name="nama_item_asset_{{ $kantongIndex }}[]"
+                                                                                value="{{ $item->nama_item }}" required>
+                                                                        </div>
+                                                                        <div class="col-md-2">
+                                                                            <input type="number"
+                                                                                class="form-control form-control-sm"
+                                                                                name="quantity_asset_{{ $kantongIndex }}[]"
+                                                                                min="1"
+                                                                                value="{{ $item->quantity }}" required>
+                                                                        </div>
+                                                                        <div class="col-md-2">
+                                                                            <select class="form-select form-select-sm"
+                                                                                name="jenis_permintaan_asset_{{ $kantongIndex }}[]">
+                                                                                <option value="IR"
+                                                                                    {{ $item->jenis_permintaan == 'IR' ? 'selected' : '' }}>
+                                                                                    IR</option>
+                                                                                <option value="POR"
+                                                                                    {{ $item->jenis_permintaan == 'POR' ? 'selected' : '' }}>
+                                                                                    POR</option>
+                                                                            </select>
+                                                                        </div>
+                                                                    </div>
+                                                                @endforeach
+                                                            </div>
+                                                            <button type="button"
+                                                                class="btn btn-success btn-sm mt-2 align-self-start itembutton"
+                                                                data-container="{{ $containerId }}"
+                                                                data-type="asset_{{ $kantongIndex }}"
+                                                                data-default-quantity="1">+
+                                                                New Item</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        @endif
+                                        {{-- Akhir Loop Asset --}}
+
+                                    </div>
+                                </div>
+                            </div>
+
+                            {{-- [MODIFIKASI] Tombol Add New Asset sekarang ada di dalam form/card --}}
+                            <div class="px-3">
+                                <button type="button" class="btn btn-success btn-sm mt-3" data-bs-toggle="modal"
+                                    data-bs-target="#addAssetModal" {{-- [MODIFIKASI] Kirim data versi dan index asset ke modal --}}
+                                    data-version="{{ $version }}"
+                                    data-kantong-index-start="{{ isset($data['itemAssets']) ? $data['itemAssets']->count() : 0 }}">
+                                    <i class="bi bi-plus-circle"></i> Add New Asset
+                                </button>
+                            </div>
+
+                            <br>
+                            {{-- [MODIFIKASI] Tombol submit sekarang ada di dalam form/card --}}
+                            {{-- [UI EDIT] Mengubah teks tombol --}}
+                            <button type="submit" class="submitbutton btn my-3" style="margin-left: 10px;">
+                                Update Versi
+                            </button>
+                        </form>
                     </div>
                 </div>
-
-                {{-- [BARU] Tombol Add New Asset --}}
-                <div class="px-3">
-                    <button type="button" class="btn btn-success btn-sm mt-3" data-bs-toggle="modal"
-                        data-bs-target="#addAssetModal">
-                        <i class="bi bi-plus-circle"></i> Add New Asset
-                    </button>
+            @empty
+                {{-- [BARU] Tampilan jika tidak ada versi sama sekali --}}
+                <div class="alert alert-warning text-center">
+                    <p class="fs-5">Belum ada item yang ditambahkan untuk project ini.</p>
+                    <a href="{{ route('additem', ['project_code' => $project->project_code]) }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Tambah Item Pengajuan Pertama
+                    </a>
                 </div>
+            @endforelse
 
-                <br>
-                <button type="submit" class="submitbutton btn my-3" style="margin-left: 10px;">Update Items</button>
-            </form>
+            {{-- [BARU] Container untuk form baru yang di-clone --}}
+            <div id="new-submission-container"></div>
 
-            {{-- [MODIFIKASI] Modal Add Asset (UI sudah sesuai permintaan) --}}
-            <div class="modal fade" id="addAssetModal" tabindex="-1" aria-labelledby="addAssetModalLabel"
-                aria-hidden="true">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h1 class="modal-title fs-5" id="addAssetModalLabel">Pilih Tipe Asset</h1>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                aria-label="Close"></button>
+            {{-- [MODIFIKASI] Tombol untuk membuat pengajuan baru, hanya tampil jika sudah ada versi --}}
+            @if ($versionsData->count() > 0)
+                <div class="p-3 text-center border-top mt-4">
+                    {{-- [MODIFIKASI] Ubah <a> link menjadi <button> dengan ID --}}
+                    {{-- [UI EDIT] Mengubah teks tombol --}}
+                    {{-- [PERBAIKAN] Hapus data-original-date karena tidak dipakai lagi --}}
+                    <button type="button" class="btn btn-lg btn-success" id="createNewSubmissionBtn"
+                        data-latest-version="{{ $versionsData->keys()->max() }}">
+                        <i class="bi bi-plus-circle-fill"></i> Buat Pengajuan Baru
+                    </button>
+
+                </div>
+            @endif
+
+        </main>
+
+
+        {{-- [MODIFIKASI] Modal Add Asset (tetap global, di luar loop) --}}
+        <div class="modal fade" id="addAssetModal" tabindex="-1" aria-labelledby="addAssetModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5" id="addAssetModalLabel">Pilih Tipe Asset</h1>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        {{-- Menggunakan Select Dropdown --}}
+                        <div class="mb-3">
+                            <label for="assetTypeSelect" class="form-label">Pilih Tipe Asset:</label>
+                            <select class="form-select" id="assetTypeSelect">
+                                <option value="" selected disabled>-- Pilih Tipe --</option>
+                                <option value="fastlane">Fast Lane</option>
+                                <option value="semimanless">Semi Manless</option>
+                            </select>
                         </div>
-                        <div class="modal-body">
-                            {{-- Menggunakan Select Dropdown --}}
-                            <div class="mb-3">
-                                <label for="assetTypeSelect" class="form-label">Pilih Tipe Asset:</label>
-                                <select class="form-select" id="assetTypeSelect">
-                                    <option value="" selected disabled>-- Pilih Tipe --</option>
-                                    <option value="fastlane">Fast Lane</option>
-                                    <option value="semimanless">Semi Manless</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            {{-- Tombol Batal dan Tombol Tambah (Submit) --}}
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                            <button type="button" class="btn btn-primary" id="submitAssetBtn"
-                                data-bs-dismiss="modal">Tambah</button>
-                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        {{-- Tombol Batal dan Tombol Tambah (Submit) --}}
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn btn-primary" id="submitAssetBtn"
+                            data-bs-dismiss="modal">Tambah</button>
                     </div>
                 </div>
             </div>
-
-        </main>
+        </div>
     @endsection
 
     {{-- Menambahkan Bootstrap JS Bundle (diperlukan untuk Accordion) --}}
@@ -353,9 +463,7 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // [MODIFIKASI] Counter untuk accordion asset baru
-            // Dimulai dari jumlah asset yang sudah ada dari database
-            let assetKantongIndex = {{ isset($itemAssets) ? $itemAssets->count() : 0 }};
+            // [HAPUS] let assetKantongIndex = ... (dihapus dari global)
 
             // [BARU] Daftar item untuk asset
             const fastLaneItems = [
@@ -401,13 +509,16 @@
             }
 
             // [MODIFIKASI] Fungsi untuk membuat dan menambahkan accordion asset baru
-            function addAssetAccordion(title, items, kantongIndex) {
-                const accordionContainer = document.getElementById('itemAccordion');
+            // Sekarang menerima 'version' (bisa string, cth: 'v3' atau 'new')
+            function addAssetAccordion(title, items, kantongIndex, versionSuffix) {
+                // [MODIFIKASI] Target accordion container yang spesifik untuk versi itu
+                const accordionContainer = document.getElementById('itemAccordion' + versionSuffix);
                 if (!accordionContainer) return;
 
-                const accordionId = `collapseAsset${kantongIndex}`;
-                const headingId = `headingAsset${kantongIndex}`;
-                const containerId = `asset-items-container-${kantongIndex}`;
+                // [MODIFIKASI] Buat ID unik dengan versi
+                const accordionId = `collapseAsset${kantongIndex}${versionSuffix}`;
+                const headingId = `headingAsset${kantongIndex}${versionSuffix}`;
+                const containerId = `asset-items-container-${kantongIndex}${versionSuffix}`;
 
                 // Buat item rows HTML
                 let itemRowsHtml = '';
@@ -415,7 +526,6 @@
                     // Escape single quotes in item names
                     const cleanItem = item.replace(/'/g, "&apos;");
 
-                    // [MODIFIKASI] Baris baru yang ditambahkan (via + New Item) HARUS punya tombol hapus
                     itemRowsHtml += `
                     <div class="row align-items-center g-2 mb-2">
                          <div class="col-auto"><button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.row').remove()"><i class="bi bi-trash3"></i></button></div>
@@ -436,21 +546,19 @@
                     `;
                 });
 
-                // [MODIFIKASI] Buat accordion item HTML dengan tombol hapus accordion
+                // [MODIFIKASI] Buat accordion item HTML dengan ID unik
                 const accordionItemHtml = `
                 <div class="accordion-item">
                     <h2 class="accordion-header d-flex align-items-center" id="${headingId}">
                         <button class="accordion-button text-success fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#${accordionId}" aria-expanded="true" aria-controls="${accordionId}">
                             ${title}
                         </button>
-                        <!-- [BARU] Tombol Hapus Accordion -->
                         <button type="button" class="btn btn-outline-danger btn-sm delete-accordion-btn me-2" aria-label="Delete Asset">
                             <i class="bi bi-trash3-fill"></i>
                         </button>
                     </h2>
-                    <div id="${accordionId}" class="accordion-collapse collapse show" aria-labelledby="${headingId}" data-bs-parent="#itemAccordion">
+                    <div id="${accordionId}" class="accordion-collapse collapse show" aria-labelledby="${headingId}" data-bs-parent="#itemAccordion${versionSuffix}">
                         <div class="accordion-body">
-                            {{-- Hidden input untuk kantong title --}}
                             <input type="hidden" name="nama_kantong_asset[]" value="${title}">
                             
                             <div id="${containerId}">
@@ -466,50 +574,72 @@
                 </div>
                 `;
 
-                // Tambahkan ke DOM di akhir accordion
                 accordionContainer.insertAdjacentHTML('beforeend', accordionItemHtml);
-
-                // Renumber rows untuk container baru
                 renumberRows(document.getElementById(containerId));
             }
+
+            // [BARU] Event listener untuk modal, untuk mentransfer data dari tombol ke modal
+            const addAssetModal = document.getElementById('addAssetModal');
+            addAssetModal.addEventListener('show.bs.modal', function(event) {
+                const button = event.relatedTarget; // Tombol yang memicu modal
+                const version = button.dataset.version; // Ini bisa jadi '2' atau 'new'
+                const kantongIndexStart = button.dataset.kantongIndexStart;
+
+                // Simpan data di tombol submit modal
+                const submitBtn = document.getElementById('submitAssetBtn');
+                submitBtn.dataset.version = version;
+                submitBtn.dataset.kantongIndexStart = kantongIndexStart;
+
+                // [MODIFIKASI] Simpan juga di tombol pemicu agar index-nya update
+                button.dataset.kantongIndexStart = parseInt(kantongIndexStart, 10);
+            });
+
 
             // [MODIFIKASI] Event listener untuk tombol submit modal
             document.getElementById('submitAssetBtn').addEventListener('click', function() {
                 const select = document.getElementById('assetTypeSelect');
                 const selectedValue = select.value;
 
+                // [BARU] Ambil data dari tombol submit
+                const version = this.dataset.version; // '2' atau 'new'
+                let kantongIndex = parseInt(this.dataset.kantongIndexStart, 10);
+
+                // [MODIFIKASI] Tentukan suffix yang benar
+                const versionSuffix = (version === 'new') ? '_new' : `_v${version}`;
+
                 if (selectedValue === 'fastlane') {
-                    addAssetAccordion('ENTRY & EXIT FAST LANE SYSTEM', fastLaneItems, assetKantongIndex);
-                    assetKantongIndex++;
+                    addAssetAccordion('ENTRY & EXIT FAST LANE SYSTEM', fastLaneItems, kantongIndex,
+                        versionSuffix);
+                    this.dataset.kantongIndexStart = kantongIndex + 1; // Update index
                 } else if (selectedValue === 'semimanless') {
-                    addAssetAccordion('EXIT SEMIMANLESS SYSTEM', semiManlessItems, assetKantongIndex);
-                    assetKantongIndex++;
+                    addAssetAccordion('EXIT SEMIMANLESS SYSTEM', semiManlessItems, kantongIndex,
+                        versionSuffix);
+                    this.dataset.kantongIndexStart = kantongIndex + 1; // Update index
                 }
                 select.value = ""; // Reset dropdown setelah menambah
             });
 
 
             // [MODIFIKASI] Event listener untuk tombol '+ New Item'
-            document.querySelectorAll('.itembutton').forEach(button => {
-                button.addEventListener('click', function(e) {
+            // Menggunakan delegasi event pada 'main' untuk menangani tombol yang dibuat dinamis
+            document.querySelector('main').addEventListener('click', function(e) {
+                const newItemButton = e.target.closest('.itembutton');
+                if (newItemButton) {
                     e.preventDefault();
-                    const containerId = this.dataset.container;
+                    const containerId = newItemButton.dataset.container;
                     const itemsContainer = document.getElementById(containerId);
-                    // [MODIFIKASI] Tipe bisa 'entry', 'exit', 'admin', atau 'asset_0', 'asset_1', dst.
-                    const itemType = this.dataset.type;
-                    const defaultQuantity = this.dataset.defaultQuantity;
+                    const itemType = newItemButton.dataset.type; // e.g., "entry", "exit", "asset_0"
+                    const defaultQuantity = newItemButton.dataset.defaultQuantity;
 
                     if (!itemsContainer) return;
 
                     const newRow = document.createElement('div');
                     newRow.className = 'row align-items-center g-2 mb-2';
 
-                    // [MODIFIKASI] Atribut nama dinamis berdasarkan itemType
                     let nameAttr = `nama_item_${itemType}[]`;
                     let quantityNameAttr = `quantity_${itemType}[]`;
                     let jenisPermintaanNameAttr = `jenis_permintaan_${itemType}[]`;
 
-                    // Baris baru yang ditambahkan (via + New Item) TETAP punya tombol hapus
                     newRow.innerHTML = `
                         <div class="col-auto">
                             <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.row').remove()">
@@ -534,12 +664,9 @@
                     `;
                     itemsContainer.appendChild(newRow);
                     renumberRows(itemsContainer);
-                });
-            });
+                }
 
-            // [MODIFIKASI] Event listener untuk tombol hapus (delegasi)
-            document.body.addEventListener('click', function(e) {
-                // [MODIFIKASI] Cari tombol remove item (baris), pastikan bukan tombol hapus accordion
+                // [MODIFIKASI] Event listener untuk tombol hapus (delegasi)
                 const removeItemButton = e.target.closest('.btn-outline-danger:not(.delete-accordion-btn)');
                 if (removeItemButton) {
                     const rowToRemove = removeItemButton.closest('.row');
@@ -560,71 +687,158 @@
                         accordionItemToRemove.remove();
                     }
                 }
-
-                // [BARU] Logika untuk menangani tombol '+ New Item' yang baru dibuat secara dinamis
-                const newItemButton = e.target.closest('.itembutton');
-                // Cek jika tombol diklik DAN belum punya listener
-                if (newItemButton && !newItemButton.dataset.listenerAttached) {
-                    // Pasang listener
-                    newItemButton.addEventListener('click', function(event) {
-                        event.preventDefault();
-                        const containerId = this.dataset.container;
-                        const itemsContainer = document.getElementById(containerId);
-                        const itemType = this.dataset.type;
-                        const defaultQuantity = this.dataset.defaultQuantity;
-
-                        if (!itemsContainer) return;
-
-                        const newRow = document.createElement('div');
-                        newRow.className = 'row align-items-center g-2 mb-2';
-
-                        let nameAttr = `nama_item_${itemType}[]`;
-                        let quantityNameAttr = `quantity_${itemType}[]`;
-                        let jenisPermintaanNameAttr = `jenis_permintaan_${itemType}[]`;
-
-                        // Baris baru yang ditambahkan (via + New Item) TETAP punya tombol hapus
-                        newRow.innerHTML = `
-                            <div class="col-auto">
-                                <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.row').remove()">
-                                    <i class="bi bi-trash3"></i>
-                                </button>
-                            </div>
-                            <div class="col-auto">
-                                <span class="fw-semibold">0.</span>
-                            </div>
-                            <div class="col">
-                                <input type="text" class="form-control form-control-sm" name="${nameAttr}" value="" required>
-                            </div>
-                            <div class="col-md-2">
-                                <input type="number" class="form-control form-control-sm" name="${quantityNameAttr}" min="1" value="${defaultQuantity}" required>
-                            </div>
-                            <div class="col-md-2">
-                                <select class="form-select form-select-sm" name="${jenisPermintaanNameAttr}">
-                                    <option value="IR" selected>IR</option>
-                                    <option value="POR">POR</option>
-                                </select>
-                            </div>
-                        `;
-                        itemsContainer.appendChild(newRow);
-                        renumberRows(itemsContainer);
-                    });
-                    newItemButton.dataset.listenerAttached = 'true'; // Tandai bahwa listener sudah dipasang
-                    newItemButton.click(); // Simulasikan klik pertama kali
-                }
             });
 
+            // [MODIFIKASI] Lakukan penomoran ulang saat halaman pertama kali dimuat
+            // Loop melalui semua versi dan panggil renumberRows
+            @if (isset($versionsData))
+                @foreach ($versionsData as $version => $data)
+                    renumberRows(document.getElementById('entry-items-container_v{{ $version }}'));
+                    renumberRows(document.getElementById('exit-items-container_v{{ $version }}'));
+                    renumberRows(document.getElementById('admin-items-container_v{{ $version }}'));
 
-            // Lakukan penomoran ulang saat halaman pertama kali dimuat
-            renumberRows(document.getElementById('entry-items-container'));
-            renumberRows(document.getElementById('exit-items-container'));
-            renumberRows(document.getElementById('admin-items-container'));
-
-            // [BARU] Renumber existing asset containers
-            @if (isset($itemAssets) && $itemAssets->count() > 0)
-                @foreach ($itemAssets as $kantongTitle => $items)
-                    renumberRows(document.getElementById('asset-items-container-{{ $loop->index }}'));
+                    @if (isset($data['itemAssets']) && $data['itemAssets']->count() > 0)
+                        @foreach ($data['itemAssets'] as $kantongTitle => $items)
+                            renumberRows(document.getElementById(
+                                'asset-items-container-{{ $loop->index }}_v{{ $version }}'));
+                        @endforeach
+                    @endif
                 @endforeach
             @endif
+
+
+            // [BARU] Logika untuk tombol "Buat Pengajuan Baru"
+            const createBtn = document.getElementById('createNewSubmissionBtn');
+            if (createBtn) {
+                createBtn.addEventListener('click', function() {
+                    const latestVersion = parseInt(this.dataset.latestVersion, 10);
+                    const newVersion = latestVersion + 1;
+                    const oldVersionSuffix = '_v' + latestVersion;
+                    const newVersionSuffix = '_new'; // Suffix unik untuk form baru
+
+                    // [PERBAIKAN] Hapus const originalDate
+                    // const originalDate = this.dataset.originalDate; 
+
+                    // [NEW] Ambil tanggal hari ini format YYYY.MM.DD
+                    const today = new Date();
+                    const yyyy = today.getFullYear();
+                    const mm = String(today.getMonth() + 1).padStart(2, '0');
+                    const dd = String(today.getDate()).padStart(2, '0');
+                    const todayStr = `${yyyy}.${mm}.${dd}`;
+
+
+                    // 1. Cari card versi terbaru
+                    const latestCard = document.getElementById('version-card-' + latestVersion);
+                    if (!latestCard) {
+                        alert('Error: Tidak dapat menemukan card versi terakhir.');
+                        return;
+                    }
+
+                    // 2. Clone card tersebut
+                    const newCard = latestCard.cloneNode(true);
+                    newCard.id = 'version-card-' + newVersion; // ID card baru
+                    newCard.classList.add('new-submission-card'); // Tambah style border
+
+                    // 3. Modifikasi header
+                    const header = newCard.querySelector('.card-header');
+
+                    // [FIX] Cari semua <p> tag di header
+                    const pTags = header.querySelectorAll('p.text-muted');
+
+                    // [PERBAIKAN] Definisikan Regex untuk mencari tanggal YYYY.MM.DD
+                    const dateRegex = /\d{4}\.\d{2}\.\d{2}/;
+
+                    // Ganti nomor versi di setiap <p> tag
+                    pTags.forEach(pTag => {
+                        if (pTag.textContent) {
+                            // [MODIFICATION] Ganti tanggal *dan* versi
+                            let newText = pTag.textContent;
+
+                            // 1. Ganti tanggal LAMA (yg ditemukan regex) dengan tanggal HARI INI
+                            newText = newText.replace(dateRegex, todayStr);
+
+                            // 2. Ganti nomor versi lama dengan yang baru
+                            newText = newText.replace(
+                                `-${String(latestVersion).padStart(2, '0')}`,
+                                `-${String(newVersion).padStart(2, '0')}`
+                            );
+
+                            pTag.textContent = newText;
+                        }
+                    });
+
+
+                    // 4. Modifikasi form
+                    const form = newCard.querySelector('form');
+                    form.action =
+                        "{{ route('submission.store', ['project_code' => $project->project_code]) }}";
+
+                    // Hapus input _method (PUT)
+                    const methodInput = form.querySelector('input[name="_method"]');
+                    if (methodInput) {
+                        methodInput.remove();
+                    }
+
+                    // Hapus input submission_version
+                    const versionInput = form.querySelector('input[name="submission_version"]');
+                    if (versionInput) {
+                        versionInput.remove();
+                    }
+
+                    // 5. Ganti ID unik untuk Bootstrap
+                    newCard.querySelectorAll('[id]').forEach(el => {
+                        el.id = el.id.replace(oldVersionSuffix, newVersionSuffix);
+                    });
+                    newCard.querySelectorAll('[data-bs-target]').forEach(el => {
+                        el.dataset.bsTarget = el.dataset.bsTarget.replace(oldVersionSuffix,
+                            newVersionSuffix);
+                    });
+                    newCard.querySelectorAll('[aria-controls]').forEach(el => {
+                        el.setAttribute('aria-controls', el.getAttribute('aria-controls')
+                            .replace(oldVersionSuffix, newVersionSuffix));
+                    });
+                    newCard.querySelectorAll('[data-bs-parent]').forEach(el => {
+                        el.dataset.bsParent = el.dataset.bsParent.replace(oldVersionSuffix,
+                            newVersionSuffix);
+                    });
+                    newCard.querySelectorAll('[aria-labelledby]').forEach(el => {
+                        el.setAttribute('aria-labelledby', el.getAttribute('aria-labelledby')
+                            .replace(oldVersionSuffix, newVersionSuffix));
+                    });
+
+                    // 6. Update data-container pada tombol "+ New Item"
+                    newCard.querySelectorAll('button.itembutton').forEach(el => {
+                        el.dataset.container = el.dataset.container.replace(oldVersionSuffix,
+                            newVersionSuffix);
+                    });
+
+                    // 7. Update tombol "Add New Asset"
+                    newCard.querySelectorAll('button[data-bs-target="#addAssetModal"]').forEach(el => {
+                        el.dataset.version = 'new'; // Set versi ke 'new'
+                        // kantong-index-start sudah benar karena di-clone
+                    });
+
+                    // 8. Update tombol Submit
+                    const submitBtn = newCard.querySelector('button[type="submit"]');
+                    submitBtn.textContent = `Simpan Versi ${newVersion} Baru`;
+                    submitBtn.classList.remove('btn-primary'); // Ganti style jika perlu
+                    submitBtn.classList.add('btn-success'); // Ganti jadi hijau
+
+                    // 9. Tambahkan card baru ke container
+                    document.getElementById('new-submission-container').appendChild(newCard);
+
+                    // 10. Disable tombol "Buat Pengajuan Baru"
+                    this.disabled = true;
+                    this.textContent = 'Form Baru Telah Ditambahkan di Bawah';
+
+                    // 11. Scroll ke form baru
+                    newCard.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                });
+            }
+
         });
     </script>
 </body>

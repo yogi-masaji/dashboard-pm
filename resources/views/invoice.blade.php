@@ -124,11 +124,11 @@
 
     <!-- Button Group to Switch Invoice Type -->
     <div class="text-center my-4 invoice-type-buttons">
-        <a href="{{ route('invoice', ['project_code' => $project_code, 'type' => 'IR']) }}"
+        <a href="{{ route('invoice', ['project_code' => $project_code, 'type' => 'IR', 'submission_version' => $submission_version]) }}"
             class="btn {{ $type == 'IR' ? 'btn-primary' : 'btn-outline-primary' }}">
             Internal Request (IR)
         </a>
-        <a href="{{ route('invoice', ['project_code' => $project_code, 'type' => 'POR']) }}"
+        <a href="{{ route('invoice', ['project_code' => $project_code, 'type' => 'POR', 'submission_version' => $submission_version]) }}"
             class="btn {{ $type == 'POR' ? 'btn-primary' : 'btn-outline-primary' }}">
             Purchase Order Request (POR)
         </a>
@@ -157,8 +157,28 @@
                 </div>
             </div>
             <!-- Dynamic Document Number Prefix -->
+            {{-- [PERBAIKAN] Logika untuk menentukan tanggal dan versi penomoran --}}
+            @php
+                // Tentukan versi yang akan ditampilkan (default ke 1 jika null)
+                $version_to_display = $submission_version ?? 1;
+                // Default tanggal ke tanggal pembuatan project (untuk v1)
+                $submission_date = $project->created_at;
+
+                if ($version_to_display > 1) {
+                    // Jika v2 atau lebih, cari tanggal item pertama dari versi tsb
+                    $allItems = $itemEntries->concat($itemExits)->concat($itemAdmins)->concat($itemAssets->flatten());
+                    $first_item_of_version = $allItems->first();
+
+                    if ($first_item_of_version) {
+                        $submission_date = $first_item_of_version->created_at;
+                    }
+                    // Jika tidak ada item (aneh), akan pakai tanggal project sbg fallback
+                }
+            @endphp
             <div style="margin-top: 7px; text-align: right;">
-                {{ $type }}.{{ $project->created_at->format('Y.m.d') }}-{{ $project->id_por_ir }}</div>
+                {{-- [PERBAIKAN] Tampilkan nomor lengkap dengan tanggal & versi yang benar --}}
+                {{ $type }}.{{ $submission_date->format('Y.m.d') }}-{{ $project->id_por_ir }}-{{ str_pad($version_to_display, 2, '0', STR_PAD_LEFT) }}
+            </div>
         </div>
     </div>
 
@@ -183,7 +203,8 @@
         </div>
 
         <div class="invoiceright">
-            <div>Submission Date : {{ $project->created_at->format('d/m/Y') }}</div>
+            {{-- [PERBAIKAN] Gunakan tanggal submission yang sudah ditentukan --}}
+            <div>Submission Date : {{ $submission_date->format('d/m/Y') }}</div>
             <div>Expected Date {{ $type }} :</div>
             <div>Status : [Priority]</div>
         </div>

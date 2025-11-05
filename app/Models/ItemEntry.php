@@ -21,7 +21,8 @@ class ItemEntry extends Model
         'quantity',
         'bukti_foto',
         'status',
-        'jenis_permintaan'
+        'jenis_permintaan',
+        'submission_version'
     ];
     public function projectEntry()
     {

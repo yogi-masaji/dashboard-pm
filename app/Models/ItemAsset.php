@@ -24,6 +24,7 @@ class ItemAsset extends Model
         'jenis_permintaan',
         'bukti_foto',
         'status',
+        'submission_version',
     ];
 
 

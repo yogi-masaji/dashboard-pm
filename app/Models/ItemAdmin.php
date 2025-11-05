@@ -21,6 +21,7 @@ class ItemAdmin extends Model
         'quantity',
         'bukti_foto',
         'status',
+        'submission_version'
     ];
     public function projectAdmin()
     {

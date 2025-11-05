@@ -21,11 +21,26 @@ class InvoiceController extends Controller
      *
      * @param string $project_code
      * @param string $type
+     * @param int|null $submission_version
      * @return array
      */
-    private function getInvoiceData($project_code, $type)
+    private function getInvoiceData($project_code, $type, $submission_version = null)
     {
         $project = Project::where('project_code', $project_code)->firstOrFail();
+
+        // [MODIFIKASI] Buat query dasar untuk setiap model
+        $entryQuery = ItemEntry::where('project_code', $project_code)->where('jenis_permintaan', $type);
+        $exitQuery = ItemExit::where('project_code', $project_code)->where('jenis_permintaan', $type);
+        $adminQuery = ItemAdmin::where('project_code', $project_code)->where('jenis_permintaan', $type);
+        $assetQuery = ItemAsset::where('project_code', $project_code)->where('jenis_permintaan', $type);
+
+        // [MODIFIKASI] Terapkan filter versi jika disediakan
+        if ($submission_version !== null) {
+            $entryQuery->where('submission_version', $submission_version);
+            $exitQuery->where('submission_version', $submission_version);
+            $adminQuery->where('submission_version', $submission_version);
+            $assetQuery->where('submission_version', $submission_version);
+        }
 
         return [
             'project' => $project,
@@ -33,12 +48,11 @@ class InvoiceController extends Controller
             'project_code' => $project->project_code,
             'kantongs' => Kantong::where('project_code', $project->project_code)->get(),
             'accessData' => AccessKantong::where('project_code', $project->project_code)->get(),
-            // Filter item berdasarkan jenis permintaan (type)
-            'itemEntries' => ItemEntry::where('project_code', $project_code)->where('jenis_permintaan', $type)->get(),
-            'itemExits' => ItemExit::where('project_code', $project_code)->where('jenis_permintaan', $type)->get(),
-            'itemAdmins' => ItemAdmin::where('project_code', $project_code)->where('jenis_permintaan', $type)->get(),
-            'itemAssets' => ItemAsset::where('project_code', $project_code)->where('jenis_permintaan', $type)->get(),
-            // 'itemRambus' => ItemRambu::where('project_code', $project_code)->where('jenis_permintaan', 'like', $type)->get(), // Dihapus
+            // [MODIFIKASI] Jalankan query yang sudah difilter
+            'itemEntries' => $entryQuery->get(),
+            'itemExits' => $exitQuery->get(),
+            'itemAdmins' => $adminQuery->get(),
+            'itemAssets' => $assetQuery->get(),
         ];
     }
 
@@ -48,16 +62,19 @@ class InvoiceController extends Controller
      *
      * @param Request $request
      * @param string $project_code
+     * @param int|null $submission_version
      * @return \Illuminate\View\View
      */
-    public function show(Request $request, $project_code)
+    public function show(Request $request, $project_code, $submission_version = null)
     {
         try {
             // Ambil 'type' dari parameter query URL, default ke 'IR' jika tidak ada.
             $type = $request->query('type', 'IR');
 
-            $data = $this->getInvoiceData($project_code, $type);
+            // [MODIFIKASI] Kirim submission_version ke getInvoiceData
+            $data = $this->getInvoiceData($project_code, $type, $submission_version);
             $data['type'] = $type; // Kirim variabel $type ke view
+            $data['submission_version'] = $submission_version; // Kirim versi ke view
 
             // Mengembalikan view 'invoice' dengan data yang relevan.
             // Ini akan merender halaman HTML di browser.
@@ -73,16 +90,23 @@ class InvoiceController extends Controller
      *
      * @param string $project_code
      * @param string $type
+     * @param int|null $submission_version
      * @return \Illuminate\Http\Response
      */
-    public function generatePDF($project_code, $type)
+
+    public function generatePDF($project_code, $type, $submission_version = null)
     {
         try {
-            $data = $this->getInvoiceData($project_code, $type);
+            // [MODIFIKASI] Kirim submission_version ke getInvoiceData
+            $data = $this->getInvoiceData($project_code, $type, $submission_version);
             $data['type'] = $type; // Kirim variabel $type ke view
+            $data['submission_version'] = $submission_version; // Kirim versi ke view
 
             $pdf = Pdf::loadView('invoice', $data);
-            $filename = 'invoice-' . strtolower($type) . '-' . $project_code . '.pdf';
+
+            // [MODIFIKASI] Tambahkan versi ke nama file jika ada
+            $versionString = $submission_version ? '-v' . $submission_version : '';
+            $filename = 'invoice-' . strtolower($type) . '-' . $project_code . $versionString . '.pdf';
 
             // Menggunakan ->download() untuk memaksa browser mengunduh file PDF.
             return $pdf->download($filename);
