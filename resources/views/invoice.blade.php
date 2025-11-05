@@ -4,10 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- [BARU] Menambahkan CSRF token untuk AJaX request -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/x-icon" href="{{ asset('logo-cp-ico.png') }}" />
     <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
         xintegrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <!-- [BARU] Menambahkan ikon untuk tombol save -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
         /* General body styling for the invoice */
         body.invoice {
@@ -26,7 +30,28 @@
                 /* Hide type switch buttons on print */
                 display: none !important;
             }
+
+            /* [BARU] Sembunyikan kolom yang contenteditable saat print */
+            td[contenteditable="true"] {
+                border: 1px solid #dee2e6;
+                /* Kembalikan border normal saat print */
+                background-color: #fff !important;
+                -webkit-user-modify: read-only;
+            }
         }
+
+        /* [BARU] Styling untuk kolom yang bisa diedit */
+        td[contenteditable="true"] {
+
+            cursor: cell;
+
+        }
+
+        td[contenteditable="true"]:focus {
+            background-color: #ffffff;
+
+        }
+
 
         /* Main title section */
         .invoicetitle {
@@ -151,8 +176,13 @@
         </div>
 
         <div class="d-block ms-auto">
-            <div class="d-flex justify-content-end">
-                <div style="background-color: #f0ec00; border: 2px solid black; padding: 5px; text-align: center;">
+            <div style="background-color: #f0ec00; border: 2px solid black; padding: 10px 50px; text-align: center;">
+                Setup
+            </div>
+            <div class="">
+
+                <div
+                    style="background-color: #f0ec00; border: 2px solid black; padding: 10px 50px; text-align: center;">
                     Tier {{ $project->project_category }}
                 </div>
             </div>
@@ -166,8 +196,11 @@
 
                 if ($version_to_display > 1) {
                     // Jika v2 atau lebih, cari tanggal item pertama dari versi tsb
-                    $allItems = $itemEntries->concat($itemExits)->concat($itemAdmins)->concat($itemAssets->flatten());
-                    $first_item_of_version = $allItems->first();
+                    $allItemsForDate = $itemEntries
+                        ->concat($itemExits)
+                        ->concat($itemAdmins)
+                        ->concat($itemAssets->flatten());
+                    $first_item_of_version = $allItemsForDate->first();
 
                     if ($first_item_of_version) {
                         $submission_date = $first_item_of_version->created_at;
@@ -175,7 +208,7 @@
                     // Jika tidak ada item (aneh), akan pakai tanggal project sbg fallback
                 }
             @endphp
-            <div style="margin-top: 7px; text-align: right;">
+            <div style="margin-top: 7px; text-align: right;font-weight: bold;">
                 {{-- [PERBAIKAN] Tampilkan nomor lengkap dengan tanggal & versi yang benar --}}
                 {{ $type }}.{{ $submission_date->format('Y.m.d') }}-{{ $project->id_por_ir }}-{{ str_pad($version_to_display, 2, '0', STR_PAD_LEFT) }}
             </div>
@@ -196,17 +229,23 @@
                 <input type="checkbox">
                 <label for="repair">Repair / Replacement Existing Location (BA Attachment)</label>
             </div><br>
-            <div class="invoicee">
-                <input type="checkbox">
-                <label>Location: {{ $project_code }}</label>
+            <div class="invoicee" style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <input type="checkbox">
+                    <label>Location: {{ $project_name }}</label>
+                </div>
+                <div style="border: 3px solid #000; padding: 2px 8px; font-weight: bold;">
+                    {{ $project_code }}
+                </div>
             </div>
+
         </div>
 
         <div class="invoiceright">
             {{-- [PERBAIKAN] Gunakan tanggal submission yang sudah ditentukan --}}
             <div>Submission Date : {{ $submission_date->format('d/m/Y') }}</div>
             <div>Expected Date {{ $type }} :</div>
-            <div>Status : [Priority]</div>
+
         </div>
     </div>
     <br>
@@ -246,12 +285,13 @@
                         $aggregatedItems[$itemName]['quantity'] += $quantity;
                     } else {
                         // Otherwise, add the new item to our aggregated list.
+                        // [MODIFIKASI] Ambil data spec & notes dari item pertama
                         $aggregatedItems[$itemName] = [
                             'nama_item' => $itemName,
                             'quantity' => $quantity,
-                            'specification' => '', // Default value, as in original code
+                            'specification' => $item->specification ?? '', // [PERBAIKAN]
                             'unit' => '', // Default value, as in original code
-                            'notes' => '', // Default value, as in original code
+                            'notes' => $item->notes ?? '', // [PERBAIKAN]
                         ];
                     }
                 }
@@ -263,15 +303,28 @@
                 <tr>
                     <td>{{ $no++ }}</td>
                     <td>{{ $item['nama_item'] }}</td>
-                    <td>{{ $item['specification'] }}</td>
+                    <!-- [MODIFIKASI] Tambahkan contenteditable dan atribut data -->
+                    <td contenteditable="true" data-nama-item="{{ $item['nama_item'] }}" data-field="specification">
+                        {{ $item['specification'] }}</td>
                     <td>{{ $item['quantity'] }}</td>
                     <td>{{ $item['unit'] }}</td>
-                    <td>{{ $item['notes'] }}</td>
+                    <!-- [MODIFIKASI] Tambahkan contenteditable dan atribut data -->
+                    <td contenteditable="true" data-nama-item="{{ $item['nama_item'] }}" data-field="notes">
+                        {{ $item['notes'] }}</td>
                 </tr>
             @endforeach
         </tbody>
 
     </table>
+
+    <!-- [MODIFIKASI] Tombol untuk menyimpan perubahan & pesan status -->
+    <div class="d-flex justify-content-end align-items-center">
+        <span id="save-status" class="me-3"></span> <!-- [BARU] Untuk pesan status -->
+        <button id="save-changes-btn" class="btn btn-success submitbutton mb-3">
+            <i class="bi bi-save"></i> Simpan Perubahan (Spec & Notes)
+        </button>
+    </div>
+
 
     <!-- Controls for selecting the number of signatories -->
     <div class="signature-controls">
@@ -338,6 +391,88 @@
 
             // Generate initial signatures based on the default selected value
             generateSignatures(parseInt(signerCountSelect.value, 10));
+
+
+            // [BARU] Logika untuk tombol Simpan Perubahan
+            const saveBtn = document.getElementById('save-changes-btn');
+            const saveStatus = document.getElementById('save-status'); // [BARU]
+
+            if (saveBtn) {
+                saveBtn.addEventListener('click', function() {
+                    const tableRows = document.querySelectorAll('tbody tr');
+                    const dataToSave = [];
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute(
+                        'content');
+                    const saveBtnOriginalHtml = this.innerHTML; // [BARU] Simpan HTML asli
+                    saveStatus.textContent = ''; // [BARU] Kosongkan status
+
+                    tableRows.forEach(row => {
+                        const namaItemCell = row.querySelector('td:nth-child(2)');
+                        const specCell = row.querySelector('td[data-field="specification"]');
+                        const notesCell = row.querySelector('td[data-field="notes"]');
+
+                        if (specCell && notesCell && namaItemCell) {
+                            dataToSave.push({
+                                nama_item: namaItemCell.textContent.trim(),
+                                specification: specCell.textContent.trim(),
+                                notes: notesCell.textContent.trim()
+                            });
+                        }
+                    });
+
+                    if (dataToSave.length > 0) {
+                        // Tampilkan loading
+                        this.disabled = true;
+                        this.innerHTML =
+                            '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Menyimpan...';
+
+                        fetch('{{ route('invoice.update_items', ['project_code' => $project_code]) }}', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': csrfToken
+                                },
+                                body: JSON.stringify(dataToSave)
+                            })
+                            .then(response => response.json())
+                            .then(result => {
+                                if (result.success) {
+                                    // [MODIFIKASI] Ganti alert
+                                    saveStatus.className = 'badge bg-success me-3';
+                                    saveStatus.textContent = 'Berhasil disimpan!';
+                                } else {
+                                    // [MODIFIKASI] Ganti alert
+                                    saveStatus.className = 'badge bg-danger me-3';
+                                    saveStatus.textContent = 'Gagal: ' + (result.message || 'Error');
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                // [MODIFIKASI] Ganti alert
+                                saveStatus.className = 'text-danger me-3';
+                                saveStatus.textContent = 'Error koneksi server.';
+                            })
+                            .finally(() => {
+                                // Kembalikan tombol ke state normal
+                                this.disabled = false;
+                                this.innerHTML = saveBtnOriginalHtml; // [MODIFIKASI]
+
+                                // [BARU] Hapus pesan status setelah beberapa detik
+                                setTimeout(() => {
+                                    saveStatus.textContent = '';
+                                }, 3000);
+                            });
+                    } else {
+                        // [MODIFIKASI] Ganti alert
+                        saveStatus.className = 'text-warning me-3';
+                        saveStatus.textContent = 'Tidak ada data untuk disimpan.';
+                        setTimeout(() => {
+                            saveStatus.textContent = '';
+                        }, 3000);
+                    }
+                });
+            }
+
         });
     </script>
 </body>

@@ -288,13 +288,14 @@
                 projectNameInModal.textContent = projectName;
             });
 
-            // [BARU] JavaScript untuk Modal Invoice
+            // [MODIFIKASI] JavaScript untuk Modal Invoice diubah total
             const invoiceVersionModal = document.getElementById('invoiceVersionModal');
             if (invoiceVersionModal) {
                 invoiceVersionModal.addEventListener('show.bs.modal', function(event) {
                     const button = event.relatedTarget;
                     const projectCode = button.getAttribute('data-project-code');
                     const projectName = button.getAttribute('data-project-name');
+                    // data-versions sekarang berisi array of objects: [{version: 1, submission_date: '...'}, ...]
                     const versions = JSON.parse(button.getAttribute('data-versions'));
 
                     const modalTitle = document.getElementById('invoiceVersionModalLabel');
@@ -309,9 +310,29 @@
                     versionList.innerHTML = '';
 
                     if (versions && versions.length > 0) {
-                        versions.forEach(version => {
-                            // Buat route URL
-                            // Penting: Gunakan 'submission_version' di route, dan 'type' sebagai query string
+                        versions.forEach(versionData => {
+                            // [MODIFIKASI] Ambil data versi dan tanggal
+                            const version = versionData.version;
+                            const date = versionData.submission_date; // Ini format 'YYYY-MM-DD'
+
+                            // [MODIFIKASI] Format tanggal untuk ditampilkan
+                            let displayDate = `v${version}`; // Fallback jika tanggal tidak ada
+                            if (date) {
+                                try {
+                                    // Tambahkan 'T00:00:00' untuk memastikan parsing sbg tanggal lokal, bukan UTC
+                                    const dateObj = new Date(date + 'T00:00:00');
+                                    displayDate = dateObj.toLocaleDateString('id-ID', {
+                                        day: '2-digit',
+                                        month: 'short',
+                                        year: 'numeric'
+                                    });
+                                } catch (e) {
+                                    console.error('Invalid date format:', date);
+                                    displayDate = date; // Tampilkan tanggal apa adanya jika parsing error
+                                }
+                            }
+
+                            // Buat route URL (route tetap pakai nomor versi)
                             let irUrl =
                                 "{{ route('invoice', ['project_code' => ':code', 'submission_version' => ':ver']) }}?type=IR";
                             irUrl = irUrl.replace(':code', projectCode).replace(':ver', version);
@@ -323,8 +344,13 @@
                             const li = document.createElement('li');
                             li.className =
                                 'list-group-item d-flex justify-content-between align-items-center';
+
+                            // [MODIFIKASI] Tampilkan tanggal sesuai permintaan, plus nomor versi
                             li.innerHTML = `
-                                <strong>Versi ${version}</strong>
+                                <div class="flex-grow-1">
+                                    <strong>Pengajuan ${displayDate}</strong>
+                                
+                                </div>
                                 <div>
                                     <a href="${irUrl}" class="btn btn-outline-primary btn-sm">Buka IR</a>
                                     <a href="${porUrl}" class="btn btn-outline-primary btn-sm ms-2">Buka POR</a>

@@ -435,13 +435,11 @@ class ItemController extends Controller
         // START: Logic for grouping checklist items
         // =================================================================
 
-        // [MODIFIKASI] Hanya ambil item dari versi submission TERBARU untuk checklist
-        $latestVersion = $this->getLatestVersion($project->project_code);
-
-        $itemEntries = ItemEntry::where('project_code', $project->project_code)->where('submission_version', $latestVersion)->get();
-        $itemExits = ItemExit::where('project_code', $project->project_code)->where('submission_version', $latestVersion)->get();
-        $itemAdmins = ItemAdmin::where('project_code', $project->project_code)->where('submission_version', $latestVersion)->get();
-        $itemAssets = ItemAsset::where('project_code', $project->project_code)->where('submission_version', $latestVersion)->get(); // [BARU] Ambil Item Asset
+        // [MODIFIKASI] Ambil item dari SEMUA versi submission
+        $itemEntries = ItemEntry::where('project_code', $project->project_code)->get();
+        $itemExits = ItemExit::where('project_code', $project->project_code)->get();
+        $itemAdmins = ItemAdmin::where('project_code', $project->project_code)->get();
+        $itemAssets = ItemAsset::where('project_code', $project->project_code)->get(); // [BARU] Ambil Item Asset
 
         // Combine all items into one collection, adding a 'type' identifier
         $allItems = collect([]);
@@ -468,7 +466,7 @@ class ItemController extends Controller
         }
 
         // Group by item name and process
-        $groupedItems = $allItems->groupBy('nama_item')->map(function ($items, $nama_item) {
+        $groupedItems = $allItems->groupBy('nama_item')->map(function ($items, $nama_item) use ($project) { // [MODIFIKASI] Tambahkan 'use ($project)'
             // Sum quantities
             $totalQuantity = $items->sum('quantity');
 
@@ -493,12 +491,46 @@ class ItemController extends Controller
             // Find the first available proof photo
             $bukti_foto = $items->firstWhere('bukti_foto', '!=', null)['bukti_foto'] ?? null;
 
+            // [BARU] Kumpulkan semua nomor POR/IR unik
+            $porIrList = $items->map(function ($item) use ($project) {
+                // Tentukan tanggal submission
+                // v1 pakai tanggal project, v2+ pakai tanggal item (created_at)
+                $submission_date = $item->submission_version == 1 ? $project->created_at : $item->created_at;
+
+                // Atasi item Admin yang mungkin tidak punya 'jenis_permintaan'
+                $jenis_permintaan = 'IR'; // Default
+                if (isset($item->jenis_permintaan)) {
+                    $jenis_permintaan = $item->jenis_permintaan;
+                } elseif ($item->type == 'admin') {
+                    // Cek jika kolom ada tapi null, atau tidak ada sama sekali
+                    $jenis_permintaan = $item->jenis_permintaan ?? 'IR';
+                }
+
+                return (object)[
+                    'version' => $item->submission_version,
+                    'type' => $jenis_permintaan,
+                    'date' => $submission_date->format('Y.m.d'),
+                ];
+            })
+                ->unique(function ($item) {
+                    // Buat unik berdasarkan kombinasi versi dan tipe
+                    return $item->version . '-' . $item->type;
+                })
+                ->sortby('version') // Urutkan berdasarkan versi
+                ->map(function ($item) use ($project) {
+                    // Format stringnya
+                    return $item->type . '.' . $item->date . '-' . $project->id_por_ir . '-' . str_pad($item->version, 2, '0', STR_PAD_LEFT);
+                })
+                ->all(); // ->all() untuk array
+
+
             return (object) [
                 'nama_item' => $nama_item,
                 'quantity' => $totalQuantity,
                 'status' => $status,
                 'bukti_foto' => $bukti_foto,
                 'original_items' => json_encode($original_items), // Pass as JSON string
+                'por_ir_list' => $porIrList, // [BARU] Tambahkan list POR/IR
             ];
         })->values(); // Use values() to reset keys to 0, 1, 2...
 

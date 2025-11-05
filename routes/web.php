@@ -123,6 +123,8 @@ Route::middleware(['auth'])->group(function () {
 
     // [MODIFIKASI] Rute invoice sekarang menerima {submission_version} opsional
     Route::get('/invoice/{project_code}/{submission_version?}', [InvoiceController::class, 'show'])->name('invoice');
+    // [BARU] Rute untuk update item (spec & notes) dari halaman invoice
+    Route::post('/invoice/{project_code}/update-items', [InvoiceController::class, 'updateItems'])->name('invoice.update_items');
     Route::get('/invoice/{project_code}/pdf/{type}/{submission_version?}', [InvoiceController::class, 'generatePDF'])->name('invoice.pdf');
 
 

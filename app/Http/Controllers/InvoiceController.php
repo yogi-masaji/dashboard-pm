@@ -12,7 +12,7 @@ use App\Models\ItemAsset;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
-
+use Illuminate\Support\Facades\DB; // [BARU] Import DB facade untuk transaction
 
 class InvoiceController extends Controller
 {
@@ -31,7 +31,15 @@ class InvoiceController extends Controller
         // [MODIFIKASI] Buat query dasar untuk setiap model
         $entryQuery = ItemEntry::where('project_code', $project_code)->where('jenis_permintaan', $type);
         $exitQuery = ItemExit::where('project_code', $project_code)->where('jenis_permintaan', $type);
-        $adminQuery = ItemAdmin::where('project_code', $project_code)->where('jenis_permintaan', $type);
+        // [MODIFIKASI] Cek jika ItemAdmin punya 'jenis_permintaan'
+        $adminQuery = ItemAdmin::where('project_code', $project_code);
+        if (in_array('jenis_permintaan', (new ItemAdmin)->getFillable())) {
+            $adminQuery->where('jenis_permintaan', $type);
+        } elseif ($type === 'POR') {
+            // Jika tidak ada kolom 'jenis_permintaan' dan tipe POR, jangan tampilkan item admin
+            $adminQuery->whereRaw('1 = 0');
+        }
+
         $assetQuery = ItemAsset::where('project_code', $project_code)->where('jenis_permintaan', $type);
 
         // [MODIFIKASI] Terapkan filter versi jika disediakan
@@ -41,6 +49,9 @@ class InvoiceController extends Controller
             $adminQuery->where('submission_version', $submission_version);
             $assetQuery->where('submission_version', $submission_version);
         }
+
+        // [MODIFIKASI] Ambil item assets dan kelompokkan di view, bukan di sini
+        $itemAssets = $assetQuery->get();
 
         return [
             'project' => $project,
@@ -52,7 +63,7 @@ class InvoiceController extends Controller
             'itemEntries' => $entryQuery->get(),
             'itemExits' => $exitQuery->get(),
             'itemAdmins' => $adminQuery->get(),
-            'itemAssets' => $assetQuery->get(),
+            'itemAssets' => $itemAssets, // Kirim sebagai collection
         ];
     }
 
@@ -75,6 +86,10 @@ class InvoiceController extends Controller
             $data = $this->getInvoiceData($project_code, $type, $submission_version);
             $data['type'] = $type; // Kirim variabel $type ke view
             $data['submission_version'] = $submission_version; // Kirim versi ke view
+
+            // [MODIFIKASI] Ubah itemAssets menjadi Collection (jika belum) dan groupBy
+            $data['itemAssets'] = collect($data['itemAssets'])->groupBy('nama_kantong');
+
 
             // Mengembalikan view 'invoice' dengan data yang relevan.
             // Ini akan merender halaman HTML di browser.
@@ -102,6 +117,9 @@ class InvoiceController extends Controller
             $data['type'] = $type; // Kirim variabel $type ke view
             $data['submission_version'] = $submission_version; // Kirim versi ke view
 
+            // [MODIFIKASI] Ubah itemAssets menjadi Collection (jika belum) dan groupBy
+            $data['itemAssets'] = collect($data['itemAssets'])->groupBy('nama_kantong');
+
             $pdf = Pdf::loadView('invoice', $data);
 
             // [MODIFIKASI] Tambahkan versi ke nama file jika ada
@@ -113,6 +131,65 @@ class InvoiceController extends Controller
         } catch (\Exception $e) {
             Log::error('Error generating PDF: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Gagal membuat PDF.');
+        }
+    }
+
+    /**
+     * [BARU] Method untuk update specification dan notes dari invoice.
+     *
+     * @param Request $request
+     * @param string $project_code
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function updateItems(Request $request, $project_code)
+    {
+        $itemsToUpdate = $request->json()->all();
+
+        if (empty($itemsToUpdate)) {
+            return response()->json(['success' => false, 'message' => 'Tidak ada data untuk disimpan.'], 400);
+        }
+
+        // Validasi sederhana
+        $project = Project::where('project_code', $project_code)->first();
+        if (!$project) {
+            return response()->json(['success' => false, 'message' => 'Project tidak ditemukan.'], 404);
+        }
+
+        DB::beginTransaction();
+        try {
+            foreach ($itemsToUpdate as $item) {
+                $nama_item = $item['nama_item'] ?? null;
+                if (!$nama_item) continue;
+
+                $updateData = [
+                    'specification' => $item['specification'] ?? null,
+                    'notes' => $item['notes'] ?? null,
+                ];
+
+                // Update serentak di semua tabel item
+                ItemEntry::where('project_code', $project_code)
+                    ->where('nama_item', $nama_item)
+                    ->update($updateData);
+
+                ItemExit::where('project_code', $project_code)
+                    ->where('nama_item', $nama_item)
+                    ->update($updateData);
+
+                ItemAdmin::where('project_code', $project_code)
+                    ->where('nama_item', $nama_item)
+                    ->update($updateData);
+
+                ItemAsset::where('project_code', $project_code)
+                    ->where('nama_item', $nama_item)
+                    ->update($updateData);
+            }
+
+            DB::commit();
+            return response()->json(['success' => true, 'message' => 'Perubahan berhasil disimpan.']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error("Gagal update item invoice: {$e->getMessage()}");
+            return response()->json(['success' => false, 'message' => 'Terjadi error di server.'], 500);
         }
     }
 }

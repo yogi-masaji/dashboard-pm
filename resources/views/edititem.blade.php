@@ -390,7 +390,7 @@
                             {{-- [MODIFIKASI] Tombol submit sekarang ada di dalam form/card --}}
                             {{-- [UI EDIT] Mengubah teks tombol --}}
                             <button type="submit" class="submitbutton btn my-3" style="margin-left: 10px;">
-                                Update Versi
+                                Update
                             </button>
                         </form>
                     </div>
@@ -820,7 +820,7 @@
 
                     // 8. Update tombol Submit
                     const submitBtn = newCard.querySelector('button[type="submit"]');
-                    submitBtn.textContent = `Simpan Versi ${newVersion} Baru`;
+                    submitBtn.textContent = `Simpan Pengajuan Baru`;
                     submitBtn.classList.remove('btn-primary'); // Ganti style jika perlu
                     submitBtn.classList.add('btn-success'); // Ganti jadi hijau
 

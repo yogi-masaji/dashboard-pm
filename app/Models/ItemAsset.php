@@ -25,6 +25,8 @@ class ItemAsset extends Model
         'bukti_foto',
         'status',
         'submission_version',
+        'notes',
+        'specification',
     ];
 
 

@@ -228,32 +228,73 @@ class ProjectController extends Controller
     {
         $projects = Project::all();
 
-        // [BARU] Dapatkan semua versi submission untuk semua project
-        $versions = collect()
+        // [MODIFIKASI] Blok ini diubah total untuk mengambil tanggal submission
+        // 1. Ambil tanggal pembuatan project, di-key berdasarkan project_code
+        $projectDates = Project::pluck('created_at', 'project_code');
+
+        // 2. Ambil tanggal item paling awal untuk setiap versi > 1
+        $itemDates = collect()
+            ->merge(ItemEntry::select('project_code', 'submission_version', DB::raw('MIN(created_at) as first_date'))->where('submission_version', '>', 1)->groupBy('project_code', 'submission_version')->get())
+            ->merge(ItemExit::select('project_code', 'submission_version', DB::raw('MIN(created_at) as first_date'))->where('submission_version', '>', 1)->groupBy('project_code', 'submission_version')->get())
+            ->merge(ItemAdmin::select('project_code', 'submission_version', DB::raw('MIN(created_at) as first_date'))->where('submission_version', '>', 1)->groupBy('project_code', 'submission_version')->get())
+            ->merge(ItemAsset::select('project_code', 'submission_version', DB::raw('MIN(created_at) as first_date'))->where('submission_version', '>', 1)->groupBy('project_code', 'submission_version')->get())
+            ->unique(function ($item) {
+                return $item->project_code . $item->submission_version;
+            })
+            ->filter()
+            ->keyBy(function ($item) {
+                // Buat key unik: "KODEPROYEK_VERSI"
+                return $item->project_code . '_' . $item->submission_version;
+            });
+
+        // 3. Ambil semua pasangan (project_code, submission_version) yang unik
+        $versionsByProject = collect()
             ->merge(ItemEntry::select('project_code', 'submission_version')->distinct()->get())
             ->merge(ItemExit::select('project_code', 'submission_version')->distinct()->get())
             ->merge(ItemAdmin::select('project_code', 'submission_version')->distinct()->get())
             ->merge(ItemAsset::select('project_code', 'submission_version')->distinct()->get())
             ->unique(function ($item) {
-                // Pastikan item ada dan memiliki properti sebelum diakses
                 if (isset($item) && isset($item['project_code']) && isset($item['submission_version'])) {
                     return $item['project_code'] . $item['submission_version'];
                 }
-                return rand(); // Fallback jika data tidak valid
+                return rand(); // Fallback
             })
             ->filter(function ($item) {
-                // Filter data yang tidak lengkap
                 return isset($item) && isset($item['project_code']) && isset($item['submission_version']);
             })
-            ->groupBy('project_code')
-            ->map(function ($group) {
-                return $group->pluck('submission_version')->sort()->values();
-            });
+            ->groupBy('project_code');
 
-        // [BARU] Tambahkan data versi ke setiap project
+        // 4. Gabungkan data untuk setiap project
         foreach ($projects as $project) {
-            $project->submission_versions = $versions->get($project->project_code, collect());
+            $projectCode = $project->project_code;
+            $projectVersions = $versionsByProject->get($projectCode, collect());
+
+            $versionDetails = $projectVersions->map(function ($versionItem) use ($projectCode, $projectDates, $itemDates) {
+                $version = $versionItem->submission_version;
+                $date = null;
+
+                if ($version == 1) {
+                    // Versi 1 selalu menggunakan tanggal pembuatan project
+                    $date = $projectDates->get($projectCode);
+                } else {
+                    // Versi > 1 menggunakan tanggal item paling awal
+                    $itemDate = $itemDates->get($projectCode . '_' . $version);
+                    // Fallback ke tanggal project jika (karena alasan aneh) tanggal item tidak ada
+                    $date = $itemDate ? $itemDate->first_date : $projectDates->get($projectCode);
+                }
+
+                // Format tanggal ke Y-m-d agar mudah diparsing oleh JavaScript
+                $formattedDate = $date ? Carbon::parse($date)->format('Y-m-d') : null;
+
+                return [
+                    'version' => $version,
+                    'submission_date' => $formattedDate, // Kirim tanggal yang sudah diformat
+                ];
+            })->sortBy('version')->values(); // Urutkan berdasarkan versi
+
+            $project->submission_versions = $versionDetails; // Tetapkan data baru
         }
+        // [AKHIR MODIFIKASI]
 
         return view('projects', compact('projects'));
     }
