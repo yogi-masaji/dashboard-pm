@@ -27,6 +27,8 @@ class ItemAsset extends Model
         'submission_version',
         'notes',
         'specification',
+        'nomor_por',
+        'nomor_ir',
     ];
 
 

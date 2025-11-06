@@ -325,7 +325,7 @@ class ItemController extends Controller
         // ---- Process Item Admin ----
         $namaItemAdminList = $request->input("nama_item_admin", []);
         $quantityAdminList = $request->input("quantity_admin", []);
-        $jenisPermintaanAdminList = $request->input("jenis_permintaan_admin", []);
+        $jenisPermintaanAdminList = $request->input("jenis_permintaan_admin", []); // [DITAMBAHKAN] Ambil 'jenis_permintaan'
 
         if (is_array($namaItemAdminList)) {
             foreach ($namaItemAdminList as $adminIndex => $namaItemAdmin) {
@@ -336,8 +336,8 @@ class ItemController extends Controller
                     $item->nama_item = $namaItemAdmin;
                     $item->quantity = $quantityAdminList[$adminIndex];
                     $item->submission_version = $submissionVersion; // [BARU] Set versi
-                    // The ItemAdmin model does not have 'jenis_permintaan' by default.
-                    // $item->jenis_permintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
+                    // [DITAMBAHKAN] Set 'jenis_permintaan' untuk ItemAdmin
+                    $item->jenis_permintaan = $jenisPermintaanAdminList[$adminIndex] ?? 'IR';
                     $item->save();
                 }
             }
@@ -871,6 +871,10 @@ class ItemController extends Controller
             return redirect()->back()->with('error', 'Versi submission tidak ditemukan.');
         }
 
+        // [BARU] Ambil dua input header global
+        $headerNomorPor = $request->input('header_nomor_por');
+        $headerNomorIr = $request->input('header_nomor_ir');
+
         // Helper function to log changes
         $logChange = function ($action, $item, $field = null, $oldValue = null, $newValue = null) use ($userId, $projectCode, $submissionVersion) {
             ItemLog::create([
@@ -886,11 +890,11 @@ class ItemController extends Controller
         };
 
         // --- Process Updates, Creates, and Deletes ---
-        // [MODIFIKASI] Kirim $submissionVersion ke helper
-        $this->processItems($request, 'entry', ItemEntry::class, $projectCode, $submissionVersion, $logChange);
-        $this->processItems($request, 'exit', ItemExit::class, $projectCode, $submissionVersion, $logChange);
-        $this->processItems($request, 'admin', ItemAdmin::class, $projectCode, $submissionVersion, $logChange);
-        $this->processAssetItems($request, $projectCode, $submissionVersion, $logChange); // [BARU] Proses item asset
+        // [MODIFIKASI] Kirim $submissionVersion dan $headerNomorPor/Ir ke helper
+        $this->processItems($request, 'entry', ItemEntry::class, $projectCode, $submissionVersion, $logChange, $headerNomorPor, $headerNomorIr);
+        $this->processItems($request, 'exit', ItemExit::class, $projectCode, $submissionVersion, $logChange, $headerNomorPor, $headerNomorIr);
+        $this->processItems($request, 'admin', ItemAdmin::class, $projectCode, $submissionVersion, $logChange, $headerNomorPor, $headerNomorIr);
+        $this->processAssetItems($request, $projectCode, $submissionVersion, $logChange, $headerNomorPor, $headerNomorIr); // [BARU] Proses item asset
 
         // Redirect back to the project detail page
         return redirect()->route('location.page', ['project_name' => $project->project_name])
@@ -898,7 +902,7 @@ class ItemController extends Controller
     }
 
     // [BARU] Helper function to process items for update
-    private function processItems(Request $request, $type, $modelClass, $projectCode, $submissionVersion, callable $logChange)
+    private function processItems(Request $request, $type, $modelClass, $projectCode, $submissionVersion, callable $logChange, $headerNomorPor, $headerNomorIr)
     {
         $kantongName = ucfirst($type);
 
@@ -907,6 +911,8 @@ class ItemController extends Controller
         $namaItemList = $request->input("nama_item_{$type}", []);
         $quantityList = $request->input("quantity_{$type}", []);
         $jenisPermintaanList = $request->input("jenis_permintaan_{$type}", []);
+        // [DIHAPUS] $nomorPorList = $request->input("nomor_por_{$type}", []);
+        // [DIHAPUS] $nomorIrList = $request->input("nomor_ir_{$type}", []);
 
         if (is_array($namaItemList)) {
             foreach ($namaItemList as $index => $namaItem) {
@@ -915,6 +921,8 @@ class ItemController extends Controller
                         'nama_item' => $namaItem,
                         'quantity' => $quantityList[$index],
                         'jenis_permintaan' => $jenisPermintaanList[$index] ?? 'IR',
+                        // [DIHAPUS] 'nomor_por' => $nomorPorList[$index] ?? null,
+                        // [DIHAPUS] 'nomor_ir' => $nomorIrList[$index] ?? null,
                     ];
                 }
             }
@@ -943,11 +951,28 @@ class ItemController extends Controller
 
                 // [FIX] Ganti 'property_exists' dengan 'Schema::hasColumn'
                 // Ini akan mengupdate properti jika kolomnya ada di DB, tanpa bergantung pada $fillable
+                // [MODIFIKASI] Cek 'jenis_permintaan' - ini sekarang akan berfungsi untuk ItemAdmin juga
                 if (Schema::hasColumn($item->getTable(), 'jenis_permintaan') && $item->jenis_permintaan != $submittedData['jenis_permintaan']) {
                     $logChange('Updated', $item, 'jenis_permintaan', $item->jenis_permintaan, $submittedData['jenis_permintaan']);
                     $item->jenis_permintaan = $submittedData['jenis_permintaan'];
                     $dirty = true;
                 }
+
+                // [MODIFIKASI] Cek dan update nomor_por / nomor_ir berdasarkan header
+                if ($item->jenis_permintaan == 'POR' && $item->nomor_por != $headerNomorPor) {
+                    $logChange('Updated', $item, 'nomor_por', $item->nomor_por, $headerNomorPor);
+                    $item->nomor_por = $headerNomorPor;
+                    $dirty = true;
+                }
+                if ($item->jenis_permintaan == 'IR' && $item->nomor_ir != $headerNomorIr) {
+                    $logChange('Updated', $item, 'nomor_ir', $item->nomor_ir, $headerNomorIr);
+                    $item->nomor_ir = $headerNomorIr;
+                    $dirty = true;
+                }
+                // [DIHAPUS] Cek per item
+                // if ($item->nomor_por != $submittedData['nomor_por']) { ... }
+                // if ($item->nomor_ir != $submittedData['nomor_ir']) { ... }
+
 
                 if ($dirty) { // Save only if there are actual changes
                     $item->save();
@@ -960,16 +985,28 @@ class ItemController extends Controller
                     'nama_item' => $submittedData['nama_item'],
                     'quantity' => $submittedData['quantity'],
                     'submission_version' => $submissionVersion, // [MODIFIKASI] Set versi
+                    // [DIHAPUS] 'nomor_por' => $submittedData['nomor_por'],
+                    // [DIHAPUS] 'nomor_ir' => $submittedData['nomor_ir'],
                 ];
 
                 // Cek $fillable tetap penting untuk 'create' (mass assignment)
+                // Ini sekarang akan otomatis bekerja untuk 'jenis_permintaan' di ItemAdmin
                 if (in_array('jenis_permintaan', (new $modelClass)->getFillable())) {
                     $newItemData['jenis_permintaan'] = $submittedData['jenis_permintaan'];
+                }
+
+                // [BARU] Tambahkan nomor_por atau nomor_ir berdasarkan jenis_permintaan
+                if ($submittedData['jenis_permintaan'] == 'POR') {
+                    $newItemData['nomor_por'] = $headerNomorPor;
+                }
+                if ($submittedData['jenis_permintaan'] == 'IR') {
+                    $newItemData['nomor_ir'] = $headerNomorIr;
                 }
 
                 $newItem = $modelClass::create($newItemData);
 
                 // [FIX] Jika 'jenis_permintaan' tidak ada di $fillable TAPI ada di tabel, set manual
+                // Blok ini sekarang seharusnya tidak berjalan untuk ItemAdmin karena kita sudah menambahkannya ke $fillable
                 if (!in_array('jenis_permintaan', $newItem->getFillable()) && Schema::hasColumn($newItem->getTable(), 'jenis_permintaan')) {
                     $newItem->jenis_permintaan = $submittedData['jenis_permintaan'];
                     $newItem->save(); // Simpan lagi untuk set 'jenis_permintaan'
@@ -991,7 +1028,7 @@ class ItemController extends Controller
     }
 
     // [BARU] Helper function to process dynamic asset items for update
-    private function processAssetItems(Request $request, $projectCode, $submissionVersion, callable $logChange)
+    private function processAssetItems(Request $request, $projectCode, $submissionVersion, callable $logChange, $headerNomorPor, $headerNomorIr)
     {
         // Get all submitted kantong titles
         $submittedKantongTitles = $request->input("nama_kantong_asset", []);
@@ -1017,6 +1054,8 @@ class ItemController extends Controller
             $namaItemList = $request->input("nama_item_asset_{$index}", []);
             $quantityList = $request->input("quantity_asset_{$index}", []);
             $jenisPermintaanList = $request->input("jenis_permintaan_asset_{$index}", []);
+            // [DIHAPUS] $nomorPorList = $request->input("nomor_por_asset_{$index}", []);
+            // [DIHAPUS] $nomorIrList = $request->input("nomor_ir_asset_{$index}", []);
 
             if (is_array($namaItemList)) {
                 foreach ($namaItemList as $itemIndex => $namaItem) {
@@ -1025,6 +1064,8 @@ class ItemController extends Controller
                             'nama_item' => $namaItem,
                             'quantity' => $quantityList[$itemIndex],
                             'jenis_permintaan' => $jenisPermintaanList[$itemIndex] ?? 'IR',
+                            // [DIHAPUS] 'nomor_por' => $nomorPorList[$itemIndex] ?? null,
+                            // [DIHAPUS] 'nomor_ir' => $nomorIrList[$itemIndex] ?? null,
                         ];
                     }
                 }
@@ -1051,17 +1092,45 @@ class ItemController extends Controller
                             $item->jenis_permintaan = $submittedData['jenis_permintaan'];
                             $dirty = true;
                         }
+
+                        // [MODIFIKASI] Cek dan update nomor_por / nomor_ir berdasarkan header
+                        if ($item->jenis_permintaan == 'POR' && $item->nomor_por != $headerNomorPor) {
+                            $logChange('Updated', $item, 'nomor_por', $item->nomor_por, $headerNomorPor);
+                            $item->nomor_por = $headerNomorPor;
+                            $dirty = true;
+                        }
+                        if ($item->jenis_permintaan == 'IR' && $item->nomor_ir != $headerNomorIr) {
+                            $logChange('Updated', $item, 'nomor_ir', $item->nomor_ir, $headerNomorIr);
+                            $item->nomor_ir = $headerNomorIr;
+                            $dirty = true;
+                        }
+                        // [DIHAPUS] Cek per item
+                        // if ($item->nomor_por != $submittedData['nomor_por']) { ... }
+                        // if ($item->nomor_ir != $submittedData['nomor_ir']) { ... }
+
                         if ($dirty) $item->save();
                     } else {
                         // --- CREATE NEW ITEM ---
-                        $newItem = ItemAsset::create([
+                        $newItemData = [
                             'project_code' => $projectCode,
                             'nama_kantong' => $kantongTitle,
                             'nama_item' => $submittedData['nama_item'],
                             'quantity' => $submittedData['quantity'],
                             'jenis_permintaan' => $submittedData['jenis_permintaan'],
                             'submission_version' => $submissionVersion, // [MODIFIKASI] Set versi
-                        ]);
+                            // [DIHAPUS] 'nomor_por' => $submittedData['nomor_por'],
+                            // [DIHAPUS] 'nomor_ir' => $submittedData['nomor_ir'],
+                        ];
+
+                        // [BARU] Tambahkan nomor_por atau nomor_ir berdasarkan jenis_permintaan
+                        if ($submittedData['jenis_permintaan'] == 'POR') {
+                            $newItemData['nomor_por'] = $headerNomorPor;
+                        }
+                        if ($submittedData['jenis_permintaan'] == 'IR') {
+                            $newItemData['nomor_ir'] = $headerNomorIr;
+                        }
+
+                        $newItem = ItemAsset::create($newItemData);
                         $logChange('Created', $newItem, 'Item Baru', null, $newItem->nama_item . ' (Qty: ' . $newItem->quantity . ')');
                     }
                 }
@@ -1075,14 +1144,26 @@ class ItemController extends Controller
                 // --- CREATE NEW KANTONG (and all its items) ---
                 Kantong::firstOrCreate(['project_code' => $projectCode, 'nama_kantong' => $kantongTitle]);
                 foreach ($submittedItems as $namaItem => $submittedData) {
-                    $newItem = ItemAsset::create([
+                    $newItemData = [
                         'project_code' => $projectCode,
                         'nama_kantong' => $kantongTitle,
                         'nama_item' => $submittedData['nama_item'],
                         'quantity' => $submittedData['quantity'],
                         'jenis_permintaan' => $submittedData['jenis_permintaan'],
                         'submission_version' => $submissionVersion, // [MODIFIKASI] Set versi
-                    ]);
+                        // [DIHAPUS] 'nomor_por' => $submittedData['nomor_por'],
+                        // [DIHAPUS] 'nomor_ir' => $submittedData['nomor_ir'],
+                    ];
+
+                    // [BARU] Tambahkan nomor_por atau nomor_ir berdasarkan jenis_permintaan
+                    if ($submittedData['jenis_permintaan'] == 'POR') {
+                        $newItemData['nomor_por'] = $headerNomorPor;
+                    }
+                    if ($submittedData['jenis_permintaan'] == 'IR') {
+                        $newItemData['nomor_ir'] = $headerNomorIr;
+                    }
+
+                    $newItem = ItemAsset::create($newItemData);
                     $logChange('Created', $newItem, 'Kantong & Item Baru', null, $kantongTitle . ' / ' . $newItem->nama_item);
                 }
             }
@@ -1233,7 +1314,7 @@ class ItemController extends Controller
         // ---- Process Item Admin ----
         $namaItemAdminList = $request->input("nama_item_admin", []);
         $quantityAdminList = $request->input("quantity_admin", []);
-        $jenisPermintaanAdminList = $request->input("jenis_permintaan_admin", []);
+        $jenisPermintaanAdminList = $request->input("jenis_permintaan_admin", []); // [DITAMBAHKAN]
 
         if (is_array($namaItemAdminList)) {
             foreach ($namaItemAdminList as $adminIndex => $namaItemAdmin) {
@@ -1244,7 +1325,7 @@ class ItemController extends Controller
                         'nama_item' => $namaItemAdmin,
                         'quantity' => $quantityAdminList[$adminIndex],
                         'submission_version' => $newVersion, // [BARU] Set versi baru
-                        // 'jenis_permintaan' => $jenisPermintaanAdminList[$adminIndex] ?? 'IR',
+                        'jenis_permintaan' => $jenisPermintaanAdminList[$adminIndex] ?? 'IR', // [DITAMBAHKAN]
                     ]);
                 }
             }

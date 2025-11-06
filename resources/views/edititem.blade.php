@@ -67,18 +67,8 @@
                 {{-- [MODIFIKASI] Tambahkan ID unik untuk card, agar bisa di-clone --}}
                 <div class="card mb-4" id="version-card-{{ $version }}">
                     <div class="card-header card-header-version">
-                        {{-- [UI EDIT] Menghapus H4 dan menambah Teks POR --}}
-                        {{-- Tampilkan ID POR/IR unik untuk versi ini --}}
-                        <p class="mb-0 text-muted">
-                            Nomor IR:
-                            {{-- [PERBAIKAN] Gunakan $submission_date yang benar --}}
-                            IR.{{ $submission_date->format('Y.m.d') }}-{{ $project->id_por_ir }}-{{ str_pad($version, 2, '0', STR_PAD_LEFT) }}
-                        </p>
-                        <p class="mb-0 text-muted">
-                            Nomor POR:
-                            {{-- [PERBAIKAN] Gunakan $submission_date yang benar --}}
-                            POR.{{ $submission_date->format('Y.m.d') }}-{{ $project->id_por_ir }}-{{ str_pad($version, 2, '0', STR_PAD_LEFT) }}
-                        </p>
+                        {{-- [MODIFIKASI] Ubah judul dari Versi ke Tanggal --}}
+                        <h5 class="mb-0 fw-bold">Pengajuan Tanggal {{ $submission_date->format('d F Y') }}</h5>
                     </div>
                     <div class="card-body">
                         {{-- [MODIFIKASI] Form sekarang ada di dalam loop, satu per versi --}}
@@ -89,6 +79,68 @@
 
                             {{-- [MODIFIKASI] Hidden input untuk mengirimkan versi mana yang di-update --}}
                             <input type="hidden" name="submission_version" value="{{ $version }}">
+
+                            @php
+                                // [BARU] Cari nomor POR/IR yang sudah tersimpan untuk versi ini
+                                // Ambil dari item pertama yang memilikinya, karena seharusnya sama untuk semua item di versi ini
+
+                                // Cari nomor IR yang sudah ada
+                                $current_ir =
+                                    $data['itemEntries']->firstWhere('nomor_ir', '!=', null)?->nomor_ir ??
+                                    ($data['itemExits']->firstWhere('nomor_ir', '!=', null)?->nomor_ir ??
+                                        ($data['itemAdmins']->firstWhere('nomor_ir', '!=', null)?->nomor_ir ??
+                                            $data['itemAssets']->flatten()->firstWhere('nomor_ir', '!=', null)
+                                                ?->nomor_ir));
+
+                                // Cari nomor POR yang sudah ada
+                                $current_por =
+                                    $data['itemEntries']->firstWhere('nomor_por', '!=', null)?->nomor_por ??
+                                    ($data['itemExits']->firstWhere('nomor_por', '!=', null)?->nomor_por ??
+                                        ($data['itemAdmins']->firstWhere('nomor_por', '!=', null)?->nomor_por ??
+                                            $data['itemAssets']->flatten()->firstWhere('nomor_por', '!=', null)
+                                                ?->nomor_por));
+
+                                // Buat nomor default JIKA BELUM TERSIMPAN
+                                $default_ir =
+                                    'IR.' .
+                                    $submission_date->format('Y.m.d') .
+                                    '-' .
+                                    $project->id_por_ir .
+                                    '-' .
+                                    str_pad($version, 2, '0', STR_PAD_LEFT);
+                                $default_por =
+                                    'POR.' .
+                                    $submission_date->format('Y.m.d') .
+                                    '-' .
+                                    $project->id_por_ir .
+                                    '-' .
+                                    str_pad($version, 2, '0', STR_PAD_LEFT);
+
+                                // Gunakan nomor tersimpan, atau default jika null
+                                $value_ir = $current_ir ?? $default_ir;
+                                $value_por = $current_por ?? $default_por;
+                            @endphp
+
+                            <!-- [MODIFIKASI] Input Manual untuk Nomor IR dan POR dipindah ke dalam form -->
+                            <!-- [PERBAIKAN UI] Menggunakan form-control-sm dan label yang lebih rapi -->
+                            <div class="row g-3 mb-4 px-3">
+                                <div class="col-md-6">
+                                    <label for="header_nomor_ir_v{{ $version }}" class="form-label fw-semibold">Nomor
+                                        IR:</label>
+                                    <input type="text" class="form-control form-control-sm"
+                                        id="header_nomor_ir_v{{ $version }}" name="header_nomor_ir"
+                                        value="{{ $value_ir }}" placeholder="Contoh: IR.2025.01.01-123-01">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="header_nomor_por_v{{ $version }}" class="form-label fw-semibold">Nomor
+                                        POR:</label>
+                                    <input type="text" class="form-control form-control-sm"
+                                        id="header_nomor_por_v{{ $version }}" name="header_nomor_por"
+                                        value="{{ $value_por }}" placeholder="Contoh: POR.2025.01.01-123-01">
+                                </div>
+                            </div>
+                            <!-- Akhir Input Manual -->
+
 
                             <div class="item-form-content">
                                 <div class="itemkantongform">
@@ -172,7 +224,8 @@
                                                     EXIT CONTROL SYSTEM & HARDWARE
                                                 </button>
                                             </h2>
-                                            <div id="collapseExit_v{{ $version }}" class="accordion-collapse collapse"
+                                            <div id="collapseExit_v{{ $version }}"
+                                                class="accordion-collapse collapse"
                                                 aria-labelledby="headingExit_v{{ $version }}"
                                                 data-bs-parent="#itemAccordion_v{{ $version }}">
                                                 <div class="accordion-body">
@@ -716,15 +769,19 @@
                     const oldVersionSuffix = '_v' + latestVersion;
                     const newVersionSuffix = '_new'; // Suffix unik untuk form baru
 
-                    // [PERBAIKAN] Hapus const originalDate
-                    // const originalDate = this.dataset.originalDate; 
-
                     // [NEW] Ambil tanggal hari ini format YYYY.MM.DD
                     const today = new Date();
                     const yyyy = today.getFullYear();
                     const mm = String(today.getMonth() + 1).padStart(2, '0');
                     const dd = String(today.getDate()).padStart(2, '0');
                     const todayStr = `${yyyy}.${mm}.${dd}`;
+
+                    // [BARU] Buat format tanggal untuk header (e.g., "06 November 2025")
+                    const todayHeaderFormat = today.toLocaleDateString('id-ID', {
+                        day: '2-digit',
+                        month: 'long',
+                        year: 'numeric'
+                    });
 
 
                     // 1. Cari card versi terbaru
@@ -740,32 +797,12 @@
                     newCard.classList.add('new-submission-card'); // Tambah style border
 
                     // 3. Modifikasi header
-                    const header = newCard.querySelector('.card-header');
-
-                    // [FIX] Cari semua <p> tag di header
-                    const pTags = header.querySelectorAll('p.text-muted');
-
-                    // [PERBAIKAN] Definisikan Regex untuk mencari tanggal YYYY.MM.DD
-                    const dateRegex = /\d{4}\.\d{2}\.\d{2}/;
-
-                    // Ganti nomor versi di setiap <p> tag
-                    pTags.forEach(pTag => {
-                        if (pTag.textContent) {
-                            // [MODIFICATION] Ganti tanggal *dan* versi
-                            let newText = pTag.textContent;
-
-                            // 1. Ganti tanggal LAMA (yg ditemukan regex) dengan tanggal HARI INI
-                            newText = newText.replace(dateRegex, todayStr);
-
-                            // 2. Ganti nomor versi lama dengan yang baru
-                            newText = newText.replace(
-                                `-${String(latestVersion).padStart(2, '0')}`,
-                                `-${String(newVersion).padStart(2, '0')}`
-                            );
-
-                            pTag.textContent = newText;
-                        }
-                    });
+                    // [MODIFIKASI] Ganti teks header h5
+                    const header = newCard.querySelector('.card-header h5');
+                    if (header) {
+                        // [MODIFIKASI] Gunakan format tanggal hari ini untuk header
+                        header.textContent = `Pengajuan Tanggal ${todayHeaderFormat}`;
+                    }
 
 
                     // 4. Modifikasi form
@@ -784,6 +821,38 @@
                     if (versionInput) {
                         versionInput.remove();
                     }
+
+                    // [MODIFIKASI] 4a. Modifikasi value input Nomor IR/POR
+                    const dateRegex = /\d{4}\.\d{2}\.\d{2}/; // Regex untuk mencari tanggal
+
+                    // Update Input IR
+                    const inputIR = newCard.querySelector('input[name="header_nomor_ir"]');
+                    if (inputIR) {
+                        let newValue = inputIR.value;
+                        // 1. Ganti tanggal LAMA dengan tanggal HARI INI
+                        newValue = newValue.replace(dateRegex, todayStr);
+                        // 2. Ganti nomor versi lama dengan yang baru
+                        newValue = newValue.replace(
+                            `-${String(latestVersion).padStart(2, '0')}`,
+                            `-${String(newVersion).padStart(2, '0')}`
+                        );
+                        inputIR.value = newValue;
+                    }
+
+                    // Update Input POR
+                    const inputPOR = newCard.querySelector('input[name="header_nomor_por"]');
+                    if (inputPOR) {
+                        let newValue = inputPOR.value;
+                        // 1. Ganti tanggal LAMA dengan tanggal HARI INI
+                        newValue = newValue.replace(dateRegex, todayStr);
+                        // 2. Ganti nomor versi lama dengan yang baru
+                        newValue = newValue.replace(
+                            `-${String(latestVersion).padStart(2, '0')}`,
+                            `-${String(newVersion).padStart(2, '0')}`
+                        );
+                        inputPOR.value = newValue;
+                    }
+
 
                     // 5. Ganti ID unik untuk Bootstrap
                     newCard.querySelectorAll('[id]').forEach(el => {
@@ -805,6 +874,15 @@
                         el.setAttribute('aria-labelledby', el.getAttribute('aria-labelledby')
                             .replace(oldVersionSuffix, newVersionSuffix));
                     });
+
+                    // [MODIFIKASI] Ganti 'for' pada label input IR/POR
+                    newCard.querySelectorAll('label[for^="header_nomor_ir_v"]').forEach(el => {
+                        el.htmlFor = el.htmlFor.replace(oldVersionSuffix, newVersionSuffix);
+                    });
+                    newCard.querySelectorAll('label[for^="header_nomor_por_v"]').forEach(el => {
+                        el.htmlFor = el.htmlFor.replace(oldVersionSuffix, newVersionSuffix);
+                    });
+
 
                     // 6. Update data-container pada tombol "+ New Item"
                     newCard.querySelectorAll('button.itembutton').forEach(el => {

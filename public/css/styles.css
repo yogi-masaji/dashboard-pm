@@ -279,11 +279,11 @@ body {
 }
 
 .itemform {
-    border: 1px solid #757575;
+    /* border: 1px solid #757575; */
     border-radius: 0;
     background-color: #ffffff;
     /* width: max-content; */
-    font-size: 10px;
+    font-size: 12px;
 }
 
 .kategori-form {

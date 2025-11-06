@@ -6,6 +6,80 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- [BARU] Menambahkan CSRF token untuk AJaX request -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    @php
+        // --- [MODIFIKASI] Logika untuk Nama File PDF ---
+
+        // 1. Set Legal Short
+        $legal_short = '';
+        if ($project->legal == 'PT. Centrepark Citra Corpora') {
+            $legal_short = 'CP';
+        } elseif ($project->legal == 'Inovasi Parkir Mandiri') {
+            $legal_short = 'IPM';
+        } elseif ($project->legal == 'Parkirindo Solusi Gemilang') {
+            $legal_short = 'PARKIRINDO';
+        } else {
+            $legal_short = 'LEGAL'; // Fallback
+        }
+
+        // 2. Ambil Nomor Dokumen (sudah dihitung di body)
+        // Kita perlu menghitung ulang di sini karena variabel $value_ir / $value_por belum ada di <head>
+        // Tentukan versi yang akan ditampilkan (default ke 1 jika null)
+        $version_to_display_title = $submission_version ?? 1;
+        // Default tanggal ke tanggal pembuatan project (untuk v1)
+        $submission_date_title = $project->created_at;
+
+        if ($version_to_display_title > 1) {
+            // Jika v2 atau lebih, cari tanggal item pertama dari versi tsb
+            $allItemsForDateTitle = $itemEntries
+                ->concat($itemExits)
+                ->concat($itemAdmins)
+                ->concat($itemAssets->flatten());
+            $first_item_of_version_title = $allItemsForDateTitle->first();
+
+            if ($first_item_of_version_title) {
+                $submission_date_title = $first_item_of_version_title->created_at;
+            }
+        }
+
+        // Buat nomor default (mengikuti breakdown Anda: IT.YYYY.MM.DD.ID)
+        // BUKAN dari $nomor_ir_found karena itu mungkin punya format (IR.xxx)
+        $doc_number_part = 'IT.' . $submission_date_title->format('Y.m.d') . '.' . $project->id_por_ir;
+
+        // Jika Anda ingin *tetap* menggunakan $nomor_ir_found / $nomor_por_found
+        // (yang mungkin berisi 'IT.2025.02.25.028' sesuai harapan Anda)
+        // kita gunakan itu, dengan fallback ke format breakdown.
+        $default_doc_from_breakdown = 'IT.' . $submission_date_title->format('Y.m.d') . '.' . $project->id_por_ir;
+
+        if ($type == 'IR') {
+            // Gunakan $nomor_ir_found jika ada, jika tidak, gunakan format breakdown
+            $doc_number_part = $nomor_ir_found ?? $default_doc_from_breakdown;
+        } else {
+            // Gunakan $nomor_por_found jika ada, jika tidak, gunakan format breakdown
+            $doc_number_part = $nomor_por_found ?? $default_doc_from_breakdown;
+        }
+
+        // 3. Set Tipe Halaman
+        $page_type = $type == 'IR' ? 'Logistik' : 'ISMA';
+
+        // 4. Susun Nama File Final
+        // Format: IT-{LEGAL_SHORT}-{DOC_NUMBER_PART}-{PROJECT_CODE}-{PROJECT_NAME}-{PAGE_TYPE}
+        $final_filename =
+            'IT-' .
+            $legal_short .
+            '-' .
+            $doc_number_part .
+            '-' .
+            $project_code .
+            '-' .
+            $project_name .
+            '-' .
+            $page_type;
+    @endphp
+
+    <!-- [MODIFIKASI] Judul dokumen diubah untuk nama file PDF -->
+    <title>{{ $final_filename }}</title>
+
     <link rel="icon" type="image/x-icon" href="{{ asset('logo-cp-ico.png') }}" />
     <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -37,6 +111,18 @@
                 /* Kembalikan border normal saat print */
                 background-color: #fff !important;
                 -webkit-user-modify: read-only;
+            }
+
+            /* [MODIFIKASI] Sembunyikan judul saat print agar tidak muncul di header halaman */
+            @page {
+                size: A4;
+                margin: 20mm;
+                /* Atur margin cetak jika perlu */
+            }
+
+            /* Sembunyikan elemen title agar tidak tercetak di PDF */
+            head>title {
+                display: none;
             }
         }
 
@@ -207,10 +293,38 @@
                     }
                     // Jika tidak ada item (aneh), akan pakai tanggal project sbg fallback
                 }
+
+                // [BARU] Buat nomor default JIKA BELUM TERSIMPAN (mengikuti edititem.blade.php)
+                // [MODIFIKASI] Diubah agar sesuai breakdown IT.YYYY.MM.DD.ID
+                $default_ir = 'IT.' . $submission_date->format('Y.m.d') . '.' . $project->id_por_ir;
+
+                $default_por = 'IT.' . $submission_date->format('Y.m.d') . '.' . $project->id_por_ir;
+
+                // [BARU] Gunakan nomor tersimpan (dari controller), atau default jika null
+                // Variabel $nomor_ir_found dan $nomor_por_found dikirim dari InvoiceController
+                // Jika $nomor_ir_found adalah 'IR.2025...' (format lama), kita gunakan default baru
+
+                $value_ir = $nomor_ir_found ?? $default_ir;
+                if (str_starts_with($value_ir, 'IR.')) {
+                    $value_ir = $default_ir;
+                }
+
+                $value_por = $nomor_por_found ?? $default_por;
+                if (str_starts_with($value_por, 'POR.')) {
+                    $value_por = $default_por;
+                }
+
             @endphp
             <div style="margin-top: 7px; text-align: right;font-weight: bold;">
-                {{-- [PERBAIKAN] Tampilkan nomor lengkap dengan tanggal & versi yang benar --}}
-                {{ $type }}.{{ $submission_date->format('Y.m.d') }}-{{ $project->id_por_ir }}-{{ str_pad($version_to_display, 2, '0', STR_PAD_LEFT) }}
+                {{-- [PERBAIKAN] Tampilkan nomor IR/POR yang sudah ditentukan --}}
+                @if ($type == 'IR')
+                    {{ $value_ir }}
+                @elseif ($type == 'POR')
+                    {{ $value_por }}
+                @else
+                    {{-- Fallback --}}
+                    {{ $value_ir }}
+                @endif
             </div>
         </div>
     </div>
@@ -245,9 +359,22 @@
             {{-- [PERBAIKAN] Gunakan tanggal submission yang sudah ditentukan --}}
             <div>Submission Date : {{ $submission_date->format('d/m/Y') }}</div>
             <div>Expected Date {{ $type }} :</div>
-
         </div>
     </div>
+
+    <div class="row">
+        <div class="col-md-12 d-flex justify-content-end">
+            <h6 class="fw-bold d-flex gap-4">
+                <span>Sistem: {{ $project->sistem_operasional }}</span>
+                <span>Live:
+                    {{ \Carbon\Carbon::parse($project->target_live_project)->translatedFormat('d F Y') }}</span>
+            </h6>
+        </div>
+
+    </div>
+
+
+
     <br>
     <table class="table table-bordered table-hover">
         <thead>

@@ -20,10 +20,13 @@ class ItemAdmin extends Model
         'nama_item',
         'quantity',
         'bukti_foto',
+        'jenis_permintaan',
         'status',
         'submission_version',
         'notes',
         'specification',
+        'nomor_por',
+        'nomor_ir',
     ];
     public function projectAdmin()
     {

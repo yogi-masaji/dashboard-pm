@@ -25,6 +25,8 @@ class ItemEntry extends Model
         'submission_version',
         'notes',
         'specification',
+        'nomor_por',
+        'nomor_ir',
     ];
     public function projectEntry()
     {

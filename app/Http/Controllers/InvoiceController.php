@@ -50,8 +50,21 @@ class InvoiceController extends Controller
             $assetQuery->where('submission_version', $submission_version);
         }
 
-        // [MODIFIKASI] Ambil item assets dan kelompokkan di view, bukan di sini
+        // [MODIFIKASI] Ambil semua data collection
+        $itemEntries = $entryQuery->get();
+        $itemExits = $exitQuery->get();
+        $itemAdmins = $adminQuery->get();
         $itemAssets = $assetQuery->get();
+
+        // [MODIFIKASI] Cari nomor IR/POR yang sudah tersimpan, seperti di edititem.blade.php
+        $allItemsForSearch = $itemEntries->concat($itemExits)->concat($itemAdmins)->concat($itemAssets);
+
+        // Cari nomor IR yang sudah ada
+        $current_ir = $allItemsForSearch->firstWhere('nomor_ir', '!=', null)?->nomor_ir;
+
+        // Cari nomor POR yang sudah ada
+        $current_por = $allItemsForSearch->firstWhere('nomor_por', '!=', null)?->nomor_por;
+        // [AKHIR MODIFIKASI]
 
         return [
             'project' => $project,
@@ -59,11 +72,13 @@ class InvoiceController extends Controller
             'project_code' => $project->project_code,
             'kantongs' => Kantong::where('project_code', $project->project_code)->get(),
             'accessData' => AccessKantong::where('project_code', $project->project_code)->get(),
-            // [MODIFIKASI] Jalankan query yang sudah difilter
-            'itemEntries' => $entryQuery->get(),
-            'itemExits' => $exitQuery->get(),
-            'itemAdmins' => $adminQuery->get(),
+            // [MODIFIKASI] Kirim collection yang sudah di-fetch
+            'itemEntries' => $itemEntries,
+            'itemExits' => $itemExits,
+            'itemAdmins' => $itemAdmins,
             'itemAssets' => $itemAssets, // Kirim sebagai collection
+            'nomor_ir_found' => $current_ir, // [MODIFIKASI] Kirim nomor IR
+            'nomor_por_found' => $current_por, // [MODIFIKASI] Kirim nomor POR
         ];
     }
 
