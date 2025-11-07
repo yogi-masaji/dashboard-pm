@@ -495,6 +495,10 @@
                                 <option value="" selected disabled>-- Pilih Tipe --</option>
                                 <option value="fastlane">Fast Lane</option>
                                 <option value="semimanless">Semi Manless</option>
+                                <!-- [BARU] Tambahan dari user -->
+                                <option value="technology">Technology</option>
+                                <option value="iot">Kebutuhan IOT</option>
+                                <!-- [AKHIR BARU] -->
                             </select>
                         </div>
                     </div>
@@ -593,6 +597,7 @@
                             <select class="form-select form-select-sm" name="jenis_permintaan_asset_${kantongIndex}[]">
                                 <option value="IR" selected>IR</option>
                                 <option value="POR">POR</option>
+<option value="PARKEE">PARKEE</option>
                             </select>
                         </div>
                     </div>
@@ -660,15 +665,31 @@
                 // [MODIFIKASI] Tentukan suffix yang benar
                 const versionSuffix = (version === 'new') ? '_new' : `_v${version}`;
 
+                // [MODIFIKASI] Logika untuk menentukan title dan items
+                let title = '';
+                let items = [];
+
                 if (selectedValue === 'fastlane') {
-                    addAssetAccordion('ENTRY & EXIT FAST LANE SYSTEM', fastLaneItems, kantongIndex,
-                        versionSuffix);
-                    this.dataset.kantongIndexStart = kantongIndex + 1; // Update index
+                    title = 'ENTRY & EXIT FAST LANE SYSTEM';
+                    items = fastLaneItems;
                 } else if (selectedValue === 'semimanless') {
-                    addAssetAccordion('EXIT SEMIMANLESS SYSTEM', semiManlessItems, kantongIndex,
-                        versionSuffix);
+                    title = 'EXIT SEMIMANLESS SYSTEM';
+                    items = semiManlessItems;
+                } else if (selectedValue === 'technology') { // [BARU]
+                    title = 'Technology';
+                    items = []; // [BARU] List kosong
+                } else if (selectedValue === 'iot') { // [BARU]
+                    title = 'Kebutuhan IOT';
+                    items = []; // [BARU] List kosong
+                }
+
+                // [MODIFIKASI] Hanya tambah jika title valid
+                if (title) {
+                    addAssetAccordion(title, items, kantongIndex, versionSuffix);
                     this.dataset.kantongIndexStart = kantongIndex + 1; // Update index
                 }
+                // [AKHIR MODIFIKASI]
+
                 select.value = ""; // Reset dropdown setelah menambah
             });
 
@@ -712,6 +733,7 @@
                              <select class="form-select form-select-sm" name="${jenisPermintaanNameAttr}">
                                 <option value="IR" selected>IR</option>
                                 <option value="POR">POR</option>
+<option value="PARKEE">PARKEE</option>
                             </select>
                         </div>
                     `;

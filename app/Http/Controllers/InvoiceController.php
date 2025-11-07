@@ -29,18 +29,29 @@ class InvoiceController extends Controller
         $project = Project::where('project_code', $project_code)->firstOrFail();
 
         // [MODIFIKASI] Buat query dasar untuk setiap model
-        $entryQuery = ItemEntry::where('project_code', $project_code)->where('jenis_permintaan', $type);
-        $exitQuery = ItemExit::where('project_code', $project_code)->where('jenis_permintaan', $type);
+        // [LOGIC TAMBAHAN] Pastikan HANYA 'IR' atau 'POR' yang ditarik untuk invoice, 'PARKEE' tidak.
+        $entryQuery = ItemEntry::where('project_code', $project_code)
+            ->whereIn('jenis_permintaan', ['IR', 'POR']) // <-- TAMBAHAN: Hanya IR/POR
+            ->where('jenis_permintaan', $type);
+
+        $exitQuery = ItemExit::where('project_code', $project_code)
+            ->whereIn('jenis_permintaan', ['IR', 'POR']) // <-- TAMBAHAN: Hanya IR/POR
+            ->where('jenis_permintaan', $type);
+
         // [MODIFIKASI] Cek jika ItemAdmin punya 'jenis_permintaan'
         $adminQuery = ItemAdmin::where('project_code', $project_code);
         if (in_array('jenis_permintaan', (new ItemAdmin)->getFillable())) {
-            $adminQuery->where('jenis_permintaan', $type);
+            $adminQuery->whereIn('jenis_permintaan', ['IR', 'POR']) // <-- TAMBAHAN: Hanya IR/POR
+                ->where('jenis_permintaan', $type);
         } elseif ($type === 'POR') {
             // Jika tidak ada kolom 'jenis_permintaan' dan tipe POR, jangan tampilkan item admin
             $adminQuery->whereRaw('1 = 0');
         }
+        // Jika tidak ada kolom 'jenis_permintaan' dan tipe IR, $adminQuery tetap mengambil semua (default)
 
-        $assetQuery = ItemAsset::where('project_code', $project_code)->where('jenis_permintaan', $type);
+        $assetQuery = ItemAsset::where('project_code', $project_code)
+            ->whereIn('jenis_permintaan', ['IR', 'POR']) // <-- TAMBAHAN: Hanya IR/POR
+            ->where('jenis_permintaan', $type);
 
         // [MODIFIKASI] Terapkan filter versi jika disediakan
         if ($submission_version !== null) {

@@ -105,12 +105,18 @@
                 display: none !important;
             }
 
-            /* [BARU] Sembunyikan kolom yang contenteditable saat print */
-            td[contenteditable="true"] {
-                border: 1px solid #dee2e6;
-                /* Kembalikan border normal saat print */
-                background-color: #fff !important;
+            /* [PERBAIKAN] Hapus styling (border, bg) dari contenteditable saat print */
+            td[contenteditable="true"],
+            div[contenteditable="true"] {
+                /* [MODIFIKASI] Terapkan juga ke div */
+                border: none !important;
+                /* [PERBAIKAN] Hapus border saat print */
+                background-color: transparent !important;
+                /* [PERBAIKAN] Hapus background putih saat print */
                 -webkit-user-modify: read-only;
+                padding: 2px 5px !important;
+                /* Biarkan padding agar sejajar */
+                outline: none !important;
             }
 
             /* [MODIFIKASI] Sembunyikan judul saat print agar tidak muncul di header halaman */
@@ -123,6 +129,18 @@
             /* Sembunyikan elemen title agar tidak tercetak di PDF */
             head>title {
                 display: none;
+            }
+
+            /* [BARU] Pastikan header kantong tetap terlihat bagus saat print */
+            .kantong-header td {
+                padding-top: 15px !important;
+                padding-bottom: 10px !important;
+                background-color: #f8f9fa !important;
+                /* Paksa warna BG */
+                -webkit-print-color-adjust: exact;
+                /* Wajib untuk Chrome/Safari */
+                color-adjust: exact;
+                /* Wajib untuk Firefox */
             }
         }
 
@@ -223,6 +241,23 @@
         .signature-block .title-input {
             font-weight: normal;
             border-bottom: none;
+        }
+
+        /* [BARU] Styling untuk judul kantong yang bisa diedit */
+        .editable-kantong-title {
+            outline: none;
+            padding: 2px 5px;
+            border: 1px dashed transparent;
+            display: inline-block;
+            /* Agar border pas dengan teks */
+            width: 100%;
+            /* Penuhi sel */
+        }
+
+        .editable-kantong-title:focus {
+            border: 1px dashed #0d6efd;
+            /* Biru bootstrap */
+            background-color: #fff;
         }
     </style>
 </head>
@@ -388,64 +423,160 @@
             </tr>
         </thead>
         <tbody>
+            {{-- [MODIFIKASI BESAR] Logika diubah untuk mengelompokkan berdasarkan kantong --}}
             @php
-                $aggregatedItems = [];
+                $aggregatedGeneralItems = [];
 
-                // Combine all item collections into one.
-                // The concat() method merges collections.
-                $allItems = $itemEntries->concat($itemExits)->concat($itemAdmins);
+                // 1. Gabungkan item non-aset (Entries, Exits, Admins)
+                $generalItems = $itemEntries->concat($itemExits)->concat($itemAdmins);
 
-                // [MODIFIKASI] Tambahkan itemAssets ke $allItems
-                // Pastikan $itemAssets ada dan merupakan collection (dikirim dari controller)
-                if (isset($itemAssets) && $itemAssets instanceof \Illuminate\Support\Collection) {
-                    // $itemAssets dikirim sebagai collection yang di-groupBy 'nama_kantong'.
-                    // Kita perlu flatten() untuk mendapatkan semua itemnya saja.
-                    $allItems = $allItems->concat($itemAssets->flatten());
-                }
-
-                foreach ($allItems as $item) {
+                // 2. Agregasi item non-aset
+                foreach ($generalItems as $item) {
                     $itemName = $item->nama_item;
                     $quantity = $item->quantity;
 
-                    if (isset($aggregatedItems[$itemName])) {
-                        // If the item name already exists in our aggregated list, add the quantity.
-                        $aggregatedItems[$itemName]['quantity'] += $quantity;
+                    if (isset($aggregatedGeneralItems[$itemName])) {
+                        // Jika item sudah ada, tambahkan quantity
+                        $aggregatedGeneralItems[$itemName]['quantity'] += $quantity;
                     } else {
-                        // Otherwise, add the new item to our aggregated list.
-                        // [MODIFIKASI] Ambil data spec & notes dari item pertama
-                        $aggregatedItems[$itemName] = [
+                        // Jika item baru, tambahkan ke array
+                        $aggregatedGeneralItems[$itemName] = [
                             'nama_item' => $itemName,
                             'quantity' => $quantity,
-                            'specification' => $item->specification ?? '', // [PERBAIKAN]
-                            'unit' => '', // Default value, as in original code
-                            'notes' => $item->notes ?? '', // [PERBAIKAN]
+                            'specification' => $item->specification ?? '',
+                            'unit' => '', // Default
+                            'notes' => $item->notes ?? '',
                         ];
                     }
                 }
                 $no = 1;
             @endphp
 
-            {{-- Loop through the final aggregated list and display each item --}}
-            @foreach ($aggregatedItems as $item)
+            {{-- 3. Tampilkan item non-aset yang sudah diagregasi --}}
+            @foreach ($aggregatedGeneralItems as $item)
                 <tr>
                     <td>{{ $no++ }}</td>
                     <td>{{ $item['nama_item'] }}</td>
-                    <!-- [MODIFIKASI] Tambahkan contenteditable dan atribut data -->
                     <td contenteditable="true" data-nama-item="{{ $item['nama_item'] }}" data-field="specification">
                         {{ $item['specification'] }}</td>
                     <td>{{ $item['quantity'] }}</td>
                     <td>{{ $item['unit'] }}</td>
-                    <!-- [MODIFIKASI] Tambahkan contenteditable dan atribut data -->
                     <td contenteditable="true" data-nama-item="{{ $item['nama_item'] }}" data-field="notes">
                         {{ $item['notes'] }}</td>
                 </tr>
             @endforeach
+
+            {{-- 4. Loop melalui item ASET (yang sudah dikelompokkan oleh Controller) --}}
+            @if (isset($itemAssets) && $itemAssets instanceof \Illuminate\Support\Collection)
+                @foreach ($itemAssets as $nama_kantong => $items_in_kantong)
+                    {{-- Periksa apakah ini kantong spesial --}}
+                    @if ($nama_kantong == 'Technology' || $nama_kantong == 'Kebutuhan IOT')
+                        {{-- [MODIFIKASI] Ini adalah baris header spesial, dibuat agar sesuai 6 kolom tabel --}}
+                        <tr class="fw-bold kantong-header">
+                            <td></td> {{-- Kolom No (kosong) --}}
+                            <td style="padding-top: 10px; padding-bottom: 10px;">
+                                {{-- Judul yang bisa diedit --}}
+                                <div contenteditable="true" class="editable-kantong-title">
+                                    {{-- [MODIFIKASI] Tampilkan teks lengkap sesuai gambar --}}
+                                    @if ($nama_kantong == 'Technology')
+                                        Technology (DDS, TDS, Panic Button, Pagging, CCTV Area)
+                                    @else
+                                        {{ $nama_kantong }} {{-- Fallback untuk Kebutuhan IOT dll --}}
+                                    @endif
+                                </div>
+                            </td>
+                            <td></td> {{-- Kolom Specification (kosong) --}}
+                            <td></td> {{-- Kolom Qty (kosong) --}}
+                            <td></td> {{-- Kolom Unit (kosong) --}}
+                            <td></td> {{-- Kolom Notes (kosong) --}}
+                        </tr>
+
+                        {{-- Reset nomor untuk grup baru ini --}}
+                        @php $no = 1; @endphp
+
+                        {{-- Agregasi item DI DALAM kantong ini --}}
+                        @php
+                            $aggregatedKantongItems = [];
+                            foreach ($items_in_kantong as $item_in_kantong) {
+                                $itemName = $item_in_kantong->nama_item;
+                                $quantity = $item_in_kantong->quantity;
+
+                                if (isset($aggregatedKantongItems[$itemName])) {
+                                    $aggregatedKantongItems[$itemName]['quantity'] += $quantity;
+                                } else {
+                                    $aggregatedKantongItems[$itemName] = [
+                                        'nama_item' => $itemName,
+                                        'quantity' => $quantity,
+                                        'specification' => $item_in_kantong->specification ?? '',
+                                        'unit' => '', // Default
+                                        'notes' => $item_in_kantong->notes ?? '',
+                                    ];
+                                }
+                            }
+                        @endphp
+
+                        {{-- Tampilkan item untuk kantong ini --}}
+                        @foreach ($aggregatedKantongItems as $item)
+                            <tr>
+                                <td>{{ $no++ }}</td>
+                                <td>{{ $item['nama_item'] }}</td>
+                                <td contenteditable="true" data-nama-item="{{ $item['nama_item'] }}"
+                                    data-field="specification">
+                                    {{ $item['specification'] }}</td>
+                                <td>{{ $item['quantity'] }}</td>
+                                <td>{{ $item['unit'] }}</td>
+                                <td contenteditable="true" data-nama-item="{{ $item['nama_item'] }}"
+                                    data-field="notes">
+                                    {{ $item['notes'] }}</td>
+                            </tr>
+                        @endforeach
+                    @else
+                        {{-- Handle kantong ASET lainnya (jika ada) --}}
+                        {{-- Agregasi dan tampilkan seperti biasa, melanjutkan penomoran --}}
+                        @php
+                            $aggregatedOtherItems = [];
+                            foreach ($items_in_kantong as $item_in_kantong) {
+                                $itemName = $item_in_kantong->nama_item;
+                                $quantity = $item_in_kantong->quantity;
+
+                                if (isset($aggregatedOtherItems[$itemName])) {
+                                    $aggregatedOtherItems[$itemName]['quantity'] += $quantity;
+                                } else {
+                                    $aggregatedOtherItems[$itemName] = [
+                                        'nama_item' => $itemName,
+                                        'quantity' => $quantity,
+                                        'specification' => $item_in_kantong->specification ?? '',
+                                        'unit' => '', // Default
+                                        'notes' => $item_in_kantong->notes ?? '',
+                                    ];
+                                }
+                            }
+                        @endphp
+
+                        @foreach ($aggregatedOtherItems as $item)
+                            <tr>
+                                <td>{{ $no++ }}</td>
+                                <td>{{ $item['nama_item'] }}</td>
+                                <td contenteditable="true" data-nama-item="{{ $item['nama_item'] }}"
+                                    data-field="specification">
+                                    {{ $item['specification'] }}</td>
+                                <td>{{ $item['quantity'] }}</td>
+                                <td>{{ $item['unit'] }}</td>
+                                <td contenteditable="true" data-nama-item="{{ $item['nama_item'] }}"
+                                    data-field="notes">
+                                    {{ $item['notes'] }}</td>
+                            </tr>
+                        @endforeach
+                    @endif
+                @endforeach
+            @endif
+            {{-- Akhir dari [MODIFIKASI BESAR] --}}
         </tbody>
 
     </table>
 
     <!-- [MODIFIKASI] Tombol untuk menyimpan perubahan & pesan status -->
-    <div class="d-flex justify-content-end align-items-center">
+    <div classd="d-flex justify-content-end align-items-center">
         <span id="save-status" class="me-3"></span> <!-- [BARU] Untuk pesan status -->
         <button id="save-changes-btn" class="btn btn-success submitbutton mb-3">
             <i class="bi bi-save"></i> Simpan Perubahan (Spec & Notes)
@@ -534,6 +665,11 @@
                     saveStatus.textContent = ''; // [BARU] Kosongkan status
 
                     tableRows.forEach(row => {
+                        // [MODIFIKASI] Lewati baris header kantong
+                        if (row.classList.contains('kantong-header')) {
+                            return;
+                        }
+
                         const namaItemCell = row.querySelector('td:nth-child(2)');
                         const specCell = row.querySelector('td[data-field="specification"]');
                         const notesCell = row.querySelector('td[data-field="notes"]');

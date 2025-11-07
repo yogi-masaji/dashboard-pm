@@ -84,6 +84,7 @@
                                                                 name="jenis_permintaan_entry[]">
                                                                 <option value="IR">IR</option>
                                                                 <option value="POR">POR</option>
+                                                                <option value="PARKEE">PARKEE</option>
                                                             </select>
                                                         </div>
                                                     </div>
@@ -139,6 +140,7 @@
                                                                 name="jenis_permintaan_exit[]">
                                                                 <option value="IR">IR</option>
                                                                 <option value="POR">POR</option>
+                                                                <option value="PARKEE">PARKEE</option>
                                                             </select>
                                                         </div>
                                                     </div>
@@ -193,6 +195,7 @@
                                                             name="jenis_permintaan_admin[]">
                                                             <option value="IR">IR</option>
                                                             <option value="POR">POR</option>
+                                                            <option value="PARKEE">PARKEE</option>
                                                         </select>
                                                     </div>
                                                 </div>
@@ -241,6 +244,10 @@
                                     <option value="" selected disabled>-- Pilih Tipe --</option>
                                     <option value="fastlane">Fast Lane</option>
                                     <option value="semimanless">Semi Manless</option>
+                                    <!-- [BARU] Tambahan dari user -->
+                                    <option value="technology">Technology</option>
+                                    <option value="iot">Kebutuhan IOT</option>
+                                    <!-- [AKHIR BARU] -->
                                 </select>
                             </div>
                         </div>
@@ -338,6 +345,7 @@
                             <select class="form-select form-select-sm" name="jenis_permintaan_asset_${kantongIndex}[]">
                                 <option value="IR" selected>IR</option>
                                 <option value="POR">POR</option>
+<option value="PARKEE">PARKEE</option>
                             </select>
                         </div>
                     </div>
@@ -386,15 +394,38 @@
                 const select = document.getElementById('assetTypeSelect');
                 const selectedValue = select.value;
 
+                // [MODIFIKASI] Logika untuk menentukan title dan items
+                let title = '';
+                let items = [];
+                let defaultQty = 1; // Default quantity untuk item baru
+
                 if (selectedValue === 'fastlane') {
-                    addAssetAccordion('ENTRY & EXIT FAST LANE SYSTEM', fastLaneItems,
-                    assetKantongIndex); // Akan menggunakan default qty 1
-                    assetKantongIndex++;
+                    title = 'ENTRY & EXIT FAST LANE SYSTEM';
+                    items = fastLaneItems;
+                    // defaultQty biarkan 1, fungsi addAssetAccordion akan menanganinya
                 } else if (selectedValue === 'semimanless') {
-                    addAssetAccordion('EXIT SEMIMANLESS SYSTEM', semiManlessItems,
-                    assetKantongIndex); // Akan menggunakan default qty 1
+                    title = 'EXIT SEMIMANLESS SYSTEM';
+                    items = semiManlessItems;
+                    // defaultQty biarkan 1
+                } else if (selectedValue === 'technology') { // [BARU]
+                    title = 'Technology';
+                    items = []; // [BARU] Sesuai permintaan, list kosong
+                } else if (selectedValue === 'iot') { // [BARU]
+                    title = 'Kebutuhan IOT';
+                    items = []; // [BARU] Sesuai permintaan, list kosong
+                }
+
+                // [MODIFIKASI] Hanya tambah jika title valid
+                if (title) {
+                    // defaultQty akan dipakai oleh addAssetAccordion jika items kosong,
+                    // dan diabaikan jika items terisi (karena item loop punya qty sendiri).
+                    // Ini sudah benar, tapi untuk list pre-filled kita ingin qty=1
+                    // Fungsi addAssetAccordion sudah menghandle ini (selalu 1)
+                    addAssetAccordion(title, items, assetKantongIndex, 1);
                     assetKantongIndex++;
                 }
+                // [AKHIR MODIFIKASI]
+
                 select.value = ""; // Reset dropdown setelah menambah
             });
 
@@ -438,6 +469,7 @@
                              <select class="form-select form-select-sm" name="${jenisPermintaanNameAttr}">
                                 <option value="IR" selected>IR</option>
                                 <option value="POR">POR</option>
+<option value="PARKEE">PARKEE</option>
                             </select>
                         </div>
                     `;
@@ -508,6 +540,7 @@
                                 <select class="form-select form-select-sm" name="${jenisPermintaanNameAttr}">
                                     <option value="IR" selected>IR</option>
                                     <option value="POR">POR</option>
+<option value="PARKEE">PARKEE</option>
                                 </select>
                             </div>
                         `;

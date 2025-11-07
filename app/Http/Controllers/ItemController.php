@@ -492,19 +492,33 @@ class ItemController extends Controller
             $bukti_foto = $items->firstWhere('bukti_foto', '!=', null)['bukti_foto'] ?? null;
 
             // [BARU] Kumpulkan semua nomor POR/IR unik
-            $porIrList = $items->map(function ($item) use ($project) {
-                // Tentukan tanggal submission
-                // v1 pakai tanggal project, v2+ pakai tanggal item (created_at)
-                $submission_date = $item->submission_version == 1 ? $project->created_at : $item->created_at;
-
-                // Atasi item Admin yang mungkin tidak punya 'jenis_permintaan'
+            $porIrList = $items->map(function ($item) use ($project) { // [MODIFIKASI] Tambahkan $project
+                // [MODIFIKASI] Ambil 'jenis_permintaan'
                 $jenis_permintaan = 'IR'; // Default
                 if (isset($item->jenis_permintaan)) {
                     $jenis_permintaan = $item->jenis_permintaan;
                 } elseif ($item->type == 'admin') {
-                    // Cek jika kolom ada tapi null, atau tidak ada sama sekali
                     $jenis_permintaan = $item->jenis_permintaan ?? 'IR';
                 }
+
+                // [LOGIKA BARU] Sesuai permintaan user:
+                // 1. Jika PARKEE, tampilkan "PARKEE"
+                if ($jenis_permintaan == 'PARKEE') {
+                    return 'PARKEE';
+                }
+
+                // 2. Gunakan nomor yang tersimpan di DB jika ada
+                if ($jenis_permintaan == 'IR' && !empty($item->nomor_ir)) {
+                    return $item->nomor_ir;
+                }
+                if ($jenis_permintaan == 'POR' && !empty($item->nomor_por)) {
+                    return $item->nomor_por;
+                }
+
+                // [FALLBACK] Jika nomor di DB kosong (data lama), buat nomor default
+                // Tentukan tanggal submission
+                // v1 pakai tanggal project, v2+ pakai tanggal item (created_at)
+                $submission_date = $item->submission_version == 1 ? $project->created_at : $item->created_at;
 
                 return (object)[
                     'version' => $item->submission_version,
@@ -512,13 +526,21 @@ class ItemController extends Controller
                     'date' => $submission_date->format('Y.m.d'),
                 ];
             })
-                ->unique(function ($item) {
-                    // Buat unik berdasarkan kombinasi versi dan tipe
+                ->unique(function ($item) use ($project) { // [MODIFIKASI] Tambahkan $project
+                    // [MODIFIKASI] Handle string "PARKEE" atau object
+                    if (is_string($item)) {
+                        return $item; // "PARKEE" akan unik
+                    }
+                    // Buat unik berdasarkan kombinasi versi dan tipe (untuk fallback)
                     return $item->version . '-' . $item->type;
                 })
-                ->sortby('version') // Urutkan berdasarkan versi
+                ->sort() // Urutkan
                 ->map(function ($item) use ($project) {
-                    // Format stringnya
+                    // [MODIFIKASI] Jika sudah string (PARKEE/nomor_ir/nomor_por), langsung kembalikan
+                    if (is_string($item)) {
+                        return $item;
+                    }
+                    // Format stringnya (hanya untuk fallback)
                     return $item->type . '.' . $item->date . '-' . $project->id_por_ir . '-' . str_pad($item->version, 2, '0', STR_PAD_LEFT);
                 })
                 ->all(); // ->all() untuk array
