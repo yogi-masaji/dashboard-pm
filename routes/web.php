@@ -16,6 +16,7 @@ use App\Http\Controllers\HomController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\PengerjaanInfra;
 use App\Http\Controllers\RabController;
+use App\Http\Controllers\ProjectInfraController; // TAMBAHKAN IMPORT INI
 use App\Models\User;
 
 
@@ -72,6 +73,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::put('/tasks/v2/update', [TaskV2Controller::class, 'update'])->name('tasks.v2.update');
+    Route::delete('/tasks/v2/destroy', [TaskV2Controller::class, 'destroyTask'])->name('tasks.v2.destroy');
     Route::get('/tasks/v2/{id}/history', [App\Http\Controllers\TaskV2Controller::class, 'getHistory'])->name('tasks.v2.history');
     Route::get('/project/{project_code}/history', [TaskV2Controller::class, 'getProjectHistory'])->name('project.history');
 
@@ -203,6 +205,11 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/project/{project_code}/tasks-v2/infra/store-kantong', [TaskV2Controller::class, 'storeKantongInfra'])->name('tasks.v2.infra.storeKantong');
     Route::put('/project/{project_code}/tasks-v2/infra/update', [TaskV2Controller::class, 'updateInfraInfo'])->name('tasks.v2.infra.update');
     Route::delete('/project/{project_code}/tasks-v2/infra/destroy', [TaskV2Controller::class, 'destroyPloting'])->name('tasks.v2.infra.destroy');
+
+    // --- RUTE BARU UNTUK PROJECT INFRA CONTROLLER ---
+
+    // [BARU] Rute untuk menyimpan sub-task dari Pengerjaan Existing
+    Route::post('/project/{project_code}/tasks-v2/existing/store-task', [ProjectInfraController::class, 'storeExistingTask'])->name('project.infra.store_task');
 });
 
 Route::get('/income-payment', [IncomePaymentController::class, 'index'])->name('income.index');

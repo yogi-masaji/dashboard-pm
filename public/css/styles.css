@@ -320,14 +320,7 @@ body {
     overflow-y: auto;
     color: #000000;
 }
-.tier-box {
-    background-color: #f0ec00 !important;
-    border: 2px solid black;
-    padding: 10px 50px;
-    text-align: center;
-    font-weight: bold;
-    font-size: 16px;
-}
+
 .itembutton {
     background-color: rgb(5, 76, 128);
     color: #ffffff;

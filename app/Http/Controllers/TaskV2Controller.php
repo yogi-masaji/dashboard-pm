@@ -1094,4 +1094,25 @@ class TaskV2Controller extends Controller
             Log::error("Failed to update assembly card progress for project {$project_code}: " . $e->getMessage());
         }
     }
+    public function destroyTask(Request $request)
+    {
+        $request->validate(['id_task' => 'required|integer|exists:tasks_v2,id_task']);
+
+        $task = TaskV2::find($request->input('id_task'));
+
+        if (!$task) {
+            return redirect()->back()->withErrors(['msg' => 'Task tidak ditemukan.']);
+        }
+
+        // Proteksi: Jangan biarkan menghapus header group (task == null)
+        // atau placeholder kantong (task == 'K_PLACEHOLDER')
+        if (is_null($task->task) || $task->task === 'K_PLACEHOLDER') {
+            return redirect()->back()->withErrors(['msg' => 'Task header atau placeholder tidak dapat dihapus.']);
+        }
+
+        $taskName = $task->task;
+        $task->delete();
+
+        return redirect()->back()->with('success', 'Task "' . $taskName . '" berhasil dihapus.');
+    }
 }
