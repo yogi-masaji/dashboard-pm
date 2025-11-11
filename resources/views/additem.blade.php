@@ -44,117 +44,115 @@
                         <div class="accordion" id="itemAccordion">
 
                             <!-- MODIFIED: Conditionally render ENTRY section -->
-                            @if ($total_pm > 0)
-                                <div class="accordion-item">
-                                    <h2 class="accordion-header" id="headingEntry">
-                                        <button class="accordion-button text-primary fw-bold" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#collapseEntry" aria-expanded="true"
-                                            aria-controls="collapseEntry">
-                                            ENTRY CONTROL SYSTEM & HARDWARE
-                                        </button>
-                                    </h2>
-                                    {{-- Tambahkan class 'show' agar terbuka secara default --}}
-                                    <div id="collapseEntry" class="accordion-collapse collapse show"
-                                        aria-labelledby="headingEntry" data-bs-parent="#itemAccordion">
-                                        <div class="accordion-body">
-                                            {{-- Konten Asli Entry --}}
-                                            <div id="entry-items-container">
-                                                @php $noEntry = 1; @endphp
-                                                @foreach ($entryItems as $item)
-                                                    <div class="row align-items-center g-2 mb-2">
-                                                        <div class="col-auto"><button type="button"
-                                                                class="btn btn-outline-danger btn-sm"
-                                                                onclick="this.closest('.row').remove()"><i
-                                                                    class="bi bi-trash3"></i></button></div>
-                                                        <div class="col-auto"><span
-                                                                class="fw-semibold">{{ $noEntry++ }}.</span>
-                                                        </div>
-                                                        <div class="col">
-                                                            <input type="text" class="form-control form-control-sm"
-                                                                name="nama_item_entry[]" value="{{ $item }}"
-                                                                required>
-                                                        </div>
-                                                        <div class="col-md-2">
-                                                            <input type="number" class="form-control form-control-sm"
-                                                                name="quantity_entry[]" min="1"
-                                                                value="{{ $total_pm }}" required>
-                                                        </div>
-                                                        <div class="col-md-2">
-                                                            <select class="form-select form-select-sm"
-                                                                name="jenis_permintaan_entry[]">
-                                                                <option value="IR">IR</option>
-                                                                <option value="POR">POR</option>
-                                                                <option value="PARKEE">PARKEE</option>
-                                                            </select>
-                                                        </div>
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header" id="headingEntry">
+                                    <button class="accordion-button text-primary fw-bold" type="button"
+                                        data-bs-toggle="collapse" data-bs-target="#collapseEntry" aria-expanded="true"
+                                        aria-controls="collapseEntry">
+                                        ENTRY CONTROL SYSTEM & HARDWARE
+                                    </button>
+                                </h2>
+                                {{-- Tambahkan class 'show' agar terbuka secara default --}}
+                                <div id="collapseEntry" class="accordion-collapse collapse show"
+                                    aria-labelledby="headingEntry" data-bs-parent="#itemAccordion">
+                                    <div class="accordion-body">
+                                        {{-- Konten Asli Entry --}}
+                                        <div id="entry-items-container">
+                                            @php $noEntry = 1; @endphp
+                                            @foreach ($entryItems as $item)
+                                                <div class="row align-items-center g-2 mb-2">
+                                                    <div class="col-auto"><button type="button"
+                                                            class="btn btn-outline-danger btn-sm"
+                                                            onclick="this.closest('.row').remove()"><i
+                                                                class="bi bi-trash3"></i></button></div>
+                                                    <div class="col-auto"><span
+                                                            class="fw-semibold">{{ $noEntry++ }}.</span>
                                                     </div>
-                                                @endforeach
-                                            </div>
-                                            <button type="button"
-                                                class="btn btn-primary btn-sm mt-2 align-self-start itembutton"
-                                                data-container="entry-items-container" data-type="entry"
-                                                data-default-quantity="{{ $total_pm }}">+ New Item</button>
-                                            {{-- Akhir Konten Asli Entry --}}
+                                                    <div class="col">
+                                                        <input type="text" class="form-control form-control-sm"
+                                                            name="nama_item_entry[]" value="{{ $item }}" required>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <input type="number" class="form-control form-control-sm"
+                                                            name="quantity_entry[]" min="1"
+                                                            value="{{ $total_pm }}" required>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <select class="form-select form-select-sm"
+                                                            name="jenis_permintaan_entry[]">
+                                                            <option value="IR">IR</option>
+                                                            <option value="POR">POR</option>
+                                                            <option value="PARKEE">PARKEE</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            @endforeach
                                         </div>
+                                        <button type="button"
+                                            class="btn btn-primary btn-sm mt-2 align-self-start itembutton"
+                                            data-container="entry-items-container" data-type="entry"
+                                            data-default-quantity="{{ $total_pm }}">+ New Item</button>
+                                        {{-- Akhir Konten Asli Entry --}}
                                     </div>
                                 </div>
-                            @endif
+                            </div>
+
 
                             <!-- MODIFIED: Conditionally render EXIT section -->
-                            @if ($total_pk > 0)
-                                <div class="accordion-item">
-                                    <h2 class="accordion-header" id="headingExit">
-                                        <button class="accordion-button collapsed fw-bold text-danger" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#collapseExit" aria-expanded="false"
-                                            aria-controls="collapseExit">
-                                            EXIT CONTROL SYSTEM & HARDWARE
-                                        </button>
-                                    </h2>
-                                    <div id="collapseExit" class="accordion-collapse collapse" aria-labelledby="headingExit"
-                                        data-bs-parent="#itemAccordion">
-                                        <div class="accordion-body">
-                                            {{-- Konten Asli Exit --}}
-                                            <div id="exit-items-container">
-                                                @php $noExit = 1; @endphp
-                                                @foreach ($exitItems as $item)
-                                                    <div class="row align-items-center g-2 mb-2">
-                                                        <div class="col-auto"><button type="button"
-                                                                class="btn btn-outline-danger btn-sm"
-                                                                onclick="this.closest('.row').remove()"><i
-                                                                    class="bi bi-trash3"></i></button></div>
-                                                        <div class="col-auto"><span
-                                                                class="fw-semibold">{{ $noExit++ }}.</span>
-                                                        </div>
-                                                        <div class="col">
-                                                            <input type="text" class="form-control form-control-sm"
-                                                                name="nama_item_exit[]" value="{{ $item }}"
-                                                                required>
-                                                        </div>
-                                                        <div class="col-md-2">
-                                                            <input type="number" class="form-control form-control-sm"
-                                                                name="quantity_exit[]" min="1"
-                                                                value="{{ $total_pk }}" required>
-                                                        </div>
-                                                        <div class="col-md-2">
-                                                            <select class="form-select form-select-sm"
-                                                                name="jenis_permintaan_exit[]">
-                                                                <option value="IR">IR</option>
-                                                                <option value="POR">POR</option>
-                                                                <option value="PARKEE">PARKEE</option>
-                                                            </select>
-                                                        </div>
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header" id="headingExit">
+                                    <button class="accordion-button collapsed fw-bold text-danger" type="button"
+                                        data-bs-toggle="collapse" data-bs-target="#collapseExit" aria-expanded="false"
+                                        aria-controls="collapseExit">
+                                        EXIT CONTROL SYSTEM & HARDWARE
+                                    </button>
+                                </h2>
+                                <div id="collapseExit" class="accordion-collapse collapse" aria-labelledby="headingExit"
+                                    data-bs-parent="#itemAccordion">
+                                    <div class="accordion-body">
+                                        {{-- Konten Asli Exit --}}
+                                        <div id="exit-items-container">
+                                            @php $noExit = 1; @endphp
+                                            @foreach ($exitItems as $item)
+                                                <div class="row align-items-center g-2 mb-2">
+                                                    <div class="col-auto"><button type="button"
+                                                            class="btn btn-outline-danger btn-sm"
+                                                            onclick="this.closest('.row').remove()"><i
+                                                                class="bi bi-trash3"></i></button></div>
+                                                    <div class="col-auto"><span
+                                                            class="fw-semibold">{{ $noExit++ }}.</span>
                                                     </div>
-                                                @endforeach
-                                            </div>
-                                            <button type="button"
-                                                class="btn btn-danger btn-sm mt-2 align-self-start itembutton"
-                                                data-container="exit-items-container" data-type="exit"
-                                                data-default-quantity="{{ $total_pk }}">+ New Item</button>
-                                            {{-- Akhir Konten Asli Exit --}}
+                                                    <div class="col">
+                                                        <input type="text" class="form-control form-control-sm"
+                                                            name="nama_item_exit[]" value="{{ $item }}" required>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <input type="number" class="form-control form-control-sm"
+                                                            name="quantity_exit[]" min="1"
+                                                            value="{{ $total_pk }}" required>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <select class="form-select form-select-sm"
+                                                            name="jenis_permintaan_exit[]">
+                                                            <option value="IR">IR</option>
+                                                            <option value="POR">POR</option>
+                                                            <option value="PARKEE">PARKEE</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            @endforeach
                                         </div>
+                                        <button type="button"
+                                            class="btn btn-danger btn-sm mt-2 align-self-start itembutton"
+                                            data-container="exit-items-container" data-type="exit"
+                                            data-default-quantity="{{ $total_pk }}">+ New Item</button>
+                                        {{-- Akhir Konten Asli Exit --}}
                                     </div>
                                 </div>
-                            @endif
+                            </div>
+
 
                             <!-- ADMINISTRATION & SERVER (Not repeated) -->
                             <div class="accordion-item">

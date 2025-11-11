@@ -426,33 +426,45 @@
         <div class="card p-3 shadow-sm mb-3">
             <div class="d-flex flex-column flex-md-row align-items-md-center gap-3">
 
-                <!-- "View Checklist" Button -->
-                <div>
-                    <button type="button" class="btn btn-primary w-100 w-md-auto" data-bs-toggle="modal"
-                        data-bs-target="#ChecklistModal">
-                        View Checklist
-                    </button>
-                </div>
-                @php
-                    $percentage = $totalItemCount > 0 ? ($totalItemSesuaiCount / $totalItemCount) * 100 : 0;
-                @endphp
-                <!-- Task Progress Section -->
-                <div class="w-100" style="width: 100%;">
-                    <div style="width: 100%;">
-                        <h5 class="fw-bold">Item Checklist {{ $totalItemSesuaiCount }} of
-                            {{ $totalItemCount }}</h5>
+                {{-- [MODIFIKASI] Tampilkan konten berdasarkan apakah item ada atau tidak --}}
+                @if ($totalItemCount > 0)
+                    <div>
+                        <button type="button" class="btn btn-primary w-100 w-md-auto" data-bs-toggle="modal"
+                            data-bs-target="#ChecklistModal">
+                            View Checklist
+                        </button>
+                    </div>
+                    @php
+                        $percentage = $totalItemCount > 0 ? ($totalItemSesuaiCount / $totalItemCount) * 100 : 0;
+                    @endphp
+                    <div class="w-100" style="width: 100%;">
+                        <div style="width: 100%;">
+                            <h5 class="fw-bold">Item Checklist {{ $totalItemSesuaiCount }} of
+                                {{ $totalItemCount }}</h5>
 
-                        <div class="progress mt-2" style="height: 25px;">
-                            <div class="progress-bar progress-bar-striped progress-bar-animated bg-success"
-                                role="progressbar" style="width: {{ $percentage }}%;"
-                                aria-valuenow="{{ $percentage }}" aria-valuemin="0" aria-valuemax="100">
-                                <!-- Menampilkan teks persentase yang sudah dibulatkan -->
-                                {{ round($percentage) }}%
+                            <div class="progress mt-2" style="height: 25px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated bg-success"
+                                    role="progressbar" style="width: {{ $percentage }}%;"
+                                    aria-valuenow="{{ $percentage }}" aria-valuemin="0" aria-valuemax="100">
+                                    {{ round($percentage) }}%
+                                </div>
                             </div>
                         </div>
-
                     </div>
-                </div>
+                @else
+                    {{-- [BARU] Tampilan jika tidak ada item --}}
+                    <div class="w-100 text-center text-md-start">
+                        <h5 class="fw-bold">Item Checklist Belum Dibuat</h5>
+                        <p class="text-muted mb-2 mb-md-0">Project ini belum memiliki daftar item. Silakan tambahkan item.
+                        </p>
+                    </div>
+                    <div class="ms-md-auto">
+                        <a href="{{ route('additem', ['project_code' => $project_code]) }}"
+                            class="btn btn-success w-100 w-md-auto">
+                            <i class="bi bi-plus-circle-fill me-1"></i> Tambah Item
+                        </a>
+                    </div>
+                @endif
             </div>
         </div>
 
@@ -1179,16 +1191,16 @@
                                 <div id="detail_modal_component_list" class="px-2">
                                     <!-- Daftar komponen akan di-generate oleh JavaScript di sini -->
                                     <!-- Contoh item:
-                                                                                                                                                                                                                                                                                                                                                                                                                                                        <div class="component-list-item">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                <span class="component-name">DISPENSER</span>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="d-flex align-items-center gap-2">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                <button class="btn btn-primary btn-sm">Update</button>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                        </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                        -->
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="component-list-item">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <span class="component-name">DISPENSER</span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div class="d-flex align-items-center gap-2">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <button class="btn btn-primary btn-sm">Update</button>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                            -->
                                 </div>
                             </div>
                         </div>
@@ -2662,49 +2674,6 @@
                     });
             });
         });
-
-        function addAdminTask(index) {
-            const accessList = document.getElementById(`add-admin-task-${index}`);
-            const namaKantong = accessList.getAttribute('data-nama-kantong');
-            const newAdminTask = document.createElement('div');
-            newAdminTask.className = '';
-
-            newAdminTask.innerHTML = `
-        <div>
-    Access Admin ${namaKantong}<br>
-    @if ($kantongs->get($index))
-            @php $kantong = $kantongs->get($index); @endphp
-            <div class="d-none">
-            @for ($k = 1; $k <= 5; $k++)
-                       <input type="text" name="project_code[]" value="{{ $project_code }}">
-                       <input type="text" name="nama_kantong[]" value="${namaKantong}">
-                       <input type="text" name="nama_access[]" value="Access Admin ${namaKantong}">
-                       @if ($k == 1)
-                   <input type="text" name="task[]" value="Instalasi pc server"><br>
-                @elseif ($k == 2)
-                <input type="text" name="task[]" value="Instalasi pc admin"><br>
-            @elseif ($k == 3)
-            <input type="text" name="task[]" value="Instalasi pc remote"><br>
-           @elseif ($k == 4)
-           <input type="text" name="task[]" value="Instalasi granstream/ip phone"><br>
-         @elseif ($k == 5)
-            <input type="text" name="task[]" value="Instalasi NVR/CCTV"><br>
-        @endif
-         @endfor
-            </div>
-    @else
-       <p>Error: Kantong tidak ditemukan untuk indeks {{ $index }}</p>
-   @endif
-</div>
-
-    `;
-
-            accessList.appendChild(newAdminTask);
-            const button = accessList.querySelector('button');
-            button.disabled = true;
-            button.style.display = 'none';
-
-        }
     </script>
 
 

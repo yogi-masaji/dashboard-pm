@@ -30,7 +30,7 @@ class ProjectInfraController extends Controller
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi gagal.',
+                'message' => 'failed validation',
                 'errors' => $e->errors(),
             ], 422);
         }
@@ -42,6 +42,7 @@ class ProjectInfraController extends Controller
                 ['project_code' => $validated['kode_lokasi']],
                 [
                     'project_name' => $validated['nama_lokasi'],
+                    // 'model_parkir' => 'Semi Manless',
                     'status' => 'New Project'
                 ]
             );
@@ -77,12 +78,22 @@ class ProjectInfraController extends Controller
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
+
+
             Log::error('Error in createOrUseProjectAndTask: ' . $e->getMessage());
+
+
+            if (str_contains($e->getMessage(), 'Duplicate entry')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Nama lokasi sudah digunakan, silakan gunakan nama lain.',
+                ], 409);
+            }
+
 
             return response()->json([
                 'success' => false,
-                'message' => 'An error occurred while processing the request.',
-                'error' => $e->getMessage()
+                'message' => 'Terjadi kesalahan saat memproses permintaan.',
             ], 500);
         }
     }
