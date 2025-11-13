@@ -217,7 +217,17 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/project/{project_code}/tasks-v2/panel/store-task', [ProjectInfraController::class, 'storePanelTask'])->name('project.infra.store_panel_task');
     // --- [AKHIR BARU] ---
 
+    Route::post('/project/{project_code}/tasks-v2/backbone/store-group', [ProjectInfraController::class, 'storeBackboneGroup'])->name('project.infra.store_backbone_group');
+    // Rute untuk menyimpan Sub-Task baru di tab Backbone
+    Route::post('/project/{project_code}/tasks-v2/backbone/store-task', [ProjectInfraController::class, 'storeBackboneTask'])->name('project.infra.store_backbone_task');
+
+    Route::post('/project/{project_code}/tasks-v2/aspal/store-group', [ProjectInfraController::class, 'storeAspalGroup'])->name('project.infra.store_aspal_group');
+    // Rute untuk menyimpan Sub-Task baru di tab Aspal
+    Route::post('/project/{project_code}/tasks-v2/aspal/store-task', [ProjectInfraController::class, 'storeAspalTask'])->name('project.infra.store_aspal_task');
     // [BARU] Rute untuk menyimpan sub-task dari Pengerjaan Existing
+    Route::post('/project/{project_code}/tasks-v2/bongkarexisting/store-group', [ProjectInfraController::class, 'storeBongkarExistingGroup'])->name('project.infra.store_bongkarexisting_group');
+    // Rute untuk menyimpan Sub-Task baru di tab Bongkar
+    Route::post('/project/{project_code}/tasks-v2/bongkarexisting/store-task', [ProjectInfraController::class, 'storeBongkarExistingTask'])->name('project.infra.store_bongkarexisting_task');
     Route::post('/project/{project_code}/tasks-v2/existing/store-task', [ProjectInfraController::class, 'storeExistingTask'])->name('project.infra.store_task');
 });
 

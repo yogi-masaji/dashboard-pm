@@ -1,11 +1,8 @@
 <div class="tab-pane fade" id="infra-panel" role="tabpanel" aria-labelledby="infra-panel-tab">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
         <div>
-            <h5 class="text-primary mb-0"><strong>PENGERJAAN PANEL (MANUAL)</strong></h5>
-            <p class="text-muted mb-0 small">
-                <i class="bi bi-info-circle-fill me-1"></i>
-                Task group manual yang dibuat untuk pengerjaan infra non-standar.
-            </p>
+            <h5 class="text-primary mb-0"><strong>PENGERJAAN PANEL</strong></h5>
+
         </div>
 
         {{-- Hanya tampilkan tombol jika user berwenang --}}
@@ -13,7 +10,7 @@
             <div class="btn-group mt-2 mt-md-0" role="group">
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal"
                     data-bs-target="#CreatePanelGroupModal">
-                    <i class="bi bi-plus-circle-fill me-1"></i> Create Task Group
+                    <i class="bi bi-plus-circle-fill me-1"></i> Create Panel
                 </button>
             </div>
         @endif
@@ -130,7 +127,7 @@
                                         Baru</label>
                                     <input type="text" class="form-control"
                                         id="add_panel_task_name_{{ $loop->index }}" name="task_name"
-                                        placeholder="e.g., Pengecatan ulang" required>
+                                        placeholder="e.g., Pekerjaan Panel" required>
                                 </div>
                             </div>
                             <div class="modal-footer">
@@ -162,7 +159,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="CreatePanelGroupModalLabel">Buat Task Group Baru</h5>
+                <h5 class="modal-title" id="CreatePanelGroupModalLabel">Buat Task Pengerjaan Panel</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             {{-- Form mengarah ke route backend yang baru --}}
@@ -172,15 +169,15 @@
                 @csrf
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label for="panel_group_name" class="form-label">Nama Group Task</label>
+                        <label for="panel_group_name" class="form-label">Nama Panel</label>
                         <input type="text" class="form-control" id="panel_group_name" name="group_name"
-                            placeholder="e.g., Pengecekan CCTV Area Lobi" required>
+                            placeholder="e.g., Panel akses - " required>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
                     <button type="submit" class="btn btn-success">
-                        <i class="bi bi-plus-circle-fill me-1"></i> Buat Group
+                        <i class="bi bi-plus-circle-fill me-1"></i> Create Panel
                     </button>
                 </div>
             </form>

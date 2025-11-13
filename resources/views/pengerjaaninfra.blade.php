@@ -592,7 +592,12 @@
             // [BARU] Filter task untuk Pengerjaan Panel (sub-tipe 'nama' == 'PANEL')
             $panel_groups = $existing_tasks_all->where('task', null)->where('nama', 'PANEL');
             $panel_child_tasks = $existing_tasks_all->where('task', '!=', null)->where('nama', 'PANEL');
-
+            $backbone_groups = $existing_tasks_all->where('task', null)->where('nama', 'BACKBONE');
+            $backbone_child_tasks = $existing_tasks_all->where('task', '!=', null)->where('nama', 'BACKBONE');
+            $aspal_groups = $existing_tasks_all->where('task', null)->where('nama', 'ASPAL');
+            $aspal_child_tasks = $existing_tasks_all->where('task', '!=', null)->where('nama', 'ASPAL');
+            $bongkarexisting_groups = $existing_tasks_all->where('task', null)->where('nama', 'BONGKAR');
+            $bongkarexisting_child_tasks = $existing_tasks_all->where('task', '!=', null)->where('nama', 'BONGKAR');
             // [BARU] Fungsi untuk mendapatkan badge class
             if (!function_exists('getBadgeClass')) {
                 function getBadgeClass($status)
@@ -830,6 +835,26 @@
                         <button class="nav-link" id="infra-panel-tab" data-bs-toggle="tab" data-bs-target="#infra-panel"
                             type="button" role="tab" aria-controls="infra-panel" aria-selected="false">
                             Pengerjaan Panel
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="infra-backbone-tab" data-bs-toggle="tab"
+                            data-bs-target="#infra-backbone" type="button" role="tab"
+                            aria-controls="infra-backbone" aria-selected="false">
+                            Pengerjaan Backbone
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="infra-aspal-tab" data-bs-toggle="tab" data-bs-target="#infra-aspal"
+                            type="button" role="tab" aria-controls="infra-aspal" aria-selected="false">
+                            Pengerjaan Aspal
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="infra-bongkar-tab" data-bs-toggle="tab"
+                            data-bs-target="#infra-bongkar" type="button" role="tab" aria-controls="infra-bongkar"
+                            aria-selected="false">
+                            Pengerjaan Bongkar Existing
                         </button>
                     </li>
                     @if ($existing_groups->isNotEmpty())
@@ -1722,7 +1747,6 @@
                                                     // ==========================================================
                                                     // [AKHIR PERBAIKAN]
                                                     // ==========================================================
-
                                                     $plotingProgress =
                                                         $totalTaskCountPerPlotingDynamic > 0
                                                             ? ($doneTasks / $totalTaskCountPerPlotingDynamic) * 100
@@ -1807,7 +1831,31 @@
                         'isOpertaionAndIT' => $isOpertaionAndIT,
                         'project_code' => $project_code,
                     ])
-                    
+                    @include('tab.tab-backbone', [
+                        'backbone_groups' => $backbone_groups,
+                        'backbone_child_tasks' => $backbone_child_tasks,
+                        'infraDoneStatus' => $infraDoneStatus,
+                        'isAuthorized' => $isAuthorized,
+                        'isOpertaionAndIT' => $isOpertaionAndIT,
+                        'project_code' => $project_code,
+                    ])
+                    @include('tab.tab-aspal', [
+                        'aspal_groups' => $aspal_groups,
+                        'aspal_child_tasks' => $aspal_child_tasks,
+                        'infraDoneStatus' => $infraDoneStatus,
+                        'isAuthorized' => $isAuthorized,
+                        'isOpertaionAndIT' => $isOpertaionAndIT,
+                        'project_code' => $project_code,
+                    ])
+                    @include('tab.tab-bongkarexisting', [
+                        'bongkarexisting_groups' => $bongkarexisting_groups,
+                        'bongkarexisting_child_tasks' => $bongkarexisting_child_tasks,
+                        'infraDoneStatus' => $infraDoneStatus,
+                        'isAuthorized' => $isAuthorized,
+                        'isOpertaionAndIT' => $isOpertaionAndIT,
+                        'project_code' => $project_code,
+                    ])
+
 
                     @if ($existing_groups->isNotEmpty())
                         <div class="tab-pane fade" id="infra-existing" role="tabpanel"
@@ -2459,7 +2507,8 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" id="HomHistoryModalLabel">Riwayat File HOM: {{ $project_name }}</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
                         <div class="table-responsive">
