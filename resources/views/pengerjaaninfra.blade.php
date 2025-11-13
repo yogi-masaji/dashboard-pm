@@ -677,58 +677,87 @@
                         $totalInfraTasksCount = 0;
                         $doneInfraTasksCount = 0;
 
-                        // [PERBAIKAN] Mendefinisikan task statis di luar loop
+                        // Mendefinisikan task statis di luar loop
                         $staticPenarikanTasks = array_diff($penarikanTasks, ['UTP']);
                         $staticPulauTasks = $pulauTasks;
                         $allStaticTasks = array_merge($staticPenarikanTasks, $staticPulauTasks);
 
-                        // Loop melalui semua ploting (nama_gate) unik untuk tipe INFRA
+                        // Loop melalui SEMUA ploting, tapi Cek Tipe Ploting
                         foreach (
                             $infra_tasks->where('task', '!=', 'K_PLACEHOLDER')->groupBy('nama_gate')
                             as $nama_ploting => $plotingTasks
                         ) {
+                            // Ambil satu task representatif untuk cek 'nama' (tipe grup)
+                            $representativeTask = $plotingTasks->where('task', null)->first() ?? $plotingTasks->first();
+
+                            $groupType = $representativeTask ? strtolower($representativeTask->nama) : null;
+
+                            // [FIX] HAPUS LOGIKA 'existing' DARI SINI
+                            // if ($representativeTask && $representativeTask->nama === null) {
+                            //     $groupType = 'existing';
+                            // }
+
                             $tasksMap = $plotingTasks->keyBy('task');
                             $currentPlotingUtpTasks = $utpTasksInPloting[$nama_ploting] ?? collect();
 
-                            // [BARU] Cari task kustom
-                            $customTasks = $tasksMap->filter(function ($task, $taskName) use ($allStaticTasks) {
-                                return !in_array($taskName, $allStaticTasks) &&
-                                    !\Illuminate\Support\Str::startsWith($taskName, 'UTP');
-                            });
+                            // [PERBAIKAN FINAL] Cek HANYA untuk 'pm', 'pk', dan 'office'
+                            if (in_array($groupType, ['pm', 'pk', 'office'])) {
+                                // Cari task kustom
+                                $customTasks = $tasksMap->filter(function ($task, $taskName) use ($allStaticTasks) {
+                                    return !in_array($taskName, $allStaticTasks) &&
+                                        !\Illuminate\Support\Str::startsWith($taskName, 'UTP') &&
+                                        $taskName !== null &&
+                                        $taskName !== 'K_PLACEHOLDER';
+                                });
 
-                            // 1. Hitung Task Statis (non-UTP)
-                            foreach ($staticPenarikanTasks as $taskName) {
-                                $totalInfraTasksCount++;
-                                $currentTask = $tasksMap->get($taskName);
-                                if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
-                                    $doneInfraTasksCount++;
+                                // 1. Hitung Task Statis (non-UTP)
+                                foreach ($staticPenarikanTasks as $taskName) {
+                                    $totalInfraTasksCount++;
+                                    $currentTask = $tasksMap->get($taskName);
+                                    if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                                        $doneInfraTasksCount++;
+                                    }
                                 }
-                            }
-                            // 2. Hitung Task Pulau
-                            foreach ($staticPulauTasks as $taskName) {
-                                $totalInfraTasksCount++;
-                                $currentTask = $tasksMap->get($taskName);
-                                if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
-                                    $doneInfraTasksCount++;
+                                // 2. Hitung Task Pulau
+                                foreach ($staticPulauTasks as $taskName) {
+                                    $totalInfraTasksCount++;
+                                    $currentTask = $tasksMap->get($taskName);
+                                    if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                                        $doneInfraTasksCount++;
+                                    }
                                 }
-                            }
 
-                            // 3. Hitung Task UTP Dinamis
-                            foreach ($currentPlotingUtpTasks as $utpTask) {
-                                $totalInfraTasksCount++;
-                                if (in_array($utpTask->status, $infraDoneStatus)) {
-                                    $doneInfraTasksCount++;
+                                // 3. Hitung Task UTP Dinamis
+                                foreach ($currentPlotingUtpTasks as $utpTask) {
+                                    $totalInfraTasksCount++;
+                                    if (in_array($utpTask->status, $infraDoneStatus)) {
+                                        $doneInfraTasksCount++;
+                                    }
                                 }
-                            }
 
-                            // 4. [BARU] Hitung Task Kustom
-                            foreach ($customTasks as $customTask) {
-                                $totalInfraTasksCount++;
-                                if (in_array($customTask->status, $infraDoneStatus)) {
-                                    $doneInfraTasksCount++;
+                                // 4. Hitung Task Kustom
+                                foreach ($customTasks as $customTask) {
+                                    $totalInfraTasksCount++;
+                                    if (in_array($customTask->status, $infraDoneStatus)) {
+                                        $doneInfraTasksCount++;
+                                    }
                                 }
                             }
-                        }
+                            // [FIX] Grup lain (Panel, Backbone, Existing/tess 2, dll.)
+                            // hanya menghitung child task yang ADA.
+                            else {
+                                // $plotingTasks di sini berisi SEMUA task untuk 'nama_gate' tsb.
+                                // Kita HANYA perlu menghitung task yang BUKAN placeholder group (task != null).
+                                $childTasks = $plotingTasks->where('task', '!=', null);
+
+                                foreach ($childTasks as $task) {
+                                    $totalInfraTasksCount++;
+                                    if (in_array($task->status, $infraDoneStatus)) {
+                                        $doneInfraTasksCount++;
+                                    }
+                                }
+                            }
+                        } // Akhir foreach
 
                         $totalInfraProgress =
                             $totalInfraTasksCount > 0 ? ($doneInfraTasksCount / $totalInfraTasksCount) * 100 : 0;
