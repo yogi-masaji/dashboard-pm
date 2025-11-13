@@ -236,7 +236,7 @@ class TaskV2Controller extends Controller
                         for ($i = 1; $i <= $jumlah; $i++) {
                             $nama_gate = "PK {$jenis} {$i}";
                             foreach ($tasksList as $taskName) {
-                                $tasksToInsert[] = ['project_code' => $project_code, 'nama_kantong' => $nama_kantong, 'tipe_gate' => 'PK', 'nama_gate' => $nama_gate, 'task' => $taskName, 'status' => 'Belum Dikerjakan', 'start_date' => $startDatePk, 'end_date' => $endDatePk, 'created_at' => $now, 'updated_at' => $now];
+                                $tasksToInsert[] = ['project_code' => $project_code, 'nama_kantong' => $nama_kantong, 'tipe_gate' => 'PK', 'nama_gate' => $nama_gate, 'task' => $taskName, 'status' => 'Belim Dikerjakan', 'start_date' => $startDatePk, 'end_date' => $endDatePk, 'created_at' => $now, 'updated_at' => $now];
                             }
                         }
                     }
@@ -499,9 +499,15 @@ class TaskV2Controller extends Controller
             'Dispenser',
             'Boomgate',
             'Tiang Kamera',
-            'TV / Rambu Tarif',
+            'Pedestal',
+            'Box Rambu Tarif',
+            'TV Rambu Tarif',
             'Connect',
             'Cat Pulau',
+            'Lampu Sorot',
+            'Camera Nopol',
+            'Rambu Sosialisasi',
+            'LED Palang',
         ];
         $allInfraTasks = array_merge($penarikanTasks, $pulauTasks);
 
@@ -535,13 +541,7 @@ class TaskV2Controller extends Controller
         return redirect()->back()->with('success', 'Ploting Infra ' . $nama_ploting . ' berhasil ditambahkan.');
     }
 
-    /**
-     * Memperbarui info Ploting Infra (nama ploting).
-     *
-     * @param \Illuminate\Http\Request $request
-     * @param string $project_code
-     * @return \Illuminate\Http\RedirectResponse
-     */
+
     public function updateInfraInfo(Request $request, $project_code)
     {
         $request->validate([
@@ -1136,18 +1136,90 @@ class TaskV2Controller extends Controller
             return back()->withErrors(['error' => "Task '{$task_name}' sudah ada di plotting ini."]);
         }
 
+        // Ambil detail (timeline, tipe) dari ploting yang ada
+        $existingPlotingTask = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'INFRA')
+            ->where('nama_kantong', $request->input('nama_kantong'))
+            ->where('nama_gate', $request->input('nama_ploting'))
+            ->first();
+
+        if (!$existingPlotingTask) {
+            return redirect()->back()->withErrors(['msg' => 'Ploting Infra tidak ditemukan.']);
+        }
+
         // Buat task baru
         TaskV2::create([
             'project_code' => $project_code,
             'nama_gate' => $request->nama_ploting,
             'nama_kantong' => $request->nama_kantong,
             'tipe_gate' => 'INFRA',
+            'nama'         => $existingPlotingTask->nama, // Warisi sub-tipe (PM/PK/OFFICE)
             'task' => $task_name,
             'status' => 'Belum Dikerjakan', // Status awal sesuai permintaan
             'executor' => auth()->user()->name ?? 'System', // Atau tambahkan input executor jika perlu
-            // Fields lain seperti notes, outstanding akan null secara default
+            'start_date'   => $existingPlotingTask->start_date, // Warisi timeline
+            'end_date'     => $existingPlotingTask->end_date, // Warisi timeline
         ]);
 
         return back()->with('success', "Task UTP {$request->utp_name} berhasil ditambahkan ke plotting {$request->nama_ploting}.");
+    }
+
+
+    public function storeCustomInfraTask(Request $request, $project_code)
+    {
+        // Validasi input dari front-end
+        $request->validate([
+            'nama_kantong' => 'required|string',
+            'nama_ploting' => 'required|string',
+            'task_name' => 'required|string|max:255',
+        ]);
+
+        $nama_kantong = $request->input('nama_kantong');
+        $nama_ploting = $request->input('nama_ploting');
+        $task_name = $request->input('task_name');
+
+        // 1. Ambil detail (timeline, tipe) dari ploting yang sudah ada
+        // Kita cari task lain di ploting yang sama untuk "mencuri" datanya
+        $existingPlotingTask = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'INFRA')
+            ->where('nama_kantong', $nama_kantong)
+            ->where('nama_gate', $nama_ploting)
+            ->first(); // Ambil satu task saja sebagai referensi
+
+        if (!$existingPlotingTask) {
+            // Seharusnya ini tidak terjadi jika input nama_kantong dan nama_ploting benar
+            return redirect()->back()->withErrors(['msg' => 'Ploting Infra tidak ditemukan.']);
+        }
+
+        // 2. Cek apakah task kustom ini sudah ada di ploting yang sama
+        $isTaskExist = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'INFRA')
+            ->where('nama_kantong', $nama_kantong)
+            ->where('nama_gate', $nama_ploting)
+            ->where('task', $task_name)
+            ->exists();
+
+        if ($isTaskExist) {
+            return redirect()->back()->withErrors(['msg' => "Task '{$task_name}' sudah ada di ploting ini."]);
+        }
+
+        // 3. Buat dan simpan task baru
+        TaskV2::create([
+            'project_code' => $project_code,
+            'nama_kantong' => $existingPlotingTask->nama_kantong, // Ambil dari referensi
+            'tipe_gate'    => 'INFRA', // Pasti INFRA
+            'nama_gate'    => $existingPlotingTask->nama_gate, // ini adalah 'nama_ploting'
+            'nama'         => $existingPlotingTask->nama, // Warisi sub-tipe (PM/PK/OFFICE)
+            'ip'           => null,
+            'task'         => $task_name, // Nama task baru dari input
+            'status'       => 'Belum Dikerjakan', // Status awal
+            'executor'     => Auth::user()->name,
+            'start_date'   => $existingPlotingTask->start_date, // Warisi timeline
+            'end_date'     => $existingPlotingTask->end_date, // Warisi timeline
+            'created_at'   => now(),
+            'updated_at'   => now()
+        ]);
+
+        return redirect()->back()->with('success', 'Task kustom "' . $task_name . '" berhasil ditambahkan ke ploting ' . $existingPlotingTask->nama_gate . '.');
     }
 }

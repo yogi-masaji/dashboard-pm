@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\TaskV2; // Menggunakan model TaskV2 berdasarkan file Anda
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 class ProjectInfraController extends Controller
@@ -144,6 +145,99 @@ class ProjectInfraController extends Controller
             return redirect()->back()->with('success', 'Task "' . $validated['task_name'] . '" berhasil ditambahkan.');
         } catch (\Exception $e) {
             Log::error('Error in storeExistingTask: ' . $e->getMessage());
+            return redirect()->back()->withErrors(['msg' => 'Gagal menambahkan task. Terjadi kesalahan.']);
+        }
+    }
+    public function storePanelGroup(Request $request, $project_code)
+    {
+        // 1. Validasi
+        $validated = $request->validate([
+            'group_name' => 'required|string|max:255',
+        ]);
+
+        // 2. Cek duplikat group
+        $isExist = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'INFRA')
+            ->where('nama', 'PANEL')
+            ->where('nama_gate', $validated['group_name'])
+            ->exists();
+
+        if ($isExist) {
+            return redirect()->back()->withErrors(['msg' => 'Nama group "' . $validated['group_name'] . '" sudah ada.']);
+        }
+
+        // 3. Ambil timeline dari task infra lain
+        $anyInfraTask = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'INFRA')
+            ->first();
+
+        // 4. Buat header task (grup) baru
+        try {
+            TaskV2::create([
+                'project_code' => $project_code,
+                'nama_kantong' => 'Panel', // Kantong default untuk tipe ini
+                'tipe_gate' => 'INFRA',
+                'nama_gate' => $validated['group_name'], // Nama grup
+                'nama' => 'PANEL', // Sub-tipe 'PANEL'
+                'ip' => null,
+                'task' => null, // null menandakan ini adalah grup
+                'bukti_pekerjaan' => null,
+                'status' => 'Belum Dikerjakan', // Status default
+                'notes' => null,
+                'outstanding' => null,
+                'executor' => Auth::user()->name,
+                'start_date' => $anyInfraTask ? $anyInfraTask->start_date : now(), // Ambil dari task lain atau default
+                'end_date' => $anyInfraTask ? $anyInfraTask->end_date : now(), // Ambil dari task lain atau default
+            ]);
+
+            return redirect()->back()->with('success', 'Grup "' . $validated['group_name'] . '" berhasil dibuat.');
+        } catch (\Exception $e) {
+            Log::error('Error in storePanelGroup: ' . $e->getMessage());
+            return redirect()->back()->withErrors(['msg' => 'Gagal membuat grup. Terjadi kesalahan.']);
+        }
+    }
+    public function storePanelTask(Request $request, $project_code)
+    {
+        // 1. Validasi
+        $validated = $request->validate([
+            'nama_gate' => 'required|string|max:255', // Ini adalah nama grup
+            'task_name' => 'required|string|max:255', // Ini adalah nama sub-task
+        ]);
+
+        // 2. Cari header task (grup) untuk duplikasi data
+        $headerTask = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'INFRA')
+            ->where('nama', 'PANEL')
+            ->where('nama_gate', $validated['nama_gate'])
+            ->where('task', null)
+            ->first();
+
+        if (!$headerTask) {
+            return redirect()->back()->withErrors(['msg' => 'Grup ' . $validated['nama_gate'] . ' tidak ditemukan.']);
+        }
+
+        // 3. Buat sub-task baru
+        try {
+            TaskV2::create([
+                'project_code' => $project_code,
+                'nama_kantong' => $headerTask->nama_kantong,
+                'tipe_gate' => 'INFRA',
+                'nama_gate' => $validated['nama_gate'], // Nama grup
+                'nama' => 'PANEL', // Sub-tipe 'PANEL'
+                'ip' => null,
+                'task' => $validated['task_name'], // Nama sub-task baru
+                'bukti_pekerjaan' => null,
+                'status' => 'Belum Dikerjakan', // Status default
+                'notes' => null,
+                'outstanding' => null,
+                'executor' => Auth::user()->name,
+                'start_date' => $headerTask->start_date, // Ambil dari header
+                'end_date' => $headerTask->end_date, // Ambil dari header
+            ]);
+
+            return redirect()->back()->with('success', 'Task "' . $validated['task_name'] . '" berhasil ditambahkan.');
+        } catch (\Exception $e) {
+            Log::error('Error in storePanelTask: ' . $e->getMessage());
             return redirect()->back()->withErrors(['msg' => 'Gagal menambahkan task. Terjadi kesalahan.']);
         }
     }
