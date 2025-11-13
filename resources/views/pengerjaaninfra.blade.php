@@ -2289,6 +2289,33 @@
         </div>
 
 
+        <div class="modal fade" id="DeleteGroupModal" tabindex="-1" aria-labelledby="DeleteGroupModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="DeleteGroupModalLabel">Konfirmasi Hapus Group</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form id="deleteGroupForm" method="POST"
+                        action="{{ route('project.infra.destroy_group', ['project_code' => $project_code]) }}">
+                        @csrf
+                        @method('DELETE')
+                        <div class="modal-body">
+                            <input type="hidden" name="group_name" id="delete_group_name">
+                            <input type="hidden" name="group_type" id="delete_group_type">
+                            <p>Apakah Anda yakin ingin menghapus group <strong id="groupNameToDelete"></strong>? Ini akan
+                                menghapus group dan SEMUA task di dalamnya.</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
         <!-- =============================================================================== -->
         <!-- [BARU] Modal Edit Info Ploting Infra -->
         <!-- =============================================================================== -->
@@ -2474,7 +2501,8 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" id="HomUploadModalLabel">Upload Hand Over Mutasi (HOM) PDF</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            aria-label="Close"></button>
                     </div>
                     <form action="{{ route('hom.store', ['project_code' => $project_code]) }}" method="POST"
                         enctype="multipart/form-data">
@@ -2733,8 +2761,21 @@
             const rabHistoryModalEl = document.getElementById('RabHistoryModal');
             // [BARU] Variabel untuk tombol View RAB
             const viewLatestRabBtn = document.getElementById('viewLatestRabBtn');
+            const deleteGroupModal = document.getElementById('DeleteGroupModal');
 
+            // [BARU] Event listener untuk modal delete group
+            if (deleteGroupModal) {
+                deleteGroupModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const groupName = button.getAttribute('data-group-name');
+                    const groupType = button.getAttribute('data-group-type');
 
+                    const modal = this;
+                    modal.querySelector('#groupNameToDelete').textContent = groupName;
+                    modal.querySelector('#delete_group_name').value = groupName;
+                    modal.querySelector('#delete_group_type').value = groupType;
+                });
+            }
             // [DIUBAH] Event listener untuk modal edit timeline
             if (editTimelineModal) {
                 editTimelineModal.addEventListener('show.bs.modal', function(event) {

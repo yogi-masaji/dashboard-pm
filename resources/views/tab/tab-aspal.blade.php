@@ -35,8 +35,16 @@
             @endphp
             <div class="asset-card">
                 <div class="asset-card-body">
-                    <h6 class="asset-card-title">{{ $group_name }}</h6>
-
+                    <div class="d-flex justify-content-between align-items-start">
+                        <h6 class="asset-card-title">{{ $group_name }}</h6>
+                        @if ($isAuthorized)
+                            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal"
+                                data-bs-target="#DeleteGroupModal" data-group-name="{{ $group_name }}"
+                                data-group-type="ASPAL" {{-- Ganti ini jadi BACKBONE, ASPAL, BONGKAR di file lain --}} title="Hapus Group Ini">
+                                <i class="bi bi-trash-fill"></i>
+                            </button>
+                        @endif
+                    </div>
                     <!-- Progress Bar untuk grup -->
                     <div class="asset-card-progress">
                         <div class="progress-info">
@@ -131,7 +139,8 @@
                                 </div>
                             </div>
                             <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                <button type="button" class="btn btn-secondary"
+                                    data-bs-dismiss="modal">Batal</button>
                                 <button type="submit" class="btn btn-success">
                                     <i class="bi bi-floppy-fill me-1"></i> Simpan Task
                                 </button>

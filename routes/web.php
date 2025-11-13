@@ -229,6 +229,7 @@ Route::middleware(['auth'])->group(function () {
     // Rute untuk menyimpan Sub-Task baru di tab Bongkar
     Route::post('/project/{project_code}/tasks-v2/bongkarexisting/store-task', [ProjectInfraController::class, 'storeBongkarExistingTask'])->name('project.infra.store_bongkarexisting_task');
     Route::post('/project/{project_code}/tasks-v2/existing/store-task', [ProjectInfraController::class, 'storeExistingTask'])->name('project.infra.store_task');
+    Route::delete('/project/{project_code}/tasks-v2/infra/destroy-group', [ProjectInfraController::class, 'destroyGroup'])->name('project.infra.destroy_group');
 });
 
 Route::get('/income-payment', [IncomePaymentController::class, 'index'])->name('income.index');

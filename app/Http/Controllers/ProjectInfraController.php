@@ -520,4 +520,25 @@ class ProjectInfraController extends Controller
             return redirect()->back()->withErrors(['msg' => 'Gagal menambahkan task. Terjadi kesalahan.']);
         }
     }
+    public function destroyGroup(Request $request, $project_code)
+    {
+        $validated = $request->validate([
+            'group_name' => 'required|string|max:255',
+            'group_type' => 'required|string|in:PANEL,BACKBONE,ASPAL,BONGKAR',
+        ]);
+
+        try {
+            // Hapus header task (task == null) DAN semua child task (task != null)
+            TaskV2::where('project_code', $project_code)
+                ->where('tipe_gate', 'INFRA')
+                ->where('nama', $validated['group_type']) // PANEL, BACKBONE, dll.
+                ->where('nama_gate', $validated['group_name'])
+                ->delete();
+
+            return redirect()->back()->with('success', 'Group "' . $validated['group_name'] . '" beserta semua task-nya berhasil dihapus.');
+        } catch (\Exception $e) {
+            Log::error('Error in destroyGroup: ' . $e->getMessage());
+            return redirect()->back()->withErrors(['msg' => 'Gagal menghapus group. Terjadi kesalahan.']);
+        }
+    }
 }
