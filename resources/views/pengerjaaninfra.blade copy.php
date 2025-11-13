@@ -255,6 +255,54 @@
         .task-group-header:first-of-type {
             margin-top: 0;
         }
+
+        /* [BARU] Styling untuk dropdown UTP */
+        .utp-dropdown-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        /* [DIUBAH UNTUK DESIGN BARU] */
+        .utp-group-container {
+            margin-top: 1rem;
+            padding-top: 0.5rem;
+            /* Border top biru muda seperti di gambar */
+            border-top: 1px solid #b3d7ff;
+        }
+
+        .utp-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            /* Border bottom abu-abu tipis */
+            border-bottom: 1px solid #ccc;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .utp-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px dashed #ddd;
+        }
+
+        .utp-list-item:last-child {
+            border-bottom: none;
+        }
+
+        .utp-item-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            /* Tambahkan padding kiri agar tidak terlalu mepet */
+            padding-left: 10px;
+        }
     </style>
 </head>
 
@@ -470,8 +518,9 @@
 
     @php
     // Define task columns for INFRA
+    // [DIUBAH] UTP kini hanya satu placeholder utama. Task UTP yang sebenarnya akan ditangani dinamis.
     $penarikanTasks = [
-    'UTP',
+    'UTP', // Placeholder untuk grup UTP dinamis
     'FO',
     'Power',
     'Pasang Panel',
@@ -492,6 +541,8 @@
     'Connect',
     'Cat Pulau',
     ];
+    // [BARU] Daftar task yang bisa di-clone untuk UTP baru
+    $cloneableUtpTasks = ['UTP 1']; // Default UTP awal, lainnya akan dibuat dinamis
     $allInfraTasks = array_merge($penarikanTasks, $pulauTasks);
     $totalTaskCountPerPloting = count($allInfraTasks);
 
@@ -560,6 +611,28 @@
     ];
     // [PERUBAHAN] Status yang dianggap "Selesai" untuk perhitungan progress disesuaikan
     $infraDoneStatus = ['Terpasang', 'Aktif', 'Tidak Pakai', 'Terseting Belum Terpasang'];
+
+    // [BARU] Logika untuk menggabungkan semua task UTP dinamis
+    // Kita perlu mengidentifikasi semua task yang namanya dimulai dengan 'UTP'
+    $utpTasksInPloting = [];
+    foreach ($infra_tasks->where('task', '!=', 'K_PLACEHOLDER')->groupBy('nama_gate') as $nama_gate => $tasks) {
+    $utpTasks = $tasks
+    ->filter(function ($task) {
+    return \Illuminate\Support\Str::startsWith($task->task, 'UTP');
+    })
+    ->keyBy('task');
+
+    // Jika task 'UTP' (placeholder) ada, hapus dari daftar UTP dinamis agar tidak terhitung ganda
+    if ($utpTasks->has('UTP')) {
+    $utpTasks->forget('UTP');
+    }
+
+    $utpTasksInPloting[$nama_gate] = $utpTasks;
+    }
+
+    // Hitung ulang total tasks untuk progress bar
+    // Total task per plotting: (Jumlah task Penarikan non-UTP) + (Jumlah task Pulau) + (Jumlah task UTP dinamis)
+    $staticTaskCount = count($penarikanTasks) + count($pulauTasks) - 1; // -1 karena UTP dihitung dinamis
     @endphp
 
 
@@ -571,7 +644,6 @@
             <div class="flex-grow-1">
                 {{-- Progress Bar Keseluruhan Infra --}}
                 @php
-                // [PERUBAHAN] Kalkulasi progress bar total tetap menggunakan $infra_tasks (semua infra)
                 $totalInfraTasksCount = 0;
                 $doneInfraTasksCount = 0;
 
@@ -581,14 +653,35 @@
                 as $plotingTasks
                 ) {
                 $tasksMap = $plotingTasks->keyBy('task');
-                foreach ($allInfraTasks as $taskName) {
+                $currentPlotingUtpTasks =
+                $utpTasksInPloting[$plotingTasks->first()->nama_gate] ?? collect();
+                $utpCount = $currentPlotingUtpTasks->count();
+
+                // 1. Hitung Task Statis (non-UTP)
+                foreach (array_diff($penarikanTasks, ['UTP']) as $taskName) {
                 $totalInfraTasksCount++;
                 $currentTask = $tasksMap->get($taskName);
                 if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
                 $doneInfraTasksCount++;
                 }
                 }
+                foreach ($pulauTasks as $taskName) {
+                $totalInfraTasksCount++;
+                $currentTask = $tasksMap->get($taskName);
+                if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                $doneInfraTasksCount++;
                 }
+                }
+
+                // 2. Hitung Task UTP Dinamis
+                foreach ($currentPlotingUtpTasks as $utpTask) {
+                $totalInfraTasksCount++;
+                if (in_array($utpTask->status, $infraDoneStatus)) {
+                $doneInfraTasksCount++;
+                }
+                }
+                }
+
                 $totalInfraProgress =
                 $totalInfraTasksCount > 0 ? ($doneInfraTasksCount / $totalInfraTasksCount) * 100 : 0;
                 $totalInfraProgressDisplay =
@@ -660,7 +753,7 @@
                     </button>
                     <button type="button" class="btn btn-primary" data-bs-toggle="modal"
                         data-bs-target="#AddPlotingInfraModal">
-                        <i class="bi bi-plus-circle-fill me-1"></i> Tambah Ploting
+                        <i class="bi bi-plus-circle-fill me-1"></i> tambah akses
                     </button>
                     @endif
                 </div>
@@ -722,10 +815,29 @@
 
                         foreach ($plotingsInKantong as $gateTasks) {
                         $tasksMap = $gateTasks->keyBy('task');
-                        foreach ($allInfraTasks as $taskName) {
+                        $currentPlotingUtpTasks =
+                        $utpTasksInPloting[$gateTasks->first()->nama_gate] ?? collect();
+
+                        // 1. Hitung Task Statis (non-UTP)
+                        foreach (array_diff($penarikanTasks, ['UTP']) as $taskName) {
                         $totalKantongTasks++;
                         $currentTask = $tasksMap->get($taskName);
                         if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                        $doneKantongTasks++;
+                        }
+                        }
+                        foreach ($pulauTasks as $taskName) {
+                        $totalKantongTasks++;
+                        $currentTask = $tasksMap->get($taskName);
+                        if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                        $doneKantongTasks++;
+                        }
+                        }
+
+                        // 2. Hitung Task UTP Dinamis
+                        foreach ($currentPlotingUtpTasks as $utpTask) {
+                        $totalKantongTasks++;
+                        if (in_array($utpTask->status, $infraDoneStatus)) {
                         $doneKantongTasks++;
                         }
                         }
@@ -769,16 +881,24 @@
                                 <div class="location-group-body">
                                     @foreach ($plotingsInKantong as $nama_ploting => $tasks)
                                     @php
-                                    $firstTask = $tasks->first();
                                     $tasksMap = $tasks->keyBy('task');
+                                    $currentPlotingUtpTasks =
+                                    $utpTasksInPloting[$nama_ploting] ?? collect();
+
                                     $doneTasks = 0;
                                     $plotingTasksData = [
                                     'Penarikan / Piping Kabel' => [],
                                     'Pembuatan Pulau Pos' => [],
                                     ];
+                                    $plotingTasksDataOnly = [];
+
+                                    // Hitung total task per ploting
+                                    $totalTaskCountPerPlotingDynamic =
+                                    $staticTaskCount + $currentPlotingUtpTasks->count();
 
                                     // Kelompokkan task untuk modal detail
-                                    foreach ($penarikanTasks as $taskName) {
+                                    // 1. Task Penarikan Kabel Statis (FO, Power, dll.)
+                                    foreach (array_diff($penarikanTasks, ['UTP']) as $taskName) {
                                     $currentTask = $tasksMap->get($taskName);
                                     if (
                                     $currentTask &&
@@ -786,7 +906,7 @@
                                     ) {
                                     $doneTasks++;
                                     }
-                                    $plotingTasksData['Penarikan / Piping Kabel'][$taskName] = [
+                                    $data = [
                                     'id_task' => $currentTask->id_task ?? null,
                                     'status' => $currentTask->status ?? 'Belum Ada Asset',
                                     'executor' => $currentTask->executor ?? '',
@@ -799,7 +919,40 @@
                                     )
                                     : '',
                                     ];
+                                    $plotingTasksData['Penarikan / Piping Kabel'][
+                                    $taskName
+                                    ] = $data;
+                                    $plotingTasksDataOnly[$taskName] = $data;
                                     }
+
+                                    // 2. Task UTP Dinamis
+                                    $utpTasksForModal = [];
+                                    foreach ($currentPlotingUtpTasks as $utpTask) {
+                                    if (in_array($utpTask->status, $infraDoneStatus)) {
+                                    $doneTasks++;
+                                    }
+                                    $data = [
+                                    'id_task' => $utpTask->id_task,
+                                    'status' => $utpTask->status ?? 'Belum Ada Asset',
+                                    'executor' => $utpTask->executor ?? '',
+                                    'notes' => $utpTask->notes ?? '',
+                                    'outstanding' => $utpTask->outstanding ?? '',
+                                    'bukti_pekerjaan' => $utpTask->bukti_pekerjaan
+                                    ? asset(
+                                    'storage/bukti_pekerjaan/' .
+                                    $utpTask->bukti_pekerjaan,
+                                    )
+                                    : '',
+                                    ];
+                                    $utpTasksForModal[$utpTask->task] = $data;
+                                    $plotingTasksDataOnly[$utpTask->task] = $data;
+                                    }
+                                    // Masukkan data UTP dinamis ke dalam task group 'Penarikan / Piping Kabel' dengan key 'UTP'
+                                    $plotingTasksData['Penarikan / Piping Kabel'][
+                                    'UTP'
+                                    ] = $utpTasksForModal;
+
+                                    // 3. Task Pembuatan Pulau Pos
                                     foreach ($pulauTasks as $taskName) {
                                     $currentTask = $tasksMap->get($taskName);
                                     if (
@@ -808,7 +961,7 @@
                                     ) {
                                     $doneTasks++;
                                     }
-                                    $plotingTasksData['Pembuatan Pulau Pos'][$taskName] = [
+                                    $data = [
                                     'id_task' => $currentTask->id_task ?? null,
                                     'status' => $currentTask->status ?? 'Belum Ada Asset',
                                     'executor' => $currentTask->executor ?? '',
@@ -821,11 +974,13 @@
                                     )
                                     : '',
                                     ];
+                                    $plotingTasksData['Pembuatan Pulau Pos'][$taskName] = $data;
+                                    $plotingTasksDataOnly[$taskName] = $data;
                                     }
 
                                     $plotingProgress =
-                                    $totalTaskCountPerPloting > 0
-                                    ? ($doneTasks / $totalTaskCountPerPloting) * 100
+                                    $totalTaskCountPerPlotingDynamic > 0
+                                    ? ($doneTasks / $totalTaskCountPerPlotingDynamic) * 100
                                     : 0;
                                     @endphp
                                     <div class="asset-card">
@@ -837,7 +992,7 @@
                                             <div class="asset-card-progress">
                                                 <div class="progress-info">
                                                     <span>Progress</span>
-                                                    <span>{{ $doneTasks }}/{{ $totalTaskCountPerPloting }}</span>
+                                                    <span>{{ $doneTasks }}/{{ $totalTaskCountPerPlotingDynamic }}</span>
                                                 </div>
                                                 <div class="progress" style="height: 8px;">
                                                     <div class="progress-bar bg-primary" role="progressbar"
@@ -914,10 +1069,29 @@
 
                         foreach ($plotingsInKantong as $gateTasks) {
                         $tasksMap = $gateTasks->keyBy('task');
-                        foreach ($allInfraTasks as $taskName) {
+                        $currentPlotingUtpTasks =
+                        $utpTasksInPloting[$gateTasks->first()->nama_gate] ?? collect();
+
+                        // 1. Hitung Task Statis (non-UTP)
+                        foreach (array_diff($penarikanTasks, ['UTP']) as $taskName) {
                         $totalKantongTasks++;
                         $currentTask = $tasksMap->get($taskName);
                         if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                        $doneKantongTasks++;
+                        }
+                        }
+                        foreach ($pulauTasks as $taskName) {
+                        $totalKantongTasks++;
+                        $currentTask = $tasksMap->get($taskName);
+                        if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                        $doneKantongTasks++;
+                        }
+                        }
+
+                        // 2. Hitung Task UTP Dinamis
+                        foreach ($currentPlotingUtpTasks as $utpTask) {
+                        $totalKantongTasks++;
+                        if (in_array($utpTask->status, $infraDoneStatus)) {
                         $doneKantongTasks++;
                         }
                         }
@@ -961,16 +1135,24 @@
                                 <div class="location-group-body">
                                     @foreach ($plotingsInKantong as $nama_ploting => $tasks)
                                     @php
-                                    $firstTask = $tasks->first();
                                     $tasksMap = $tasks->keyBy('task');
+                                    $currentPlotingUtpTasks =
+                                    $utpTasksInPloting[$nama_ploting] ?? collect();
+
                                     $doneTasks = 0;
                                     $plotingTasksData = [
                                     'Penarikan / Piping Kabel' => [],
                                     'Pembuatan Pulau Pos' => [],
                                     ];
+                                    $plotingTasksDataOnly = [];
+
+                                    // Hitung total task per ploting
+                                    $totalTaskCountPerPlotingDynamic =
+                                    $staticTaskCount + $currentPlotingUtpTasks->count();
 
                                     // Kelompokkan task untuk modal detail
-                                    foreach ($penarikanTasks as $taskName) {
+                                    // 1. Task Penarikan Kabel Statis (FO, Power, dll.)
+                                    foreach (array_diff($penarikanTasks, ['UTP']) as $taskName) {
                                     $currentTask = $tasksMap->get($taskName);
                                     if (
                                     $currentTask &&
@@ -978,7 +1160,7 @@
                                     ) {
                                     $doneTasks++;
                                     }
-                                    $plotingTasksData['Penarikan / Piping Kabel'][$taskName] = [
+                                    $data = [
                                     'id_task' => $currentTask->id_task ?? null,
                                     'status' => $currentTask->status ?? 'Belum Ada Asset',
                                     'executor' => $currentTask->executor ?? '',
@@ -991,7 +1173,40 @@
                                     )
                                     : '',
                                     ];
+                                    $plotingTasksData['Penarikan / Piping Kabel'][
+                                    $taskName
+                                    ] = $data;
+                                    $plotingTasksDataOnly[$taskName] = $data;
                                     }
+
+                                    // 2. Task UTP Dinamis
+                                    $utpTasksForModal = [];
+                                    foreach ($currentPlotingUtpTasks as $utpTask) {
+                                    if (in_array($utpTask->status, $infraDoneStatus)) {
+                                    $doneTasks++;
+                                    }
+                                    $data = [
+                                    'id_task' => $utpTask->id_task,
+                                    'status' => $utpTask->status ?? 'Belum Ada Asset',
+                                    'executor' => $utpTask->executor ?? '',
+                                    'notes' => $utpTask->notes ?? '',
+                                    'outstanding' => $utpTask->outstanding ?? '',
+                                    'bukti_pekerjaan' => $utpTask->bukti_pekerjaan
+                                    ? asset(
+                                    'storage/bukti_pekerjaan/' .
+                                    $utpTask->bukti_pekerjaan,
+                                    )
+                                    : '',
+                                    ];
+                                    $utpTasksForModal[$utpTask->task] = $data;
+                                    $plotingTasksDataOnly[$utpTask->task] = $data;
+                                    }
+                                    // Masukkan data UTP dinamis ke dalam task group 'Penarikan / Piping Kabel' dengan key 'UTP'
+                                    $plotingTasksData['Penarikan / Piping Kabel'][
+                                    'UTP'
+                                    ] = $utpTasksForModal;
+
+                                    // 3. Task Pembuatan Pulau Pos
                                     foreach ($pulauTasks as $taskName) {
                                     $currentTask = $tasksMap->get($taskName);
                                     if (
@@ -1000,7 +1215,7 @@
                                     ) {
                                     $doneTasks++;
                                     }
-                                    $plotingTasksData['Pembuatan Pulau Pos'][$taskName] = [
+                                    $data = [
                                     'id_task' => $currentTask->id_task ?? null,
                                     'status' => $currentTask->status ?? 'Belum Ada Asset',
                                     'executor' => $currentTask->executor ?? '',
@@ -1013,11 +1228,13 @@
                                     )
                                     : '',
                                     ];
+                                    $plotingTasksData['Pembuatan Pulau Pos'][$taskName] = $data;
+                                    $plotingTasksDataOnly[$taskName] = $data;
                                     }
 
                                     $plotingProgress =
-                                    $totalTaskCountPerPloting > 0
-                                    ? ($doneTasks / $totalTaskCountPerPloting) * 100
+                                    $totalTaskCountPerPlotingDynamic > 0
+                                    ? ($doneTasks / $totalTaskCountPerPlotingDynamic) * 100
                                     : 0;
                                     @endphp
                                     <div class="asset-card">
@@ -1029,199 +1246,7 @@
                                             <div class="asset-card-progress">
                                                 <div class="progress-info">
                                                     <span>Progress</span>
-                                                    <span>{{ $doneTasks }}/{{ $totalTaskCountPerPloting }}</span>
-                                                </div>
-                                                <div class="progress" style="height: 8px;">
-                                                    <div class="progress-bar bg-primary" role="progressbar"
-                                                        style="width: {{ $plotingProgress }}%;"
-                                                        aria-valuenow="{{ $plotingProgress }}"
-                                                        aria-valuemin="0" aria-valuemax="100"></div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="asset-card-footer">
-                                            {{-- [PERUBAHAN] Tombol dinamis berdasarkan $isAuthorized --}}
-                                            @if ($isAuthorized || $isOpertaionAndIT)
-                                            <button type="button" class="btn btn-primary btn-sm w-100"
-                                                data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
-                                                data-nama-ploting="{{ $nama_ploting }}"
-                                                data-nama-kantong="{{ $nama_kantong }}"
-                                                data-tasks-json="{{ json_encode($plotingTasksData) }}">
-                                                Update Status
-                                            </button>
-                                            @else
-                                            <button type="button"
-                                                class="btn btn-outline-secondary btn-sm w-100"
-                                                data-bs-toggle="modal" data-bs-target="#InfraDetailModal"
-                                                data-nama-ploting="{{ $nama_ploting }}"
-                                                data-nama-kantong="{{ $nama_kantong }}"
-                                                data-tasks-json="{{ json_encode($plotingTasksData) }}">
-                                                Lihat Detail
-                                            </button>
-                                            @endif
-
-                                            @if ($isAuthorized)
-                                            <button type="button" class="btn btn-outline-danger btn-sm"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#DeletePlotingModal"
-                                                data-nama-ploting="{{ $nama_ploting }}"
-                                                title="Hapus Ploting">
-                                                <i class="bi bi-trash-fill"></i>
-                                            </button>
-                                            @endif
-                                        </div>
-                                    </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                        @empty
-                        <div class="text-center text-muted py-4">
-                            Belum ada data tugas untuk Pengerjaan Infra PK.
-                            @if ($isAuthorized)
-                            <br>
-                            <button type="button" class="btn btn-primary mt-2" data-bs-toggle="modal"
-                                data-bs-target="#AddPlotingInfraModal">
-                                <i class="bi bi-plus-circle-fill me-1"></i>
-                                Create Task Infra
-                            </button>
-                            @endif
-                        </div>
-                        @endforelse
-                    </div>
-                </div>
-
-                <!-- [BARU] Tab Pane Infra Office -->
-                <div class="tab-pane fade" id="infra-office" role="tabpanel" aria-labelledby="infra-office-tab">
-                    <!-- Layout Accordion untuk KANTONG Office -->
-                    <div class="accordion" id="accordionInfraOffice">
-                        @forelse ($infra_tasks_office->groupBy('nama_kantong') as $nama_kantong => $tasksInKantong)
-                        @php
-                        // [DIUBAH] Filter placeholder task dari grup ploting
-                        $plotingsInKantong = $tasksInKantong
-                        ->where('task', '!=', 'K_PLACEHOLDER')
-                        ->groupBy('nama_gate');
-                        $totalKantongTasks = 0;
-                        $doneKantongTasks = 0;
-
-                        foreach ($plotingsInKantong as $gateTasks) {
-                        $tasksMap = $gateTasks->keyBy('task');
-                        foreach ($allInfraTasks as $taskName) {
-                        $totalKantongTasks++;
-                        $currentTask = $tasksMap->get($taskName);
-                        if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
-                        $doneKantongTasks++;
-                        }
-                        }
-                        }
-                        $kantongProgress =
-                        $totalKantongTasks > 0 ? ($doneKantongTasks / $totalKantongTasks) * 100 : 0;
-
-                        // Buat ID unik untuk accordion
-                        $kantongSlugInfra = Str::slug($nama_kantong) . '-infra-office';
-                        @endphp
-                        <div class="location-group-card accordion-item">
-                            <h2 class="location-group-header accordion-header"
-                                id="header-{{ $kantongSlugInfra }}">
-                                <button class="accordion-button collapsed" type="button"
-                                    data-bs-toggle="collapse" data-bs-target="#collapse-{{ $kantongSlugInfra }}"
-                                    aria-expanded="false" aria-controls="collapse-{{ $kantongSlugInfra }}">
-                                    <div class="button-content-wrapper">
-                                        <!-- Konten header -->
-                                        <div>
-                                            <h5>{{ $nama_kantong }}</h5>
-                                            <span class_location="asset-count">{{ $plotingsInKantong->count() }}
-                                                Ploting</span>
-                                        </div>
-                                        <div class="flex-grow-1 d-flex align-items-center gap-2"
-                                            style="min-width: 200px;">
-                                            <div class="progress" style="height: 10px; flex-grow: 1;">
-                                                <div class="progress-bar bg-primary" role="progressbar"
-                                                    style="width: {{ $kantongProgress }}%;"
-                                                    aria-valuenow="{{ $kantongProgress }}" aria-valuemin="0"
-                                                    aria-valuemax="100"></div>
-                                            </div>
-                                            <span class="fw-bold small">{{ round($kantongProgress) }}%</span>
-                                        </div>
-                                        <!-- Akhir konten header -->
-                                    </div>
-                                </button>
-                            </h2>
-                            <div id="collapse-{{ $kantongSlugInfra }}" class="accordion-collapse collapse"
-                                aria-labelledby="header-{{ $kantongSlugInfra }}"
-                                data-bs-parent="#accordionInfraOffice">
-                                <div class="location-group-body">
-                                    @foreach ($plotingsInKantong as $nama_ploting => $tasks)
-                                    @php
-                                    $firstTask = $tasks->first();
-                                    $tasksMap = $tasks->keyBy('task');
-                                    $doneTasks = 0;
-                                    $plotingTasksData = [
-                                    'Penarikan / Piping Kabel' => [],
-                                    'Pembuatan Pulau Pos' => [],
-                                    ];
-
-                                    // Kelompokkan task untuk modal detail
-                                    foreach ($penarikanTasks as $taskName) {
-                                    $currentTask = $tasksMap->get($taskName);
-                                    if (
-                                    $currentTask &&
-                                    in_array($currentTask->status, $infraDoneStatus)
-                                    ) {
-                                    $doneTasks++;
-                                    }
-                                    $plotingTasksData['Penarikan / Piping Kabel'][$taskName] = [
-                                    'id_task' => $currentTask->id_task ?? null,
-                                    'status' => $currentTask->status ?? 'Belum Ada Asset',
-                                    'executor' => $currentTask->executor ?? '',
-                                    'notes' => $currentTask->notes ?? '',
-                                    'outstanding' => $currentTask->outstanding ?? '',
-                                    'bukti_pekerjaan' => $currentTask->bukti_pekerjaan
-                                    ? asset(
-                                    'storage/bukti_pekerjaan/' .
-                                    $currentTask->bukti_pekerjaan,
-                                    )
-                                    : '',
-                                    ];
-                                    }
-                                    foreach ($pulauTasks as $taskName) {
-                                    $currentTask = $tasksMap->get($taskName);
-                                    if (
-                                    $currentTask &&
-                                    in_array($currentTask->status, $infraDoneStatus)
-                                    ) {
-                                    $doneTasks++;
-                                    }
-                                    $plotingTasksData['Pembuatan Pulau Pos'][$taskName] = [
-                                    'id_task' => $currentTask->id_task ?? null,
-                                    'status' => $currentTask->status ?? 'Belum Ada Asset',
-                                    'executor' => $currentTask->executor ?? '',
-                                    'notes' => $currentTask->notes ?? '',
-                                    'outstanding' => $currentTask->outstanding ?? '',
-                                    'bukti_pekerjaan' => $currentTask->bukti_pekerjaan
-                                    ? asset(
-                                    'storage/bukti_pekerjaan/' .
-                                    $currentTask->bukti_pekerjaan,
-                                    )
-                                    : '',
-                                    ];
-                                    }
-
-                                    $plotingProgress =
-                                    $totalTaskCountPerPloting > 0
-                                    ? ($doneTasks / $totalTaskCountPerPloting) * 100
-                                    : 0;
-                                    @endphp
-                                    <div class="asset-card">
-                                        <div class="asset-card-body">
-                                            <h6 class="asset-card-title">{{ $nama_ploting }}</h6>
-                                            {{-- <p class="asset-card-info">
-                                                            Catatan: ...
-                                                        </p> --}}
-                                            <div class="asset-card-progress">
-                                                <div class="progress-info">
-                                                    <span>Progress</span>
-                                                    <span>{{ $doneTasks }}/{{ $totalTaskCountPerPloting }}</span>
+                                                    <span>{{ $doneTasks }}/{{ $totalTaskCountPerPlotingDynamic }}</span>
                                                 </div>
                                                 <div class="progress" style="height: 8px;">
                                                     <div class="progress-bar bg-primary" role="progressbar"
@@ -1441,6 +1466,47 @@
     {{-- =============================================================================== --}}
     {{-- =============================================================================== --}}
 
+    {{-- [BARU] Modal Tambah UTP Task --}}
+    <div class="modal fade" id="AddUtpTaskModal" tabindex="-1" aria-labelledby="AddUtpTaskModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="AddUtpTaskModalLabel">Tambah Task UTP Baru</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                {{-- Action ini akan dihandle oleh controller untuk membuat task baru --}}
+                <form id="addUtpTaskForm" method="POST"
+                    action="{{ route('tasks.v2.infra.storeUtp', ['project_code' => $project_code]) }}">
+                    @csrf
+                    <div class="modal-body">
+                        <input type="hidden" name="nama_ploting" id="add_utp_nama_ploting">
+                        <input type="hidden" name="nama_kantong" id="add_utp_nama_kantong">
+
+                        <p class="text-muted small">Task UTP baru akan otomatis dibuatkan status "Belum Dikerjakan"
+                            di bawah plotting <strong id="utp_ploting_display"></strong>.</p>
+
+                        {{-- [DIUBAH] Menggunakan input teks untuk penamaan bebas (teks dan angka) --}}
+                        <div class="mb-3">
+                            <label for="utp_name_input" class="form-label">Nama Task UTP Baru (Teks & Angka)</label>
+                            <input type="text" class="form-control" id="utp_name_input" name="utp_name"
+                                placeholder="e.g., UTP-A, UTP-Pos2" required>
+                            <small class="text-muted">Masukkan nama UTP, bisa berupa teks dan angka (Contoh:
+                                UTP-Server, UTP 10, UTP_PM)</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-plus-circle-fill me-1"></i> Buat UTP Task
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
     {{-- Modal Hapus --}}
     <div class="modal fade" id="DeleteExistingTaskModal" tabindex="-1"
         aria-labelledby="DeleteExistingTaskModalLabel" aria-hidden="true">
@@ -1528,14 +1594,14 @@
     </div>
 
     <!-- =============================================================================== -->
-    <!-- [DIUBAH] Modal Tambah Ploting Infra -->
+    <!-- [DIUBAH] Modal tambah akses Infra -->
     <!-- =============================================================================== -->
     <div class="modal fade" id="AddPlotingInfraModal" tabindex="-1" aria-labelledby="AddPlotingInfraModalLabel"
         aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="AddPlotingInfraModalLabel">Tambah Ploting Infra Baru</h5>
+                    <h5 class="modal-title" id="AddPlotingInfraModalLabel">tambah akses Infra Baru</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form action="{{ route('tasks.v2.infra.store', ['project_code' => $project_code]) }}"
@@ -2049,6 +2115,8 @@
                 }
             };
 
+            // [DIHAPUS] Fungsi getNextUtpNumber dihapus karena penamaan sekarang bebas
+
 
             // [BARU] Inisialisasi Flatpickr untuk modal timeline
             flatpickr(".datepicker-timeline", {
@@ -2063,6 +2131,8 @@
             const infraDetailModal = document.getElementById('InfraDetailModal');
             const editPlotingInfoModal = document.getElementById('EditPlotingInfoModal');
             const deleteExistingTaskModal = document.getElementById('DeleteExistingTaskModal');
+            // [BARU] Variabel untuk Modal Tambah UTP
+            const addUtpTaskModal = document.getElementById('AddUtpTaskModal');
             // [BARU] Variabel untuk Modal HOM History
             const homHistoryModalEl = document.getElementById('HomHistoryModal');
             // [BARU] Variabel untuk tombol View HOM
@@ -2123,6 +2193,25 @@
                     modal.querySelector('#delete_existing_task_id').value = idTask;
                 });
             }
+
+            // [DIUBAH] Event listener untuk modal tambah UTP
+            if (addUtpTaskModal) {
+                addUtpTaskModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const namaPloting = button.getAttribute('data-nama-ploting');
+                    const namaKantong = button.getAttribute('data-nama-kantong');
+                    // data-tasks-json sudah tidak dipakai untuk kalkulasi, tapi mungkin masih dikirim.
+
+                    const modal = this;
+
+                    modal.querySelector('#add_utp_nama_ploting').value = namaPloting;
+                    modal.querySelector('#add_utp_nama_kantong').value = namaKantong;
+                    modal.querySelector('#utp_ploting_display').textContent = namaPloting;
+                    // Kosongkan field input teks untuk UTP baru
+                    modal.querySelector('#utp_name_input').value = '';
+                });
+            }
+
 
             if (updateTaskModal) {
                 updateTaskModal.addEventListener('show.bs.modal', function(event) {
@@ -2232,68 +2321,233 @@
                         groupHeader.textContent = groupName;
                         componentList.appendChild(groupHeader);
 
-                        // Loop melalui task dalam grup
-                        for (const taskName in groupTasks) {
-                            const task = groupTasks[taskName];
-                            if (!task) continue;
+                        // [DIUBAH] Implementasi desain baru untuk grup 'Penarikan / Piping Kabel'
+                        if (groupName === 'Penarikan / Piping Kabel') {
+                            // 1. Task Statis (FO, Power, dll.)
+                            for (const taskName in groupTasks) {
+                                if (taskName === 'UTP') continue; // Skip UTP Placeholder
 
-                            const status = task.status || 'Belum Ada Asset';
-                            const badgeClass = getBadgeClass(status);
+                                const task = groupTasks[taskName];
+                                if (!task) continue;
 
-                            const item = document.createElement('div');
-                            item.className = 'component-list-item';
+                                const status = task.status || 'Belum Ada Asset';
+                                const badgeClass = getBadgeClass(status);
 
-                            // [PERUBAHAN] Logika tombol dinamis (Update/Lihat)
-                            let actionButtonHtml = '';
-                            if (task.id_task) {
-                                if (isAuthorized || isOpertaionAndIT) {
-                                    // Tombol "Update" untuk user berwenang
-                                    actionButtonHtml = `
-                            <button class="btn btn-primary btn-sm" 
-                                    data-bs-toggle="modal" 
-                                    data-bs-target="#UpdateTaskModal"
-                                    data-id-task="${task.id_task}"
-                                    data-task="${taskName}"
-                                    data-nama-gate="${namaPloting}"
-                                    data-status="${status}"
-                                    data-executor="${task.executor || ''}"
-                                    data-notes="${task.notes || ''}"
-                                    data-outstanding="${task.outstanding || ''}"
-                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
-                                Update
-                            </button>
-                            `;
-                                } else {
-                                    // Tombol "Lihat" untuk user tidak berwenang
-                                    actionButtonHtml = `
-                            <button class="btn btn-outline-secondary btn-sm" 
-                                    data-bs-toggle="modal" 
-                                    data-bs-target="#UpdateTaskModal"
-                                    data-id-task="${task.id_task}"
-                                    data-task="${taskName}"
-                                    data-nama-gate="${namaPloting}"
-                                    data-status="${status}"
-                                    data-executor="${task.executor || ''}"
-                                    data-notes="${task.notes || ''}"
-                                    data-outstanding="${task.outstanding || ''}"
-                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
-                                Lihat
-                            </button>
-                            `;
+                                const item = document.createElement('div');
+                                item.className = 'component-list-item';
+
+                                // Logika tombol dinamis (Update/Lihat)
+                                let actionButtonHtml = '';
+                                if (task.id_task) {
+                                    if (isAuthorized || isOpertaionAndIT) {
+                                        // Tombol "Update" untuk user berwenang
+                                        actionButtonHtml = `
+                                            <button class="btn btn-primary btn-sm update-task-btn"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#UpdateTaskModal"
+                                                    data-id-task="${task.id_task}"
+                                                    data-task="${taskName}"
+                                                    data-nama-gate="${namaPloting}"
+                                                    data-status="${status}"
+                                                    data-executor="${task.executor || ''}"
+                                                    data-notes="${task.notes || ''}"
+                                                    data-outstanding="${task.outstanding || ''}"
+                                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
+                                                Update
+                                            </button>
+                                            `;
+                                    } else {
+                                        // Tombol "Lihat" untuk user tidak berwenang
+                                        actionButtonHtml = `
+                                            <button class="btn btn-outline-secondary btn-sm update-task-btn"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#UpdateTaskModal"
+                                                    data-id-task="${task.id_task}"
+                                                    data-task="${taskName}"
+                                                    data-nama-gate="${namaPloting}"
+                                                    data-status="${status}"
+                                                    data-executor="${task.executor || ''}"
+                                                    data-notes="${task.notes || ''}"
+                                                    data-outstanding="${task.outstanding || ''}"
+                                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
+                                                Lihat
+                                            </button>
+                                            `;
+                                    }
                                 }
+
+
+                                item.innerHTML = `
+                                    <div>
+                                        <span class="component-name">${taskName}</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
+                                        ${actionButtonHtml}
+                                    </div>
+                                    `;
+                                componentList.appendChild(item);
                             }
 
+                            // 2. Kontainer UTP - Desain baru (sesuai gambar)
+                            const utpGroupContainer = document.createElement('div');
+                            utpGroupContainer.className = 'utp-group-container';
 
-                            item.innerHTML = `
-                        <div>
-                            <span class="component-name">${taskName}</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
-                            ${actionButtonHtml}
-                        </div>
-                        `;
-                            componentList.appendChild(item);
+                            const utpHeader = document.createElement('div');
+                            utpHeader.className = 'utp-header-row';
+
+                            const utpTitle = document.createElement('span');
+                            utpTitle.innerHTML =
+                                `UTP <i class="bi bi-caret-up-fill" style="font-size: 0.8rem;"></i>`; // Icon caret
+
+                            utpHeader.appendChild(utpTitle);
+
+                            // Tambah tombol buat UTP baru
+                            if (isAuthorized || isOpertaionAndIT) {
+                                const addUtpButton = document.createElement('button');
+                                addUtpButton.className = 'btn btn-success btn-sm';
+                                addUtpButton.type = 'button';
+                                addUtpButton.setAttribute('data-bs-toggle', 'modal');
+                                addUtpButton.setAttribute('data-bs-target', '#AddUtpTaskModal');
+                                addUtpButton.setAttribute('data-nama-ploting', namaPloting);
+                                addUtpButton.setAttribute('data-nama-kantong', namaKantong);
+                                // Kirim data UTP tasks saat ini (tidak lagi untuk kalkulasi, tapi untuk context)
+                                addUtpButton.setAttribute('data-tasks-json', JSON.stringify({
+                                    UTP: groupTasks['UTP']
+                                }));
+
+                                addUtpButton.textContent = 'tambah UTP'; // Sesuai gambar
+                                utpHeader.appendChild(addUtpButton);
+                            }
+
+                            utpGroupContainer.appendChild(utpHeader);
+
+                            // 3. Daftar Task UTP
+                            const utpList = document.createElement('div');
+                            const utpTasks = groupTasks['UTP'];
+
+                            if (Object.keys(utpTasks).length > 0) {
+                                for (const utpTaskName in utpTasks) {
+                                    const utpTask = utpTasks[utpTaskName];
+                                    const status = utpTask.status || 'Belum Ada Asset';
+                                    const badgeClass = getBadgeClass(status);
+
+                                    const li = document.createElement('div');
+                                    li.className = 'utp-list-item';
+
+                                    // Konten kiri: Nama Task
+                                    const taskNameSpan = document.createElement('span');
+                                    taskNameSpan.className = 'fw-bold';
+                                    taskNameSpan.textContent = utpTaskName;
+                                    li.appendChild(taskNameSpan);
+
+                                    // Konten kanan: Badge Status dan Tombol Update/Lihat
+                                    const rightContent = document.createElement('div');
+                                    rightContent.className = 'd-flex align-items-center gap-1';
+
+                                    const statusBadge =
+                                        `<span class="badge ${badgeClass}">${status}</span>`;
+                                    rightContent.innerHTML += statusBadge;
+
+                                    let actionButtonHtml = '';
+                                    const btnText = (isAuthorized || isOpertaionAndIT) ? 'Update' : 'Lihat';
+                                    const btnClass = (isAuthorized || isOpertaionAndIT) ? 'btn-primary' :
+                                        'btn-outline-secondary';
+
+                                    actionButtonHtml = `
+                                        <button class="btn btn-sm ${btnClass} py-0 px-2 update-task-btn"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#UpdateTaskModal"
+                                                data-id-task="${utpTask.id_task}"
+                                                data-task="${utpTaskName}"
+                                                data-nama-gate="${namaPloting}"
+                                                data-status="${status}"
+                                                data-executor="${utpTask.executor || ''}"
+                                                data-notes="${utpTask.notes || ''}"
+                                                data-outstanding="${utpTask.outstanding || ''}"
+                                                data-bukti-pekerjaan="${utpTask.bukti_pekerjaan || ''}">
+                                            ${btnText}
+                                        </button>
+                                    `;
+                                    rightContent.innerHTML += actionButtonHtml;
+
+                                    li.appendChild(rightContent);
+                                    utpList.appendChild(li);
+                                }
+                                utpGroupContainer.appendChild(utpList);
+
+                            } else {
+                                const p = document.createElement('p');
+                                p.className = 'text-muted small px-2';
+                                p.textContent = 'Belum ada task UTP.';
+                                utpGroupContainer.appendChild(p);
+                            }
+
+                            componentList.appendChild(utpGroupContainer);
+
+                        } else {
+                            // 4. Task Grup Lain (Pembuatan Pulau Pos) - TIDAK BERUBAH
+                            for (const taskName in groupTasks) {
+                                const task = groupTasks[taskName];
+                                if (!task) continue;
+
+                                const status = task.status || 'Belum Ada Asset';
+                                const badgeClass = getBadgeClass(status);
+
+                                const item = document.createElement('div');
+                                item.className = 'component-list-item';
+
+                                // [PERUBAHAN] Logika tombol dinamis (Update/Lihat)
+                                let actionButtonHtml = '';
+                                if (task.id_task) {
+                                    if (isAuthorized || isOpertaionAndIT) {
+                                        // Tombol "Update" untuk user berwenang
+                                        actionButtonHtml = `
+                                            <button class="btn btn-primary btn-sm update-task-btn"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#UpdateTaskModal"
+                                                    data-id-task="${task.id_task}"
+                                                    data-task="${taskName}"
+                                                    data-nama-gate="${namaPloting}"
+                                                    data-status="${status}"
+                                                    data-executor="${task.executor || ''}"
+                                                    data-notes="${task.notes || ''}"
+                                                    data-outstanding="${task.outstanding || ''}"
+                                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
+                                                Update
+                                            </button>
+                                            `;
+                                    } else {
+                                        // Tombol "Lihat" untuk user tidak berwenang
+                                        actionButtonHtml = `
+                                            <button class="btn btn-outline-secondary btn-sm update-task-btn"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#UpdateTaskModal"
+                                                    data-id-task="${task.id_task}"
+                                                    data-task="${taskName}"
+                                                    data-nama-gate="${namaPloting}"
+                                                    data-status="${status}"
+                                                    data-executor="${task.executor || ''}"
+                                                    data-notes="${task.notes || ''}"
+                                                    data-outstanding="${task.outstanding || ''}"
+                                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
+                                                Lihat
+                                            </button>
+                                            `;
+                                    }
+                                }
+
+                                item.innerHTML = `
+                                    <div>
+                                        <span class="component-name">${taskName}</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
+                                        ${actionButtonHtml}
+                                    </div>
+                                    `;
+                                componentList.appendChild(item);
+                            }
                         }
                     }
                 });

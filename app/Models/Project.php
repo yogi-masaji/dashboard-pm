@@ -32,6 +32,7 @@ class Project extends Model
         'jenis_kerjasama',
         'status_asset',
         'project_category',
+        'project_type',
         'model_parkir',
         'status',
         'notes',

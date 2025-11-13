@@ -501,7 +501,7 @@ class TaskV2Controller extends Controller
             'Tiang Kamera',
             'TV / Rambu Tarif',
             'Connect',
-            'Cat Pulau'
+            'Cat Pulau',
         ];
         $allInfraTasks = array_merge($penarikanTasks, $pulauTasks);
 
@@ -605,7 +605,7 @@ class TaskV2Controller extends Controller
         // [DIUBAH] Status validasi diperluas untuk mencakup status INFRA
         $request->validate([
             'id_task' => 'required|integer|exists:tasks_v2,id_task',
-            'status' => 'required|string|in:Belum Dikerjakan,Terpasang,Aktif,Belum Aktif,Tidak Pakai,Terseting Belum Terpasang,Belum Ada Asset',
+            'status' => 'required|string|in:Belum Dikerjakan,Terpasang,Aktif,Belum Aktif,Tidak Pakai,Terseting Belum Terpasang,Belum Ada Asset,Existing,Belum Terpasang',
             'executor' => 'required|string|max:255',
             'bukti_pekerjaan' => 'nullable|file|image|max:15120',
             'notes' => 'nullable|string',
@@ -1009,7 +1009,7 @@ class TaskV2Controller extends Controller
 
             $totalTasks = $allTasksQuery->count();
             // [PERUBAHAN] Menyesuaikan daftar status yang dihitung sebagai 'finished'
-            $finishedTasks = $allTasksQuery->clone()->whereIn('status', ['Aktif', 'Terpasang', 'Tidak Pakai', 'Terseting Belum Terpasang'])->count();
+            $finishedTasks = $allTasksQuery->clone()->whereIn('status', ['Aktif', 'Terpasang', 'Tidak Pakai', 'Terseting Belum Terpasang', 'Existing'])->count();
             $progress = ($totalTasks > 0) ? round(($finishedTasks / $totalTasks) * 100) : 0;
 
             $boardData = $board->data;
@@ -1114,5 +1114,40 @@ class TaskV2Controller extends Controller
         $task->delete();
 
         return redirect()->back()->with('success', 'Task "' . $taskName . '" berhasil dihapus.');
+    }
+    public function storeUtpTask(Request $request, $project_code)
+    {
+        $request->validate([
+            'nama_ploting' => 'required|string',
+            'nama_kantong' => 'required|string',
+            'utp_name' => 'required|string',
+        ]);
+
+        $project = Project::where('project_code', $project_code)->firstOrFail();
+        $task_name = 'UTP ' . $request->utp_name;
+
+        // Cek apakah task_name sudah ada untuk plotting ini
+        $existingTask = TaskV2::where('project_code', $project_code)
+            ->where('nama_gate', $request->nama_ploting)
+            ->where('task', $task_name)
+            ->exists();
+
+        if ($existingTask) {
+            return back()->withErrors(['error' => "Task '{$task_name}' sudah ada di plotting ini."]);
+        }
+
+        // Buat task baru
+        TaskV2::create([
+            'project_code' => $project_code,
+            'nama_gate' => $request->nama_ploting,
+            'nama_kantong' => $request->nama_kantong,
+            'tipe_gate' => 'INFRA',
+            'task' => $task_name,
+            'status' => 'Belum Dikerjakan', // Status awal sesuai permintaan
+            'executor' => auth()->user()->name ?? 'System', // Atau tambahkan input executor jika perlu
+            // Fields lain seperti notes, outstanding akan null secara default
+        ]);
+
+        return back()->with('success', "Task UTP {$request->utp_name} berhasil ditambahkan ke plotting {$request->nama_ploting}.");
     }
 }

@@ -26,6 +26,7 @@ class ProjectInfraController extends Controller
                 'nama_lokasi' => 'required|string|max:255',
                 'kode_lokasi' => 'required|string|max:255',
                 'task_name'   => 'required|string|max:255',
+                'project_type' => 'required|string|max:255',
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -43,6 +44,7 @@ class ProjectInfraController extends Controller
                 [
                     'project_name' => $validated['nama_lokasi'],
                     // 'model_parkir' => 'Semi Manless',
+                    'project_type' => $validated['project_type'],
                     'status' => 'New Project'
                 ]
             );
@@ -71,6 +73,7 @@ class ProjectInfraController extends Controller
                 'message' => 'Project and task processed successfully.',
                 'data' => [
                     'project_code' => $project->project_code,
+                    'project_type' => $project->project_type,
                     'id_task' => $task->id_task,
                     'nama_gate' => $task->nama_gate,
                     'tipe_gate' => $task->tipe_gate,

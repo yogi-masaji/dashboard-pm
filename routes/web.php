@@ -205,7 +205,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/project/{project_code}/tasks-v2/infra/store-kantong', [TaskV2Controller::class, 'storeKantongInfra'])->name('tasks.v2.infra.storeKantong');
     Route::put('/project/{project_code}/tasks-v2/infra/update', [TaskV2Controller::class, 'updateInfraInfo'])->name('tasks.v2.infra.update');
     Route::delete('/project/{project_code}/tasks-v2/infra/destroy', [TaskV2Controller::class, 'destroyPloting'])->name('tasks.v2.infra.destroy');
-
+    Route::post('/tasks/v2/infra/{project_code}/storeUtp', [TaskV2Controller::class, 'storeUtpTask'])->name('tasks.v2.infra.storeUtp');
     // --- RUTE BARU UNTUK PROJECT INFRA CONTROLLER ---
 
     // [BARU] Rute untuk menyimpan sub-task dari Pengerjaan Existing
