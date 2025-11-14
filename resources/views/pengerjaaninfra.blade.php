@@ -830,7 +830,7 @@
                                 </button>
                                 <button type="button" class="btn btn-primary" data-bs-toggle="modal"
                                     data-bs-target="#AddPlotingInfraModal">
-                                    <i class="bi bi-plus-circle-fill me-1"></i> Tambah Ploting
+                                    <i class="bi bi-plus-circle-fill me-1"></i> Tambah Akses
                                 </button>
                             @endif
                         </div>
@@ -1207,14 +1207,7 @@
                             @empty
                                 <div class="text-center text-muted py-4">
                                     Belum ada data tugas untuk Pengerjaan Infra PM.
-                                    @if ($isAuthorized)
-                                        <br>
-                                        <button type="button" class="btn btn-primary mt-2" data-bs-toggle="modal"
-                                            data-bs-target="#AddPlotingInfraModal">
-                                            <i class="bi bi-plus-circle-fill me-1"></i>
-                                            Create Task Infra
-                                        </button>
-                                    @endif
+
                                 </div>
                             @endforelse
                         </div>
@@ -1524,14 +1517,7 @@
                             @empty
                                 <div class="text-center text-muted py-4">
                                     Belum ada data tugas untuk Pengerjaan Infra Office.
-                                    @if ($isAuthorized)
-                                        <br>
-                                        <button type="button" class="btn btn-primary mt-2" data-bs-toggle="modal"
-                                            data-bs-target="#AddPlotingInfraModal">
-                                            <i class="bi bi-plus-circle-fill me-1"></i>
-                                            Create Task Infra
-                                        </button>
-                                    @endif
+
                                 </div>
                             @endforelse
                         </div>
@@ -1839,14 +1825,7 @@
                             @empty
                                 <div class="text-center text-muted py-4">
                                     Belum ada data tugas untuk Pengerjaan Infra Office.
-                                    @if ($isAuthorized)
-                                        <br>
-                                        <button type="button" class="btn btn-primary mt-2" data-bs-toggle="modal"
-                                            data-bs-target="#AddPlotingInfraModal">
-                                            <i class="bi bi-plus-circle-fill me-1"></i>
-                                            Create Task Infra
-                                        </button>
-                                    @endif
+
                                 </div>
                             @endforelse
                         </div>
@@ -2169,14 +2148,14 @@
         </div>
 
         <!-- =============================================================================== -->
-        <!-- [DIUBAH] Modal Tambah Ploting Infra -->
+        <!-- [DIUBAH] Modal Tambah Akses Infra -->
         <!-- =============================================================================== -->
         <div class="modal fade" id="AddPlotingInfraModal" tabindex="-1" aria-labelledby="AddPlotingInfraModalLabel"
             aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="AddPlotingInfraModalLabel">Tambah Ploting Infra Baru</h5>
+                        <h5 class="modal-title" id="AddPlotingInfraModalLabel">Tambah Akses Infra Baru</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <form action="{{ route('tasks.v2.infra.store', ['project_code' => $project_code]) }}"
@@ -2199,9 +2178,9 @@
                                 </select>
                             </div>
                             <div class="mb-3">
-                                <label for="modal_infra_nama_ploting" class="form-label">Nama Ploting</label>
+                                <label for="modal_infra_nama_ploting" class="form-label">Nama Akses</label>
                                 <input type="text" class="form-control" id="modal_infra_nama_ploting"
-                                    name="nama_ploting" placeholder="e.g., Ploting Area Masuk" required>
+                                    name="nama_ploting" placeholder="e.g., PM Motor" required>
                             </div>
                         </div>
                         <div class="modal-footer">
@@ -2235,7 +2214,7 @@
                             <div class="card-body">
                                 <div class="row">
                                     <div class="col-md-6">
-                                        <strong>Nama Ploting:</strong>
+                                        <strong>Nama Akses:</strong>
                                         <span id="detail_modal_nama_ploting" class="text-muted"></span>
                                     </div>
                                     <div class="col-md-6">
@@ -2364,7 +2343,7 @@
                             <input type="hidden" name="old_nama_ploting" id="edit_ploting_old_nama_ploting">
                             <input type="hidden" name="nama_kantong" id="edit_ploting_nama_kantong">
                             <div class="mb-3">
-                                <label for="edit_ploting_nama_ploting" class="form-label">Nama Ploting</label>
+                                <label for="edit_ploting_nama_ploting" class="form-label">Nama Akses</label>
                                 <input type="text" class="form-control" id="edit_ploting_nama_ploting"
                                     name="nama_ploting" required>
                             </div>
@@ -2427,7 +2406,7 @@
                             <input type="hidden" name="id_task" id="modal_id_task">
 
                             <div class="mb-3">
-                                <label class="form-label">Nama Ploting:</label>
+                                <label class="form-label">Nama Akses:</label>
                                 <input type="text" class="form-control" id="modal_nama_gate" name="nama_gate"
                                     readonly>
                             </div>
@@ -2884,7 +2863,7 @@
                     // Ambil semua data dari atribut data-*
                     const idTask = cell.getAttribute('data-id-task');
                     const task = cell.getAttribute('data-task');
-                    const namaGate = cell.getAttribute('data-nama-gate'); // Ini adalah "Nama Ploting"
+                    const namaGate = cell.getAttribute('data-nama-gate'); // Ini adalah "Nama Akses"
                     const status = cell.getAttribute('data-status');
                     const notes = cell.getAttribute('data-notes');
                     const outstanding = cell.getAttribute('data-outstanding');
