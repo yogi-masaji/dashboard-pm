@@ -978,7 +978,7 @@
                                                 <div>
                                                     <h5>{{ $nama_kantong }}</h5>
                                                     <span class_location="asset-count">{{ $plotingsInKantong->count() }}
-                                                        Ploting</span>
+                                                        Akses</span>
                                                 </div>
                                                 <div class="flex-grow-1 d-flex align-items-center gap-2"
                                                     style="min-width: 200px;">
@@ -1288,7 +1288,7 @@
                                                 <div>
                                                     <h5>{{ $nama_kantong }}</h5>
                                                     <span class_location="asset-count">{{ $plotingsInKantong->count() }}
-                                                        Ploting</span>
+                                                        Akses</span>
                                                 </div>
                                                 <div class="flex-grow-1 d-flex align-items-center gap-2"
                                                     style="min-width: 200px;">
@@ -1597,7 +1597,7 @@
                                                 <div>
                                                     <h5>{{ $nama_kantong }}</h5>
                                                     <span class_location="asset-count">{{ $plotingsInKantong->count() }}
-                                                        Ploting</span>
+                                                        Akses</span>
                                                 </div>
                                                 <div class="flex-grow-1 d-flex align-items-center gap-2"
                                                     style="min-width: 200px;">
