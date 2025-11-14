@@ -556,10 +556,16 @@ class ItemController extends Controller
         // =================================================================
 
 
-        // Hitung progres berdasarkan TaskV2
-        $countTasksProject = $task_v2->count(); // Ini adalah total 111 (atau berapapun)
+        // =================================================================
+        // [START PERBAIKAN BUG]
+        // =================================================================
+        // Filter $task_v2 agar HANYA berisi task PM, PK, dan Office untuk halaman ini.
+        $it_tasks_only = $task_v2->whereIn('tipe_gate', ['PM', 'PK', 'OFFICE']);
+
+        // Hitung progres berdasarkan TaskV2 yang sudah difilter
+        $countTasksProject = $it_tasks_only->count(); // [DIUBAH]
         $finishedStatuses = ['Aktif', 'Terpasang', 'Tidak Pakai'];
-        $countFinishedTasksProject = $task_v2->whereIn('status', $finishedStatuses)->count();
+        $countFinishedTasksProject = $it_tasks_only->whereIn('status', $finishedStatuses)->count(); // [DIUBAH]
 
         $totalprogress = 0;
         $progressDisplay = '0,00';
@@ -568,18 +574,22 @@ class ItemController extends Controller
             $totalprogress = ($countFinishedTasksProject / $countTasksProject) * 100;
             $progressDisplay = number_format($totalprogress, 2, ',', '.');
         }
+        // =================================================================
+        // [END PERBAIKAN BUG]
+        // =================================================================
+
 
         // =================================================================
         // [FIX DI SINI] Hitung total Gate/Asset untuk teks display
         // =================================================================
 
-        // 1. Pisahkan task PM/PK dan task Office
-        $pm_pk_tasks = $task_v2->whereIn('tipe_gate', ['PM', 'PK']);
-        $office_tasks = $task_v2->where('tipe_gate', 'OFFICE');
+        // 1. Pisahkan task PM/PK dan task Office (gunakan $it_tasks_only)
+        $pm_pk_tasks = $it_tasks_only->whereIn('tipe_gate', ['PM', 'PK']);
+        $office_tasks = $it_tasks_only->where('tipe_gate', 'OFFICE');
 
-        // [BARU] Hitung jumlah task untuk debugging
-        $count_pm_tasks = $task_v2->where('tipe_gate', 'PM')->count();
-        $count_pk_tasks = $task_v2->where('tipe_gate', 'PK')->count();
+        // [BARU] Hitung jumlah task untuk debugging (gunakan $it_tasks_only)
+        $count_pm_tasks = $it_tasks_only->where('tipe_gate', 'PM')->count();
+        $count_pk_tasks = $it_tasks_only->where('tipe_gate', 'PK')->count();
         $count_office_tasks = $office_tasks->count();
 
 
@@ -652,11 +662,11 @@ class ItemController extends Controller
             'itemAdmins' => collect(),
             'itemAssets' => collect(), // [BARU] Pass empty collection
 
-            'task_v2' => $task_v2,
+            'task_v2' => $task_v2, // Tetap kirim $task_v2 (lengkap) ke view untuk tab
             'customTasks' => $customTasks,
             'task' => collect(),
-            'countTasksProject' => $countTasksProject, // Tetap kirim 111 untuk progress bar
-            'countFinishedTasksProject' => $countFinishedTasksProject, // Tetap kirim untuk progress bar
+            'countTasksProject' => $countTasksProject, // [DIUBAH] Kirim hasil filter
+            'countFinishedTasksProject' => $countFinishedTasksProject, // [DIUBAH] Kirim hasil filter
             'totalprogress' => $totalprogress,
             'progressDisplay' => $progressDisplay,
             'totalItemCount' => $totalItemCount,
