@@ -740,7 +740,7 @@ class TaskV2Controller extends Controller
                 $query->where('project_code', $project_code)
                     ->where('task', '!=', 'K_PLACEHOLDER'); // Jangan tampilkan history placeholder
             })
-            ->orderBy('created_at', 'asc')
+            ->orderBy('created_at', 'desc')
             ->get();
 
         if ($histories->isEmpty()) {
