@@ -18,7 +18,13 @@
         } else {
             $legal_short = 'LEGAL';
         }
+        $logo_asset = 'logocpp.jpg';
 
+        if ($legal_short == 'CP') {
+            $logo_asset = 'logocpp.jpg';
+        } elseif ($legal_short == 'IPM') {
+            $logo_asset = 'logoipm.png';
+        }
         $version_to_display_title = $submission_version ?? 1;
 
         $submission_date_title = $project->created_at;
@@ -289,7 +295,7 @@
 
 
     <div class="invoicetitle d-flex align-items-center">
-        <img src="{{ asset('logocpp.jpg') }}" style="width: 150px; height: 70px;" alt="Logo"
+        <img src="{{ asset($logo_asset) }}" style="width: 150px; height: 70px;" alt="Logo"
             onerror="this.onerror=null;this.src='https://placehold.co/150x70/cccccc/000000?text=Logo';">
 
 
