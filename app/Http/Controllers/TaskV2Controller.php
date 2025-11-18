@@ -653,7 +653,7 @@ class TaskV2Controller extends Controller
             $subType = $task->tipe_gate; // PM, PK, or OFFICE
             $divisionName = 'IT';
         } elseif ($task->tipe_gate === 'INFRA') {
-            $subType = $task->nama; // 'PM', 'PK', or 'OFFICE' from the placeholder
+            $subType = $task->nama; // 'PM', 'PK', 'OFFICE', 'PANEL', 'BACKBONE', etc.
             $divisionName = 'Infrastructure';
         }
 
@@ -760,7 +760,8 @@ class TaskV2Controller extends Controller
                         break;
                     // [BARU] Tambahkan case untuk INFRA
                     case 'INFRA':
-                        $activity = 'Pengerjaan Infra ' . $history->taskV2->task . ' (' . $history->taskV2->nama_gate . ')';
+                        // [DIUBAH] Tampilkan sub-tipe (PM/PK/PANEL/etc.) dan nama grup (nama_gate)
+                        $activity = 'Pengerjaan Infra (' . $history->taskV2->nama . ') ' . $history->taskV2->task . ' [' . $history->taskV2->nama_gate . ']';
                         break;
                     default:
                         $activity = $history->taskV2->task;
@@ -809,7 +810,7 @@ class TaskV2Controller extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
-        // [LOGIC BARU] Penanganan tipe yang lebih kompleks (PM, PK, OFFICE, INFRA-PM, INFRA-PK, INFRA-OFFICE)
+        // [LOGIC BARU] Penanganan tipe yang lebih kompleks
         $tipe_gate = $type;
         $subType = null;
         $divisionName = 'IT'; // Default
@@ -819,14 +820,16 @@ class TaskV2Controller extends Controller
 
         if (Str::startsWith($type, 'INFRA-')) {
             $parts = explode('-', $type, 2);
-            if (count($parts) == 2 && in_array($parts[1], ['PM', 'PK', 'OFFICE'])) {
+            // [PERUBAHAN DI SINI] Tambahkan tipe baru ke array validasi
+            $validInfraSubTypes = ['PM', 'PK', 'OFFICE', 'PANEL', 'BACKBONE', 'ASPAL', 'BONGKAR'];
+            if (count($parts) == 2 && in_array($parts[1], $validInfraSubTypes)) {
                 $tipe_gate = 'INFRA';
-                $subType = $parts[1];
+                $subType = $parts[1]; // PM, PK, OFFICE, PANEL, BACKBONE, ASPAL, BONGKAR
                 $divisionName = 'Infrastructure';
                 $cardTitle = 'Pengerjaan Infra ' . $subType;
                 $query->where('tipe_gate', $tipe_gate)->where('nama', $subType); // Filter berdasarkan sub-tipe di kolom 'nama'
             } else {
-                return redirect()->back()->withErrors(['msg' => 'Tipe timeline INFRA tidak valid. Gunakan INFRA-PM, INFRA-PK, atau INFRA-OFFICE.']);
+                return redirect()->back()->withErrors(['msg' => 'Tipe timeline INFRA tidak valid. Gunakan INFRA-PM, INFRA-PK, INFRA-OFFICE, INFRA-PANEL, dll.']);
             }
         } elseif (in_array($type, ['PM', 'PK'])) {
             $tipe_gate = $type;
@@ -894,7 +897,7 @@ class TaskV2Controller extends Controller
      * @param string $tipe_gate (Tipe utama: PM, PK, OFFICE, INFRA)
      * @param bool $isUpdateOnly
      * @param string $divisionName (Nama Divisi: IT, Infrastructure)
-     * @param string|null $subType (Sub-tipe: PM, PK, OFFICE)
+     * @param string|null $subType (Sub-tipe: PM, PK, OFFICE, PANEL, etc.)
      */
     private function createOrUpdateAssemblyCard($project_code, $cardTitle, $startDate, $endDate, $tipe_gate, $isUpdateOnly = false, $divisionName = 'IT', $subType = null)
     {
@@ -958,7 +961,7 @@ class TaskV2Controller extends Controller
                     'start_date' => $startDate,
                     'due_date' => $endDate,
                     'progress' => 0,
-                    'sub_type' => $subType, // [BARU] Simpan sub-tipe (PM/PK/OFFICE)
+                    'sub_type' => $subType, // [BARU] Simpan sub-tipe (PM/PK/OFFICE/PANEL...)
                     'is_completed' => false,
                     'comments' => [],
                     'activities' => [['user' => 'System', 'text' => 'created this card automatically.', 'timestamp' => now()->toIso8601String()]],
@@ -980,7 +983,7 @@ class TaskV2Controller extends Controller
      * @param string $project_code
      * @param string $tipe_gate (Tipe utama: PM, PK, OFFICE, INFRA)
      * @param string $divisionName (Nama Divisi: IT, Infrastructure)
-     * @param string $subType (Sub-tipe: PM, PK, OFFICE)
+     * @param string $subType (Sub-tipe: PM, PK, OFFICE, PANEL, etc.)
      */
     private function updateAssemblyCardProgress($project_code, $tipe_gate, $divisionName, $subType)
     {
@@ -1009,7 +1012,9 @@ class TaskV2Controller extends Controller
 
             $totalTasks = $allTasksQuery->count();
             // [PERUBAHAN] Menyesuaikan daftar status yang dihitung sebagai 'finished'
-            $finishedTasks = $allTasksQuery->clone()->whereIn('status', ['Aktif', 'Terpasang', 'Tidak Pakai', 'Terseting Belum Terpasang', 'Existing'])->count();
+            // [PERBAIKAN] 'Belum Terpasang' BUKAN status selesai
+            $finishedStatuses = ['Aktif', 'Terpasang', 'Tidak Pakai', 'Terseting Belum Terpasang', 'Existing'];
+            $finishedTasks = $allTasksQuery->clone()->whereIn('status', $finishedStatuses)->count();
             $progress = ($totalTasks > 0) ? round(($finishedTasks / $totalTasks) * 100) : 0;
 
             $boardData = $board->data;
@@ -1028,7 +1033,7 @@ class TaskV2Controller extends Controller
             if ($divisionName === 'IT') {
                 $cardTitle = 'Perakitan Asset ' . $subType; // $subType adalah PM, PK, atau OFFICE
             } elseif ($divisionName === 'Infrastructure') {
-                $cardTitle = 'Pengerjaan Infra ' . $subType; // $subType adalah PM, PK, atau OFFICE
+                $cardTitle = 'Pengerjaan Infra ' . $subType; // $subType adalah PM, PK, OFFICE, PANEL, dll.
             }
 
             if (empty($cardTitle)) return; // Safety check
@@ -1044,7 +1049,7 @@ class TaskV2Controller extends Controller
             foreach ($boardData['divisions'][$divisionIndex]['lists'] as $key => $list) {
                 if (strtolower($list['title']) === 'to do') $todoListIndex = $key;
                 if (strtolower($list['title']) === 'in progress') $inProgressListIndex = $key;
-                if (strtolower($list['title']) === 'done') $doneListIndex = $key;
+                if (strtolower($list['title'])D === 'done') $doneListIndex = $key;
 
                 foreach ($list['cards'] as $c_idx => $card) {
                     // [PERUBAHAN] Cari kartu berdasarkan $cardTitle

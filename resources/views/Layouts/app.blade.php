@@ -385,6 +385,10 @@
                         <i class="bi bi-grid-1x2-fill"></i>
                         Dashboard
                     </a>
+                    <a href="{{ route('project.existing') }}" class="sidebar-link">
+                        <i class="bi bi-file-post"></i>
+                        Project Existing
+                    </a>
                     @if (in_array(auth()->user()->role, ['Admin', 'Manajer']))
                         <a href="{{ route('addproject') }}" class="sidebar-link">
                             <i class="bi bi-plus-circle-fill"></i>

@@ -34,6 +34,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/change-password', [UserController::class, 'showChangePasswordForm'])->name('password.change');
     Route::post('/change-password', [UserController::class, 'updateUserPassword'])->name('password.update');
     Route::get('/home', [ProjectController::class, 'Index'])->name('home');
+    Route::get('/project-existing', [ProjectController::class, 'ProjectExisting'])->name('project.existing');
     Route::get('/logout', [UserController::class, 'logout'])->name('logout');
 
     // --- MODIFIKASI RUTE USER ---

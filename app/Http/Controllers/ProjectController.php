@@ -421,7 +421,7 @@ class ProjectController extends Controller
     public function Index()
     {
 
-        $projects = Project::all();
+        $projects = Project::where('project_type', 'new project')->get();
         $tasks = TaskV2::whereIn('project_code', $projects->pluck('project_code'))->get();
 
         // [MODIFIKASI] Definisikan status selesai IT di sini
@@ -862,5 +862,281 @@ class ProjectController extends Controller
         $project->delete();
 
         return redirect()->route('projects')->with('success', 'Project has been deleted successfully.');
+    }
+
+    public function ProjectExisting()
+    {
+
+        $projects = Project::where('project_type', '!=', 'new project')->get();
+        $tasks = TaskV2::whereIn('project_code', $projects->pluck('project_code'))->get();
+
+        // [MODIFIKASI] Definisikan status selesai IT di sini
+        $itFinishedStatuses = ['Aktif', 'Terpasang', 'Tidak Pakai'];
+        // [MODIFIKASI] Definisikan status selesai Infra di sini
+        $infraDoneStatus = ['Terpasang', 'Aktif', 'Tidak Pakai', 'Terseting Belum Terpasang', 'Existing'];
+
+        // --- Loop 1: Update Status Project ---
+        foreach ($projects as $p) {
+            $TasksProject = $tasks->where('project_code', $p->project_code);
+            $countTasksProject = $TasksProject->count(); // Total semua task
+
+            // [MODIFIKASI] Hitung progress gabungan (IT + Infra) untuk status
+            $countFinishedTasksProject = $TasksProject
+                ->whereIn('status', array_merge($itFinishedStatuses, $infraDoneStatus)) // Gabungkan kedua status
+                ->unique() // Hitung status unik jika ada overlap (meski di sini tidak ada)
+                ->count();
+
+            $totalprogress = $countTasksProject > 0 ? ($countFinishedTasksProject / $countTasksProject) * 100 : 0;
+
+            $newDate = $p->created_at->addDays(7);
+            $today = now();
+
+            if ($countTasksProject > 0 && $totalprogress == 100) {
+                $p->status = 'Finished';
+            } else {
+                if ($today <= $newDate) {
+                    $p->status = 'New Project';
+                } else {
+                    $p->status = 'On-going';
+                }
+            }
+
+            $p->save();
+        }
+
+        // === Data lain untuk view ===
+        $kantongs = Kantong::all();
+        $accessData = AccessKantong::all();
+
+        $itemEntries = ItemEntry::whereIn('project_code', $projects->pluck('project_code'))->get();
+        $itemExits = ItemExit::whereIn('project_code', $projects->pluck('project_code'))->get();
+        $itemAdmins = ItemAdmin::whereIn('project_code', $projects->pluck('project_code'))->get();
+        // [BARU] Ambil ItemAsset juga
+        $itemAssets = ItemAsset::whereIn('project_code', $projects->pluck('project_code'))->get();
+
+        // [MODIFIKASI] Logika untuk menghitung bidang usaha secara dinamis
+        // ... (Logika $bidangUsahaCounts tetap sama) ...
+        $activeProjects = $projects->whereIn('status', ['On-going', 'New Project']);
+        $defaultUsaha = ['Mall', 'Office', 'Pelabuhan', 'Hotel', 'Apartemen', 'Bandara', 'Others'];
+        $defaultCounts = collect($defaultUsaha)->mapWithKeys(fn($item) => [$item => 0]);
+        $dbCounts = $activeProjects
+            ->whereNotNull('bidang_usaha')
+            ->where('bidang_usaha', '!=', '')
+            ->groupBy('bidang_usaha')
+            ->map(function ($group) {
+                return $group->count();
+            });
+        $bidangUsahaCounts = $defaultCounts->merge($dbCounts);
+        $bidangUsahaCounts = $bidangUsahaCounts->sortDesc();
+
+
+        $finishedProject = $projects->where('status', 'Finished')->count();
+        $ongoingProject = $projects->where('status', 'On-going')->count();
+        $newProject = $projects->where('status', 'New Project')->count();
+        $totalProject = $projects->count();
+
+        $totalUnfinishedTasks = 0;
+        $currentTime = Carbon::now()->format('H:i:s');
+        $currentDate = Carbon::now()->format('d M Y');
+
+        // [MODIFIKASI] Definisikan list task Infra di sini
+        $penarikanTasks = [
+            'UTP',
+            'FO',
+            'Power',
+            'Pasang Panel',
+            'Splising',
+            'Instalasi (UTP)',
+            'Instalasi (FO)',
+            'Instalasi (Power)'
+        ];
+        // [MODIFIKASI] Samakan dengan pengerjaaninfra
+        $pulauTasks = [
+            'Pondasi',
+            'Plester',
+            'Looping',
+            'ACI',
+            'Dispenser',
+            'Boomgate',
+            'Tiang Kamera',
+            'Pedestal',
+            'Box Rambu Tarif',
+            'TV Rambu Tarif',
+            'Connect',
+            'Cat Pulau',
+            'Lampu Sorot',
+            'Camera Nopol',
+            'Rambu Sosialisasi',
+            'LED Palang',
+        ];
+        // [MODIFIKASI] Gunakan list yang sama persis seperti di pengerjaaninfra.blade.php
+        $staticPenarikanTasks = array_diff($penarikanTasks, ['UTP']); // 7 task
+        $staticPulauTasks = $pulauTasks; // 16 task
+        $allStaticTasks = array_merge($staticPenarikanTasks, $staticPulauTasks); // 23 task
+
+
+        // --- Loop 2: Perhitungan untuk Display ---
+        foreach ($projects as $p) {
+            $TasksProject = $tasks->where('project_code', $p->project_code);
+
+            // === START FIX IT COUNT ===
+            // [PERBAIKAN] Filter K_PLACEHOLDER
+            $it_tasks_only = $TasksProject->whereIn('tipe_gate', ['PM', 'PK', 'OFFICE'])
+                ->where('task', '!=', 'K_PLACEHOLDER');
+            $p->countTasksProject = $it_tasks_only->count(); // Total IT
+            $p->countFinishedTasksProject = $it_tasks_only->whereIn('status', $itFinishedStatuses)->count(); // Finished IT
+            $p->totalprogress = $p->countTasksProject > 0 ? ($p->countFinishedTasksProject / $p->countTasksProject) * 100 : 0;
+            // === END FIX IT COUNT ===
+
+
+            // === START FIX ITEM COUNT ===
+            // [MODIFIKASI] Gabungkan semua item untuk proyek ini
+            $allProjectItems = collect()
+                ->merge($itemEntries->where('project_code', $p->project_code))
+                ->merge($itemExits->where('project_code', $p->project_code))
+                ->merge($itemAdmins->where('project_code', $p->project_code))
+                ->merge($itemAssets->where('project_code', $p->project_code)); // [BARU]
+
+            // [MODIFIKASI] Gunakan logika grouping yang sama dari ItemController
+            $groupedItems = $allProjectItems->groupBy('nama_item');
+            $p->totalItemCount = $groupedItems->count(); // Total item unik
+
+            $totalItemSesuaiCount = 0;
+            if ($p->totalItemCount > 0) { // Hanya proses jika ada item
+                foreach ($groupedItems as $items) {
+                    $isNotSesuai = $items->contains('status', 'Tidak Sesuai');
+                    // [FIX] Cek 'Sesuai' harus mencakup semua item dalam grup
+                    $allSesuai = $items->every(function ($item) {
+                        return $item->status === 'Sesuai';
+                    });
+
+                    if (!$isNotSesuai && $allSesuai) {
+                        $totalItemSesuaiCount++;
+                    }
+                }
+            }
+            $p->totalItemCountSesuai = $totalItemSesuaiCount; // Total item unik yang 'Sesuai'
+            $p->totalprogresItem = $p->totalItemCount > 0 ? ($p->totalItemCountSesuai / $p->totalItemCount) * 100 : 0;
+            // === END FIX ITEM COUNT ===
+
+
+            // =================================================================
+            // === START PERBAIKAN BUG INFRA COUNT (LOGIKA BARU DARI pengerjaaninfra.blade.php) ===
+            // =================================================================
+            $infra_tasks = $TasksProject->where('tipe_gate', 'INFRA');
+
+            $p->totalInfraTasksCount = 0;
+            $p->doneInfraTasksCount = 0;
+
+            // [MODIFIKASI] Grup berdasarkan 'nama_gate' (ploting) dan filter placeholder
+            $infraTaskGroups = $infra_tasks->where('task', '!=', 'K_PLACEHOLDER')->groupBy('nama_gate');
+
+            // [BARU] Logika untuk mengambil UTP dinamis (sama seperti di pengerjaaninfra)
+            $utpTasksInPloting = [];
+            foreach ($infraTaskGroups as $nama_gate => $tasksInGroup) {
+                $utpTasks = $tasksInGroup
+                    ->filter(function ($task) {
+                        return \Illuminate\Support\Str::startsWith($task->task, 'UTP');
+                    })
+                    ->keyBy('task');
+
+                if ($utpTasks->has('UTP')) {
+                    $utpTasks->forget('UTP');
+                }
+                $utpTasksInPloting[$nama_gate] = $utpTasks;
+            }
+            // [AKHIR BARU]
+
+            foreach ($infraTaskGroups as $nama_gate => $plotingTasks) {
+                $tasksMap = $plotingTasks->keyBy('task');
+
+                // Ambil satu task representatif untuk cek 'nama' (tipe grup)
+                $representativeTask = $plotingTasks->where('task', null)->first() ?? $plotingTasks->first();
+                $groupType = $representativeTask ? strtolower($representativeTask->nama) : null;
+
+                // Ambil UTP dinamis yang sudah di-filter sebelumnya
+                $currentPlotingUtpTasks = $utpTasksInPloting[$nama_gate] ?? collect();
+
+
+                if (in_array($groupType, ['pm', 'pk', 'office'])) {
+                    // Grup Tipe 1: PM, PK, Office (Hitung statis + dinamis)
+
+                    // [BARU] Cari task kustom (sama seperti pengerjaaninfra)
+                    $customTasks = $tasksMap->filter(function ($task, $taskName) use ($allStaticTasks) {
+                        return !in_array($taskName, $allStaticTasks) &&
+                            !\Illuminate\Support\Str::startsWith($taskName, 'UTP') &&
+                            $taskName !== null &&
+                            $taskName !== 'K_PLACEHOLDER';
+                    });
+
+                    // 1. Hitung Task Statis (Penarikan) - 7 task
+                    foreach ($staticPenarikanTasks as $taskName) {
+                        $p->totalInfraTasksCount++;
+                        $currentTask = $tasksMap->get($taskName);
+                        if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                            $p->doneInfraTasksCount++;
+                        }
+                    }
+
+                    // 2. Hitung Task Statis (Pulau) - 16 task
+                    foreach ($staticPulauTasks as $taskName) {
+                        $p->totalInfraTasksCount++;
+                        $currentTask = $tasksMap->get($taskName);
+                        if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
+                            $p->doneInfraTasksCount++;
+                        }
+                    }
+
+                    // 3. Tambahkan hitungan UTP dinamis (sudah difilter)
+                    foreach ($currentPlotingUtpTasks as $utpTask) {
+                        $p->totalInfraTasksCount++;
+                        if (in_array($utpTask->status, $infraDoneStatus)) {
+                            $p->doneInfraTasksCount++;
+                        }
+                    }
+
+                    // 4. Tambahkan hitungan Kustom
+                    foreach ($customTasks as $customTask) {
+                        $p->totalInfraTasksCount++;
+                        if (in_array($customTask->status, $infraDoneStatus)) {
+                            $p->doneInfraTasksCount++;
+                        }
+                    }
+                } else {
+                    // Grup Tipe 2: PANEL, BACKBONE, ASPAL, BONGKAR, EXISTING (null)
+                    // [FIX SESUAI pengerjaaninfra.blade.php]
+                    // Logika ini menghitung SEMUA child task (task != null) untuk grup ini.
+                    $childTasks = $plotingTasks->where('task', '!=', null);
+
+                    foreach ($childTasks as $task) {
+                        $p->totalInfraTasksCount++;
+                        if (in_array($task->status, $infraDoneStatus)) {
+                            $p->doneInfraTasksCount++;
+                        }
+                    }
+                }
+            }
+            // =================================================================
+            // === END PERBAIKAN BUG INFRA COUNT ===
+            // =================================================================
+        }
+
+        return view('home_existing', compact(
+            'projects',
+            'kantongs',
+            'accessData',
+            'tasks',
+            'finishedProject',
+            'ongoingProject',
+            'newProject',
+            'currentDate',
+            'currentTime',
+            'bidangUsahaCounts',
+            'totalProject',
+            'itemEntries', // Diperlukan untuk logika item count
+            'itemExits',   // Diperlukan untuk logika item count
+            'itemAdmins',  // Diperlukan untuk logika item count
+            'itemAssets'   // [BARU] Diperlukan untuk logika item count
+        ));
     }
 }

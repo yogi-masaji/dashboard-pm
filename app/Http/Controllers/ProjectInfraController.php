@@ -10,6 +10,11 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
+// [BARU] Ditambahkan untuk membuat kartu Kanban
+use App\Models\Board;
+use App\Models\Division;
+use Illuminate\Support\Str;
+
 class ProjectInfraController extends Controller
 {
     /**
@@ -190,6 +195,18 @@ class ProjectInfraController extends Controller
                 'end_date' => $anyInfraTask ? $anyInfraTask->end_date : now(), // Ambil dari task lain atau default
             ]);
 
+            // [LOGIC BARU] Buat kartu Kanban
+            $this->createOrUpdateAssemblyCard(
+                $project_code,
+                'Pengerjaan Infra PANEL', // Judul Kartu
+                $anyInfraTask ? $anyInfraTask->start_date : now(), // start_date
+                $anyInfraTask ? $anyInfraTask->end_date : now(), // end_date
+                'INFRA',      // tipe_gate
+                false,        // isUpdateOnly
+                'Infrastructure', // Nama Divisi
+                'PANEL'       // subType
+            );
+
             return redirect()->back()->with('success', 'Grup "' . $validated['group_name'] . '" berhasil dibuat.');
         } catch (\Exception $e) {
             Log::error('Error in storePanelGroup: ' . $e->getMessage());
@@ -282,6 +299,18 @@ class ProjectInfraController extends Controller
                 'start_date' => $anyInfraTask ? $anyInfraTask->start_date : now(),
                 'end_date' => $anyInfraTask ? $anyInfraTask->end_date : now(),
             ]);
+
+            // [LOGIC BARU] Buat kartu Kanban
+            $this->createOrUpdateAssemblyCard(
+                $project_code,
+                'Pengerjaan Infra BACKBONE', // Judul Kartu
+                $anyInfraTask ? $anyInfraTask->start_date : now(),
+                $anyInfraTask ? $anyInfraTask->end_date : now(),
+                'INFRA',
+                false,
+                'Infrastructure',
+                'BACKBONE' // subType
+            );
 
             return redirect()->back()->with('success', 'Grup Backbone "' . $validated['group_name'] . '" berhasil dibuat.');
         } catch (\Exception $e) {
@@ -376,6 +405,18 @@ class ProjectInfraController extends Controller
                 'end_date' => $anyInfraTask ? $anyInfraTask->end_date : now(),
             ]);
 
+            // [LOGIC BARU] Buat kartu Kanban
+            $this->createOrUpdateAssemblyCard(
+                $project_code,
+                'Pengerjaan Infra ASPAL', // Judul Kartu
+                $anyInfraTask ? $anyInfraTask->start_date : now(),
+                $anyInfraTask ? $anyInfraTask->end_date : now(),
+                'INFRA',
+                false,
+                'Infrastructure',
+                'ASPAL' // subType
+            );
+
             return redirect()->back()->with('success', 'Grup Aspal "' . $validated['group_name'] . '" berhasil dibuat.');
         } catch (\Exception $e) {
             Log::error('Error in storeAspalGroup: ' . $e->getMessage());
@@ -469,6 +510,18 @@ class ProjectInfraController extends Controller
                 'end_date' => $anyInfraTask ? $anyInfraTask->end_date : now(),
             ]);
 
+            // [LOGIC BARU] Buat kartu Kanban
+            $this->createOrUpdateAssemblyCard(
+                $project_code,
+                'Pengerjaan Infra BONGKAR', // Judul Kartu
+                $anyInfraTask ? $anyInfraTask->start_date : now(),
+                $anyInfraTask ? $anyInfraTask->end_date : now(),
+                'INFRA',
+                false,
+                'Infrastructure',
+                'BONGKAR' // subType
+            );
+
             return redirect()->back()->with('success', 'Grup Bongkar Existing "' . $validated['group_name'] . '" berhasil dibuat.');
         } catch (\Exception $e) {
             Log::error('Error in storeBongkarExistingGroup: ' . $e->getMessage());
@@ -535,10 +588,106 @@ class ProjectInfraController extends Controller
                 ->where('nama_gate', $validated['group_name'])
                 ->delete();
 
+            // [TODO] Idealnya, kita juga harus menghapus kartu Kanban di sini.
+            // Namun, itu memerlukan logika untuk *menemukan* kartu tersebut di semua list.
+            // Untuk saat ini, kita hanya menghapus task-nya.
+
             return redirect()->back()->with('success', 'Group "' . $validated['group_name'] . '" beserta semua task-nya berhasil dihapus.');
         } catch (\Exception $e) {
             Log::error('Error in destroyGroup: ' . $e->getMessage());
             return redirect()->back()->withErrors(['msg' => 'Gagal menghapus group. Terjadi kesalahan.']);
+        }
+    }
+
+
+    // ===============================================================================
+    // [LOGIC BARU] FUNGSI INI DICOPY DARI TaskV2Controller
+    // UNTUK MEMBUAT KARTU KANBAN OTOMATIS
+    // ===============================================================================
+
+    /**
+     * Membuat atau memperbarui kartu perakitan aset di board Kanban.
+     *
+     * @param string $project_code
+     * @param string $cardTitle
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @param string $tipe_gate (Tipe utama: PM, PK, OFFICE, INFRA)
+     * @param bool $isUpdateOnly
+     * @param string $divisionName (Nama Divisi: IT, Infrastructure)
+     * @param string|null $subType (Sub-tipe: PM, PK, OFFICE, PANEL, etc.)
+     */
+    private function createOrUpdateAssemblyCard($project_code, $cardTitle, $startDate, $endDate, $tipe_gate, $isUpdateOnly = false, $divisionName = 'IT', $subType = null)
+    {
+        try {
+            $project = Project::where('project_code', $project_code)->first();
+            if (!$project) return;
+
+            $board = Board::where('name', $project->project_name)->first();
+            if (!$board) return;
+
+            $divisionModel = Division::where('division', $divisionName)->first();
+            if (!$divisionModel) return;
+
+            $boardData = $board->data;
+            $divisionIndex = -1;
+            foreach ($boardData['divisions'] as $key => $division) {
+                if ($division['id_division'] == $divisionModel->id_division) {
+                    $divisionIndex = $key;
+                    break;
+                }
+            }
+
+            if ($divisionIndex === -1) return;
+
+            $cardIndex = -1;
+            $listIndex = -1;
+            foreach ($boardData['divisions'][$divisionIndex]['lists'] as $l_idx => $list) {
+                foreach ($list['cards'] as $c_idx => $card) {
+                    if ($card['title'] === $cardTitle) {
+                        $cardIndex = $c_idx;
+                        $listIndex = $l_idx;
+                        break 2;
+                    }
+                }
+            }
+
+            if ($cardIndex !== -1) { // Kartu sudah ada, update tanggalnya
+                $boardData['divisions'][$divisionIndex]['lists'][$listIndex]['cards'][$cardIndex]['start_date'] = $startDate;
+                $boardData['divisions'][$divisionIndex]['lists'][$listIndex]['cards'][$cardIndex]['due_date'] = $endDate;
+            } elseif (!$isUpdateOnly) { // Kartu belum ada dan ini bukan hanya update, buat baru
+                $toDoListIndex = -1;
+                foreach ($boardData['divisions'][$divisionIndex]['lists'] as $key => $list) {
+                    if (strtolower($list['title']) === 'to do') {
+                        $toDoListIndex = $key;
+                        break;
+                    }
+                }
+                if ($toDoListIndex === -1) return;
+
+                $newCard = [
+                    'id' => (string) Str::uuid(),
+                    'title' => $cardTitle,
+                    'description' => 'Monitoring progress ' . $cardTitle . ' untuk proyek ' . $project->project_name,
+                    'qty' => null,
+                    'unit' => null,
+                    'members' => [],
+                    'labels' => [],
+                    'start_date' => $startDate,
+                    'due_date' => $endDate,
+                    'progress' => 0,
+                    'sub_type' => $subType, // Simpan sub-tipe (PM/PK/OFFICE/PANEL...)
+                    'is_completed' => false,
+                    'comments' => [],
+                    'activities' => [['user' => 'System', 'text' => 'created this card automatically.', 'timestamp' => now()->toIso8601String()]],
+                ];
+                array_push($boardData['divisions'][$divisionIndex]['lists'][$toDoListIndex]['cards'], $newCard);
+            }
+
+            $board->data = $boardData;
+            $board->save();
+        } catch (\Exception $e) {
+            Log::error("Failed to create/update assembly card for project {$project_code}: " . $e->getMessage());
         }
     }
 }
