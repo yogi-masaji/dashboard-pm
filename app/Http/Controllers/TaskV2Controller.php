@@ -1049,7 +1049,7 @@ class TaskV2Controller extends Controller
             foreach ($boardData['divisions'][$divisionIndex]['lists'] as $key => $list) {
                 if (strtolower($list['title']) === 'to do') $todoListIndex = $key;
                 if (strtolower($list['title']) === 'in progress') $inProgressListIndex = $key;
-                if (strtolower($list['title'])D === 'done') $doneListIndex = $key;
+                if (strtolower($list['title']) === 'done') $doneListIndex = $key;
 
                 foreach ($list['cards'] as $c_idx => $card) {
                     // [PERUBAHAN] Cari kartu berdasarkan $cardTitle
