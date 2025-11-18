@@ -107,9 +107,9 @@
                 outline: none !important;
             }
 
-
+            /* PERUBAHAN DI SINI: Mengubah size ke A4 landscape */
             @page {
-                size: A4;
+                size: A4 landscape;
                 margin: 20mm;
 
             }
