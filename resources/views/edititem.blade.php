@@ -198,6 +198,11 @@
                                                                         <option value="POR"
                                                                             {{ $item->jenis_permintaan == 'POR' ? 'selected' : '' }}>
                                                                             POR</option>
+                                                                        {{-- [BARU] Tambahkan opsi PARKEE --}}
+                                                                        <option value="PARKEE"
+                                                                            {{ $item->jenis_permintaan == 'PARKEE' ? 'selected' : '' }}>
+                                                                            PARKEE</option>
+                                                                        {{-- [AKHIR BARU] --}}
                                                                     </select>
                                                                 </div>
                                                             </div>
@@ -207,7 +212,8 @@
                                                     <button type="button"
                                                         class="btn btn-primary btn-sm mt-2 align-self-start itembutton"
                                                         data-container="entry-items-container_v{{ $version }}"
-                                                        data-type="entry" data-default-quantity="{{ $total_pm }}">+ New
+                                                        data-type="entry" data-default-quantity="{{ $total_pm }}">+
+                                                        New
                                                         Item</button>
                                                 </div>
                                             </div>
@@ -262,6 +268,11 @@
                                                                         <option value="POR"
                                                                             {{ $item->jenis_permintaan == 'POR' ? 'selected' : '' }}>
                                                                             POR</option>
+                                                                        {{-- [BARU] Tambahkan opsi PARKEE --}}
+                                                                        <option value="PARKEE"
+                                                                            {{ $item->jenis_permintaan == 'PARKEE' ? 'selected' : '' }}>
+                                                                            PARKEE</option>
+                                                                        {{-- [AKHIR BARU] --}}
                                                                     </select>
                                                                 </div>
                                                             </div>
@@ -325,6 +336,11 @@
                                                                         <option value="POR"
                                                                             {{ ($item->jenis_permintaan ?? 'IR') == 'POR' ? 'selected' : '' }}>
                                                                             POR</option>
+                                                                        {{-- [BARU] Tambahkan opsi PARKEE --}}
+                                                                        <option value="PARKEE"
+                                                                            {{ ($item->jenis_permintaan ?? 'IR') == 'PARKEE' ? 'selected' : '' }}>
+                                                                            PARKEE</option>
+                                                                        {{-- [AKHIR BARU] --}}
                                                                     </select>
                                                                 </div>
                                                             </div>
@@ -407,6 +423,11 @@
                                                                                 <option value="POR"
                                                                                     {{ $item->jenis_permintaan == 'POR' ? 'selected' : '' }}>
                                                                                     POR</option>
+                                                                                {{-- [BARU] Tambahkan opsi PARKEE --}}
+                                                                                <option value="PARKEE"
+                                                                                    {{ $item->jenis_permintaan == 'PARKEE' ? 'selected' : '' }}>
+                                                                                    PARKEE</option>
+                                                                                {{-- [AKHIR BARU] --}}
                                                                             </select>
                                                                         </div>
                                                                     </div>
@@ -597,7 +618,9 @@
                             <select class="form-select form-select-sm" name="jenis_permintaan_asset_${kantongIndex}[]">
                                 <option value="IR" selected>IR</option>
                                 <option value="POR">POR</option>
-<option value="PARKEE">PARKEE</option>
+                                {{-- [BARU] Tambahkan opsi PARKEE --}}
+                                <option value="PARKEE">PARKEE</option>
+                                {{-- [AKHIR BARU] --}}
                             </select>
                         </div>
                     </div>
@@ -733,7 +756,9 @@
                              <select class="form-select form-select-sm" name="${jenisPermintaanNameAttr}">
                                 <option value="IR" selected>IR</option>
                                 <option value="POR">POR</option>
-<option value="PARKEE">PARKEE</option>
+                                {{-- [BARU] Tambahkan opsi PARKEE --}}
+                                <option value="PARKEE">PARKEE</option>
+                                {{-- [AKHIR BARU] --}}
                             </select>
                         </div>
                     `;
