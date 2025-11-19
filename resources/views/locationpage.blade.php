@@ -1191,16 +1191,16 @@
                                 <div id="detail_modal_component_list" class="px-2">
                                     <!-- Daftar komponen akan di-generate oleh JavaScript di sini -->
                                     <!-- Contoh item:
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="component-list-item">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <span class="component-name">DISPENSER</span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div class="component-list-item">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <span class="component-name">DISPENSER</span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <div class="d-flex align-items-center gap-2">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <button class="btn btn-primary btn-sm">Update</button>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    </div>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div class="d-flex align-items-center gap-2">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <button class="btn btn-primary btn-sm">Update</button>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                            -->
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                -->
                                 </div>
                             </div>
                         </div>
@@ -2149,13 +2149,19 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Definisikan variabel otorisasi di JavaScript untuk akses mudah
+            // Definisikan variabel otorisasi
             const isAuthorized = {{ $isAuthorized ? 'true' : 'false' }};
             const isOpertaionAndIT = {{ $isOpertaionAndIT ? 'true' : 'false' }};
             const authUserName = "{{ auth()->check() ? auth()->user()->name : 'Guest' }}";
-            // [BARU] Definisikan kolom tugas di JS untuk modal detail
-            const taskColumns = @json($taskColumns);
-            // [BARU] Definisikan fungsi global untuk badge
+            const projectCode = '{{ $project_code }}';
+
+            // Definisikan status yang dianggap "DONE" untuk IT
+            const itDoneStatus = ['Terpasang', 'Aktif', 'Tidak Pakai'];
+
+            // [BARU] Variabel global untuk melacak tombol yang sedang diedit
+            let currentUpdateBtn = null;
+
+            // [BARU] Fungsi Helper Badge Class
             const getBadgeClass = (status) => {
                 switch (status) {
                     case 'Terpasang':
@@ -2177,129 +2183,154 @@
                 }
             };
 
-
-            // [BARU] Inisialisasi Flatpickr untuk modal office
+            // Inisialisasi Flatpickr
             flatpickr(".datepicker-office", {
-                dateFormat: "Y-m-d",
+                dateFormat: "Y-m-d"
             });
-
-            // [BARU] Inisialisasi Flatpickr untuk modal timeline
             flatpickr(".datepicker-timeline", {
-                dateFormat: "Y-m-d",
+                dateFormat: "Y-m-d"
             });
 
+            // Elemen DOM
+            const updateTaskModalEl = document.getElementById('UpdateTaskModal');
+            const updateTaskForm = updateTaskModalEl ? updateTaskModalEl.querySelector('form') : null;
+            const assetDetailModal = document.getElementById('AssetDetailModal');
 
-            // [FIX] Define kantong lists from PHP for the dynamic dropdown
-            const pmKantongs = @json($pm_kantongs);
-            const pkKantongs = @json($pk_kantongs);
+            // ============================================================
+            // [FUNGSI UTAMA] HITUNG ULANG PROGRESS (LIVE UPDATE)
+            // ============================================================
+            function updateProgressUI() {
+                let globalTotal = 0;
+                let globalDone = 0;
 
-            const updateTaskModal = document.getElementById('UpdateTaskModal');
-            const projectHistoryModalEl = document.getElementById('ProjectHistoryModal');
-            const addAccessModal = document.getElementById('AddAccessModal');
-            const deleteGateModal = document.getElementById('DeleteGateModal');
-            const editTimelineModal = document.getElementById('EditTimelineModal'); // [BARU]
-            const assetDetailModal = document.getElementById('AssetDetailModal'); // [BARU]
+                // 1. Update Progress PM & PK (Berdasarkan JSON di tombol kartu)
+                // Selektor ini mencari tombol di tab PM dan PK yang punya data-tasks-json
+                const assetButtons = document.querySelectorAll('button[data-tasks-json]');
 
-            // [BARU] Variabel untuk Modal HOM History
-            const homHistoryModalEl = document.getElementById('HomHistoryModal');
-            // [BARU] Variabel untuk tombol View HOM
-            const viewLatestHomBtn = document.getElementById('viewLatestHomBtn');
+                assetButtons.forEach(btn => {
+                    const card = btn.closest('.asset-card');
+                    if (!card) return;
 
-            // [DIUBAH] Event listener untuk modal edit timeline
-            if (editTimelineModal) {
-                editTimelineModal.addEventListener('show.bs.modal', function(event) {
-                    const trigger = event.relatedTarget;
-                    const type = trigger.getAttribute('data-type');
-                    const startDate = trigger.getAttribute('data-start-date');
-                    const endDate = trigger.getAttribute('data-end-date');
+                    let tasksData = JSON.parse(btn.getAttribute('data-tasks-json'));
+                    let cardTotal = 0;
+                    let cardDone = 0;
 
-                    const modal = this;
-                    const form = modal.querySelector('#editTimelineForm');
-
-                    // [DIUBAH] URL action form di-set secara dinamis menggunakan URL hardcode
-                    const urlTemplate =
-                        "{{ route('tasks.v2.timeline.update', ['project_code' => $project_code, 'type' => ':type']) }}";
-                    form.setAttribute('action', urlTemplate.replace(':type', type));
-
-                    // [DIUBAH] Judul modal dinamis
-                    if (startDate && endDate) {
-                        modal.querySelector('#EditTimelineModalLabel').textContent = 'Edit Timeline ' +
-                            type;
-                    } else {
-                        modal.querySelector('#EditTimelineModalLabel').textContent = 'Set Timeline ' +
-                            type;
+                    // Loop JSON object
+                    for (let key in tasksData) {
+                        // Cek jika item valid
+                        if (tasksData[key] && tasksData[key].status) {
+                            cardTotal++;
+                            if (itDoneStatus.includes(tasksData[key].status)) {
+                                cardDone++;
+                            }
+                        }
                     }
 
-                    modal.querySelector('#timeline_type_display').textContent = 'PERAKITAN ASSET ' +
-                        type;
+                    // Update Progress Bar di Kartu Aset
+                    const percentage = cardTotal > 0 ? (cardDone / cardTotal) * 100 : 0;
+                    const progressBar = card.querySelector('.progress-bar');
+                    const progressText = card.querySelector('.progress-info span:last-child');
 
-                    // Gunakan instance Flatpickr untuk set tanggal. Menggunakan `|| null` untuk menangani string kosong.
-                    flatpickr(modal.querySelector('#timeline_start_date'), {
-                        dateFormat: "Y-m-d"
-                    }).setDate(startDate || null, true);
-                    flatpickr(modal.querySelector('#timeline_end_date'), {
-                        dateFormat: "Y-m-d"
-                    }).setDate(endDate || null, true);
+                    if (progressBar) {
+                        progressBar.style.width = `${percentage}%`;
+                        progressBar.setAttribute('aria-valuenow', percentage);
+                        if (percentage === 100) {
+                            progressBar.classList.remove('bg-primary', 'bg-danger'); // Hapus warna lama
+                            progressBar.classList.add('bg-success');
+                        }
+                    }
+                    if (progressText) {
+                        progressText.textContent = `${cardDone}/${cardTotal}`;
+                    }
+
+                    // Tambahkan ke Global
+                    globalTotal += cardTotal;
+                    globalDone += cardDone;
                 });
-            }
 
+                // 2. Update Progress Accordion (PM & PK - Header Kantong)
+                const accordionItems = document.querySelectorAll('.location-group-card.accordion-item');
+                accordionItems.forEach(accItem => {
+                    const accCards = accItem.querySelectorAll('.asset-card');
+                    let accTotal = 0;
+                    let accDone = 0;
 
-            // BARU & DIPERBAIKI: Script untuk modal Tambah Access
-            if (addAccessModal) {
-                addAccessModal.addEventListener('show.bs.modal', function(event) {
-                    const button = event.relatedTarget;
-                    const tipeGate = button.getAttribute('data-tipe-gate');
-                    const modal = this;
-
-                    // Reset form completely first
-                    modal.querySelector('#addAccessForm').reset();
-
-                    // Set tipe gate di hidden input AFTER resetting
-                    modal.querySelector('#modal_add_tipe_gate').value = tipeGate;
-
-                    // Ganti judul modal
-                    const modalTitle = modal.querySelector('#AddAccessModalLabel');
-                    modalTitle.textContent = 'Tambah Access Baru (' + tipeGate + ')';
-
-                    // [FIX] Populate kantong dropdown dynamically based on tipeGate
-                    const kantongSelect = modal.querySelector('#modal_add_nama_kantong');
-                    // Clear previous options and add the default placeholder
-                    kantongSelect.innerHTML =
-                        '<option value="" disabled selected>Pilih Kantong</option>';
-
-                    // Determine which list of kantongs to use
-                    const kantongs = (tipeGate === 'PM') ? pmKantongs : pkKantongs;
-
-                    // Populate the dropdown
-                    kantongs.forEach(kantong => {
-                        // Check if kantong is not null or empty before adding
-                        if (kantong) {
-                            const option = document.createElement('option');
-                            option.value = kantong;
-                            option.textContent = kantong;
-                            kantongSelect.appendChild(option);
+                    accCards.forEach(card => {
+                        const textInfo = card.querySelector('.progress-info span:last-child');
+                        if (textInfo) {
+                            const parts = textInfo.textContent.split('/');
+                            if (parts.length === 2) {
+                                accDone += parseInt(parts[0]) || 0;
+                                accTotal += parseInt(parts[1]) || 0;
+                            }
                         }
                     });
+
+                    const accPercentage = accTotal > 0 ? (accDone / accTotal) * 100 : 0;
+                    const accProgressBar = accItem.querySelector('.location-group-header .progress-bar');
+                    const accText = accItem.querySelector('.location-group-header .fw-bold.small');
+
+                    if (accProgressBar) accProgressBar.style.width = `${accPercentage}%`;
+                    if (accText) accText.textContent = `${Math.round(accPercentage)}%`;
                 });
+
+                // 3. Update Progress OFFICE (Berdasarkan Kartu Langsung)
+                const officePane = document.getElementById('office-pane');
+                if (officePane) {
+                    const officeButtons = officePane.querySelectorAll('button[data-status]');
+                    officeButtons.forEach(btn => {
+                        globalTotal++;
+                        const status = btn.getAttribute('data-status');
+                        if (itDoneStatus.includes(status)) {
+                            globalDone++;
+                        }
+                    });
+                }
+
+                // 4. Update Global Progress (Top Card)
+                const globalPercentage = globalTotal > 0 ? (globalDone / globalTotal) * 100 : 0;
+                // Selektor spesifik untuk progress bar paling atas
+                const topCard = document.querySelector('.card-header.bg-white.border-0.pt-4.px-4');
+                if (topCard) {
+                    const globalProgressBar = topCard.querySelector('.progress-bar');
+                    const globalTextTitle = topCard.querySelector(
+                        '.d-flex.justify-content-between.mb-1 .small.fw-bold');
+                    const globalTextBar = topCard.querySelector('.progress-bar span');
+
+                    if (globalProgressBar) {
+                        globalProgressBar.style.width = `${globalPercentage}%`;
+                        globalProgressBar.setAttribute('aria-valuenow', globalPercentage);
+                    }
+                    if (globalTextTitle) {
+                        globalTextTitle.textContent = `${globalDone} of ${globalTotal} Tasks Done`;
+                    }
+                    if (globalTextBar) {
+                        globalTextBar.textContent = `${Math.round(globalPercentage)}%`;
+                    }
+                }
             }
 
+            // ============================================================
+            // LOGIKA AJAX UPDATE STATUS
+            // ============================================================
 
-            if (updateTaskModal) {
-                updateTaskModal.addEventListener('show.bs.modal', function(event) {
-                    const cell = event.relatedTarget;
+            // 1. Setup Modal saat dibuka
+            if (updateTaskModalEl) {
+                updateTaskModalEl.addEventListener('show.bs.modal', function(event) {
+                    currentUpdateBtn = event.relatedTarget;
+                    if (!currentUpdateBtn) return;
+
                     const modal = this;
+                    // Ambil data dari tombol
+                    const idTask = currentUpdateBtn.getAttribute('data-id-task');
+                    const task = currentUpdateBtn.getAttribute('data-task');
+                    const namaGate = currentUpdateBtn.getAttribute('data-nama-gate');
+                    const status = currentUpdateBtn.getAttribute('data-status');
+                    const notes = currentUpdateBtn.getAttribute('data-notes');
+                    const outstanding = currentUpdateBtn.getAttribute('data-outstanding');
+                    const buktiPekerjaan = currentUpdateBtn.getAttribute('data-bukti-pekerjaan');
 
-                    // Ambil semua data dari atribut data-*
-                    const idTask = cell.getAttribute('data-id-task');
-                    const task = cell.getAttribute('data-task');
-                    const namaGate = cell.getAttribute('data-nama-gate');
-                    const status = cell.getAttribute('data-status');
-                    // const executor = cell.getAttribute('data-executor');
-                    const notes = cell.getAttribute('data-notes');
-                    const outstanding = cell.getAttribute('data-outstanding');
-                    const buktiPekerjaan = cell.getAttribute('data-bukti-pekerjaan');
-
-                    // Isi field modal dengan data
+                    // Isi form
                     modal.querySelector('#modal_id_task').value = idTask;
                     modal.querySelector('#modal_task').value = task;
                     modal.querySelector('#modal_nama_gate').value = namaGate;
@@ -2309,7 +2340,7 @@
                     modal.querySelector('#modal_outstanding').value = outstanding || '';
                     modal.querySelector('#modal_bukti_pekerjaan').value = '';
 
-                    // [MODIFIED] Hide task name field if it's empty
+                    // Logic hide task name jika kosong (untuk Office)
                     const taskFormGroup = modal.querySelector('#modal_task').closest('.mb-3');
                     if (task && task.trim() !== '') {
                         taskFormGroup.style.display = 'block';
@@ -2317,18 +2348,9 @@
                         taskFormGroup.style.display = 'none';
                     }
 
-                    // Atur visibilitas dan status elemen berdasarkan peran pengguna
-                    const modalTitle = modal.querySelector('#updateTaskModalTitle');
-                    const statusSelect = modal.querySelector('#modal_status');
-                    // const executorInput = modal.querySelector('#modal_executor');
-                    const notesTextarea = modal.querySelector('#modal_notes');
-                    const outstandingTextarea = modal.querySelector('#modal_outstanding');
-                    const uploadSection = modal.querySelector('#upload-bukti-section');
-                    const submitButton = modal.querySelector('#submit-task-update-btn');
+                    // Tampilkan link bukti jika ada
                     const viewBuktiContainer = modal.querySelector('#view-bukti-container');
                     const viewBuktiLink = modal.querySelector('#view-bukti-link');
-
-                    // Logika untuk menampilkan/menyembunyikan link bukti
                     if (buktiPekerjaan) {
                         viewBuktiLink.setAttribute('href', buktiPekerjaan);
                         viewBuktiContainer.style.display = 'block';
@@ -2336,29 +2358,151 @@
                         viewBuktiContainer.style.display = 'none';
                     }
 
-                    if (isAuthorized) {
-                        // Pengguna yang berwenang: fungsionalitas penuh
-                        modalTitle.textContent = 'Update Task Progress';
+                    // Otorisasi UI
+                    const statusSelect = modal.querySelector('#modal_status');
+                    const submitButton = modal.querySelector('#submit-task-update-btn');
+                    const uploadSection = modal.querySelector('#upload-bukti-section');
+
+                    if (isAuthorized || isOpertaionAndIT) {
                         statusSelect.disabled = false;
-                        executorInput.disabled = false;
-                        notesTextarea.disabled = false;
-                        outstandingTextarea.disabled = false;
-                        uploadSection.style.display = 'block';
                         submitButton.style.display = 'block';
+                        uploadSection.style.display = 'block';
                     } else {
-                        // Pengguna tidak berwenang (termasuk Operation): mode hanya lihat
-                        modalTitle.textContent = 'Lihat Progress Tugas';
                         statusSelect.disabled = true;
-                        executorInput.disabled = true;
-                        notesTextarea.disabled = true;
-                        outstandingTextarea.disabled = true;
-                        uploadSection.style.display = 'none';
                         submitButton.style.display = 'none';
+                        uploadSection.style.display = 'none';
                     }
                 });
             }
 
-            // [BARU] Event listener untuk Modal Detail Aset (PM/PK)
+            // 2. Handle Submit AJAX
+            if (updateTaskForm) {
+                updateTaskForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const submitBtn = document.getElementById('submit-task-update-btn');
+                    const originalBtnText = submitBtn.innerHTML;
+
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML =
+                        `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Menyimpan...`;
+
+                    const formData = new FormData(this);
+                    const actionUrl = this.action;
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute(
+                        'content');
+
+                    fetch(actionUrl, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': csrfToken,
+                                'Accept': 'application/json'
+                            },
+                            body: formData
+                        })
+                        .then(response => {
+                            if (response.ok) return response;
+                            throw new Error('Network response was not ok.');
+                        })
+                        .then(() => {
+                            // === UPDATE DOM LIVE ===
+                            if (currentUpdateBtn) {
+                                const newStatus = document.getElementById('modal_status').value;
+                                const newNotes = document.getElementById('modal_notes').value;
+                                const newOutstanding = document.getElementById('modal_outstanding')
+                                    .value;
+
+                                // A. Update Data Tombol
+                                currentUpdateBtn.setAttribute('data-status', newStatus);
+                                currentUpdateBtn.setAttribute('data-notes', newNotes);
+                                currentUpdateBtn.setAttribute('data-outstanding', newOutstanding);
+
+                                // B. Update Visual Badge (Bisa di List Modal Detail atau Kartu Office)
+                                // Cek apakah ini tombol di Office Card (langsung di halaman utama)
+                                const officeCard = currentUpdateBtn.closest('.asset-card');
+                                const isOfficeCard = officeCard && !assetDetailModal.contains(
+                                    currentUpdateBtn);
+
+                                if (isOfficeCard) {
+                                    // Update badge di Kartu Office
+                                    const badge = officeCard.querySelector('.asset-card-body .badge');
+                                    if (badge) {
+                                        badge.className = `badge ${getBadgeClass(newStatus)}`;
+                                        badge.textContent = newStatus;
+                                    }
+                                } else {
+                                    // Update badge di List Modal Detail (PM/PK)
+                                    const container = currentUpdateBtn.closest('.component-list-item');
+                                    if (container) {
+                                        let badge = container.querySelector('.component-status .badge');
+                                        if (badge) {
+                                            badge.className = `badge ${getBadgeClass(newStatus)}`;
+                                            badge.textContent = newStatus;
+                                        }
+                                    }
+
+                                    // C. Update JSON Data di Tombol Halaman Utama (Khusus PM/PK)
+                                    // Kita perlu mencari tombol "Update Status" yang membuka modal detail ini
+                                    // Kita gunakan data-nama-gate yang tersimpan di Header Modal
+                                    const detailNamaGate = document.getElementById(
+                                        'detail_modal_nama_gate');
+                                    if (detailNamaGate) {
+                                        // Format text content biasanya "Gate A (PM)" -> kita ambil Gate A nya saja atau gunakan atribut data
+                                        // Cara lebih aman: cari tombol edit yang punya data-nama-gate
+                                        const editBtn = document.getElementById(
+                                        'detail_modal_edit_btn');
+                                        if (editBtn) {
+                                            const realNamaGate = editBtn.getAttribute('data-nama-gate');
+
+                                            // Cari tombol di halaman utama
+                                            // Selector: button[data-nama-gate="..."][data-tasks-json]
+                                            // Escape quote just in case
+                                            const safeNamaGate = realNamaGate.replace(/"/g, '\\"');
+                                            const mainPageBtn = document.querySelector(
+                                                `button[data-nama-gate="${safeNamaGate}"][data-tasks-json]`
+                                                );
+
+                                            if (mainPageBtn) {
+                                                const taskName = currentUpdateBtn.getAttribute(
+                                                    'data-task');
+                                                let jsonData = JSON.parse(mainPageBtn.getAttribute(
+                                                    'data-tasks-json'));
+
+                                                // Update status di JSON
+                                                if (jsonData[taskName]) {
+                                                    jsonData[taskName].status = newStatus;
+                                                    // Simpan balik
+                                                    mainPageBtn.setAttribute('data-tasks-json', JSON
+                                                        .stringify(jsonData));
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // D. Tutup Modal
+                            const modalInstance = bootstrap.Modal.getInstance(updateTaskModalEl);
+                            if (modalInstance) modalInstance.hide();
+
+                            // E. Hitung Ulang Semua Progress
+                            updateProgressUI();
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert('Gagal menyimpan data. Silakan coba lagi.');
+                        })
+                        .finally(() => {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = originalBtnText;
+                        });
+                });
+            }
+
+            // ============================================================
+            // SETUP MODAL LAINNYA
+            // ============================================================
+
+            // Modal Detail Aset (PM/PK)
             if (assetDetailModal) {
                 assetDetailModal.addEventListener('show.bs.modal', function(event) {
                     const button = event.relatedTarget;
@@ -2369,44 +2513,33 @@
                     const tipeGate = button.getAttribute('data-tipe-gate');
                     const tasksJson = button.getAttribute('data-tasks-json');
                     const tasksData = JSON.parse(tasksJson);
+                    const taskColumns = @json($taskColumns); // Ambil dari PHP
 
-                    // Set Judul Modal
                     modal.querySelector('#AssetDetailModalLabel').textContent = 'Detail Access: ' +
-                        namaGate;
-
-                    // Set Detail Info
+                    namaGate;
                     modal.querySelector('#detail_modal_nama_gate').textContent = namaGate + ' (' +
                         tipeGate + ')';
                     modal.querySelector('#detail_modal_ip').textContent = ip;
 
-                    // Set data untuk tombol Edit Info
                     const editBtn = modal.querySelector('#detail_modal_edit_btn');
                     if (editBtn) {
                         editBtn.setAttribute('data-nama-gate', namaGate);
                         editBtn.setAttribute('data-ip-address', ip);
-                        // Kita tidak memiliki nama_kantong di sini, ini mungkin perlu perbaikan
-                        // Untuk sementara, kita coba cari dari tombol.
-                        // Ini asumsi, mungkin perlu cara lebih baik.
+                        // Coba cari nama kantong dari accordion parent
                         const kantongCard = button.closest('.location-group-card');
                         let namaKantong = '';
                         if (kantongCard) {
-                            // [DIUBAH] Ambil nama kantong dari button header
-                            const headerButton = kantongCard.querySelector('.accordion-button');
-                            if (headerButton) {
-                                namaKantong = headerButton.querySelector('h5').textContent;
-                            }
+                            namaKantong = kantongCard.querySelector('.accordion-button h5').textContent;
                         }
                         editBtn.setAttribute('data-nama-kantong', namaKantong);
                     }
 
-
-                    // Buat daftar komponen
                     const componentList = modal.querySelector('#detail_modal_component_list');
-                    componentList.innerHTML = ''; // Kosongkan daftar sebelumnya
+                    componentList.innerHTML = '';
 
                     taskColumns.forEach(taskName => {
                         const task = tasksData[taskName];
-                        if (!task) return; // Lewati jika data task tidak ada
+                        if (!task) return;
 
                         const status = task.status || 'Belum Ada Asset';
                         const badgeClass = getBadgeClass(status);
@@ -2415,139 +2548,145 @@
                         item.className = 'component-list-item';
 
                         let updateButtonHtml = '';
-                        // Tampilkan tombol Update hanya jika task ada (id_task tidak null)
-                        // dan pengguna berwenang (authorized atau operation)
                         if (task.id_task && (isAuthorized || isOpertaionAndIT)) {
                             updateButtonHtml = `
-                        <button class="btn btn-primary btn-sm" 
-                                data-bs-toggle="modal" 
-                                data-bs-target="#UpdateTaskModal"
-                                data-id-task="${task.id_task}"
-                                data-task="${taskName}"
-                                data-nama-gate="${namaGate}"
-                                data-status="${status}"
-                                data-executor="${task.executor || ''}"
-                                data-notes="${task.notes || ''}"
-                                data-outstanding="${task.outstanding || ''}"
-                                data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
-                            Update
-                        </button>
-                        `;
+                            <button class="btn btn-primary btn-sm" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#UpdateTaskModal"
+                                    data-id-task="${task.id_task}"
+                                    data-task="${taskName}"
+                                    data-nama-gate="${namaGate}"
+                                    data-status="${status}"
+                                    data-executor="${task.executor || ''}"
+                                    data-notes="${task.notes || ''}"
+                                    data-outstanding="${task.outstanding || ''}"
+                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
+                                Update
+                            </button>`;
                         }
 
                         item.innerHTML = `
-                    <div>
-                        <span class="component-name">${taskName}</span>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
-                        ${updateButtonHtml}
-                    </div>
-                    `;
+                        <div><span class="component-name">${taskName}</span></div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
+                            ${updateButtonHtml}
+                        </div>`;
                         componentList.appendChild(item);
                     });
                 });
             }
 
+            // Setup Modal Tambah Access
+            const addAccessModal = document.getElementById('AddAccessModal');
+            if (addAccessModal) {
+                const pmKantongs = @json($pm_kantongs);
+                const pkKantongs = @json($pk_kantongs);
 
-            const deleteOfficeModal = document.getElementById('DeleteOfficeModal');
-            if (deleteOfficeModal) {
-                deleteOfficeModal.addEventListener('show.bs.modal', function(event) {
+                addAccessModal.addEventListener('show.bs.modal', function(event) {
                     const button = event.relatedTarget;
-                    const officeName = button.getAttribute('data-nama-office');
-
+                    const tipeGate = button.getAttribute('data-tipe-gate');
                     const modal = this;
-                    modal.querySelector('#officeNameToDelete').textContent = officeName;
-                    modal.querySelector('#delete_office_nama').value = officeName;
+
+                    modal.querySelector('#addAccessForm').reset();
+                    modal.querySelector('#modal_add_tipe_gate').value = tipeGate;
+                    modal.querySelector('#AddAccessModalLabel').textContent = 'Tambah Access Baru (' +
+                        tipeGate + ')';
+
+                    const kantongSelect = modal.querySelector('#modal_add_nama_kantong');
+                    kantongSelect.innerHTML = '<option value="" disabled selected>Pilih Kantong</option>';
+
+                    const kantongs = (tipeGate === 'PM') ? pmKantongs : pkKantongs;
+                    kantongs.forEach(kantong => {
+                        if (kantong) {
+                            const option = document.createElement('option');
+                            option.value = kantong;
+                            option.textContent = kantong;
+                            kantongSelect.appendChild(option);
+                        }
+                    });
                 });
             }
 
-            const editOfficeInfoModal = document.getElementById('EditOfficeInfoModal');
-            if (editOfficeInfoModal) {
-                editOfficeInfoModal.addEventListener('show.bs.modal', function(event) {
-                    // [MODIFIED] Trigger can be a button or a cell
-                    const trigger = event.relatedTarget;
-                    const nama = trigger.getAttribute('data-nama');
-                    const ip = trigger.getAttribute('data-ip');
-
-                    const modal = this;
-                    modal.querySelector('#edit_office_old_nama').value = nama;
-                    modal.querySelector('#edit_office_nama').value = nama;
-                    modal.querySelector('#edit_office_ip').value = ip;
-                });
-            }
-
+            // Setup Modal Edit Info Gate
             const editGateInfoModal = document.getElementById('EditGateInfoModal');
             if (editGateInfoModal) {
                 editGateInfoModal.addEventListener('show.bs.modal', function(event) {
-                    const cell = event.relatedTarget;
-                    const namaGate = cell.getAttribute('data-nama-gate');
-                    const ipAddress = cell.getAttribute('data-ip-address');
-                    const namaKantong = cell.getAttribute('data-nama-kantong'); // [FIX] Ambil nama kantong
-
+                    const btn = event.relatedTarget;
                     const modal = this;
-                    modal.querySelector('#edit_gate_old_nama_gate').value = namaGate;
-                    modal.querySelector('#edit_gate_nama_gate').value = namaGate;
-                    modal.querySelector('#edit_gate_ip_address').value = ipAddress;
-                    modal.querySelector('#edit_gate_nama_kantong').value =
-                        namaKantong; // [FIX] Set value untuk hidden input
+                    modal.querySelector('#edit_gate_old_nama_gate').value = btn.getAttribute(
+                        'data-nama-gate');
+                    modal.querySelector('#edit_gate_nama_gate').value = btn.getAttribute('data-nama-gate');
+                    modal.querySelector('#edit_gate_ip_address').value = btn.getAttribute(
+                    'data-ip-address');
+                    modal.querySelector('#edit_gate_nama_kantong').value = btn.getAttribute(
+                        'data-nama-kantong');
                 });
             }
 
+            // Setup Modal Hapus Gate
+            const deleteGateModal = document.getElementById('DeleteGateModal');
             if (deleteGateModal) {
                 deleteGateModal.addEventListener('show.bs.modal', function(event) {
-                    const button = event.relatedTarget;
-                    const namaGate = button.getAttribute('data-nama-gate');
-
-                    const modal = this;
-                    modal.querySelector('#gateNameToDelete').textContent = namaGate;
-                    modal.querySelector('#delete_gate_nama_gate').value = namaGate;
+                    const btn = event.relatedTarget;
+                    this.querySelector('#gateNameToDelete').textContent = btn.getAttribute(
+                    'data-nama-gate');
+                    this.querySelector('#delete_gate_nama_gate').value = btn.getAttribute('data-nama-gate');
                 });
             }
 
-            // [BARU] Event listener untuk tombol View HOM
+            // Setup Modal Hapus Office
+            const deleteOfficeModal = document.getElementById('DeleteOfficeModal');
+            if (deleteOfficeModal) {
+                deleteOfficeModal.addEventListener('show.bs.modal', function(event) {
+                    const btn = event.relatedTarget;
+                    this.querySelector('#officeNameToDelete').textContent = btn.getAttribute(
+                        'data-nama-office');
+                    this.querySelector('#delete_office_nama').value = btn.getAttribute('data-nama-office');
+                });
+            }
+
+            // Setup Modal Edit Office Info
+            const editOfficeInfoModal = document.getElementById('EditOfficeInfoModal');
+            if (editOfficeInfoModal) {
+                editOfficeInfoModal.addEventListener('show.bs.modal', function(event) {
+                    const btn = event.relatedTarget;
+                    this.querySelector('#edit_office_old_nama').value = btn.getAttribute('data-nama');
+                    this.querySelector('#edit_office_nama').value = btn.getAttribute('data-nama');
+                    this.querySelector('#edit_office_ip').value = btn.getAttribute('data-ip');
+                });
+            }
+
+            // ============================================================
+            // FITUR VIEW HOM & HISTORY
+            // ============================================================
+            const viewLatestHomBtn = document.getElementById('viewLatestHomBtn');
             if (viewLatestHomBtn) {
                 viewLatestHomBtn.addEventListener('click', function() {
-                    const projectCode = '{{ $project_code }}';
-                    let historyUrl = "{{ route('hom.index', ['project_code' => ':projectCode']) }}";
-                    historyUrl = historyUrl.replace(':projectCode', projectCode);
-
-                    // Tampilkan status loading pada tombol
+                    let historyUrl = "{{ route('hom.index', ['project_code' => ':projectCode']) }}"
+                        .replace(':projectCode', projectCode);
                     this.disabled = true;
                     this.innerHTML = `<i class="bi bi-hourglass-split me-2"></i> Loading...`;
 
                     fetch(historyUrl)
-                        .then(response => {
-                            if (!response.ok) {
-                                throw new Error('Gagal mengambil data riwayat HOM.');
-                            }
-                            return response.json();
-                        })
+                        .then(r => r.ok ? r.json() : Promise.reject('Gagal'))
                         .then(data => {
-                            const histories = data.history;
-                            if (histories && histories.length > 0) {
-                                const latestHom = histories[0]; // Ambil yang terbaru
-                                let viewUrl = "{{ route('hom.show', ['id' => ':id']) }}";
-                                viewUrl = viewUrl.replace(':id', latestHom.id);
+                            if (data.history && data.history.length > 0) {
+                                let viewUrl = "{{ route('hom.show', ['id' => ':id']) }}".replace(
+                                    ':id', data.history[0].id);
                                 window.open(viewUrl, '_blank');
                             } else {
-                                // Tampilkan pesan tidak ada file di tombol
                                 this.innerHTML = `<i class="bi bi-x-circle-fill me-2"></i> No File`;
                                 setTimeout(() => {
                                     this.disabled = false;
                                     this.innerHTML =
                                         `<i class="bi bi-eye-fill me-2"></i> View HOM`;
                                 }, 2000);
-                                return; // Hentikan eksekusi
+                                return;
                             }
-
-                            // Kembalikan tombol ke state normal
                             this.disabled = false;
                             this.innerHTML = `<i class="bi bi-eye-fill me-2"></i> View HOM`;
                         })
-                        .catch(error => {
-                            console.error('Error fetching latest HOM:', error);
-                            // Tampilkan error di tombol
+                        .catch(() => {
                             this.innerHTML =
                                 `<i class="bi bi-exclamation-triangle-fill me-2"></i> Error`;
                             setTimeout(() => {
@@ -2558,121 +2697,56 @@
                 });
             }
 
-            // [BARU] Event listener untuk memuat history HOM
+            const homHistoryModalEl = document.getElementById('HomHistoryModal');
             if (homHistoryModalEl) {
                 homHistoryModalEl.addEventListener('show.bs.modal', function() {
-                    const historyTableBody = document.getElementById('hom_history_table_body');
-                    const projectCode = '{{ $project_code }}';
-
-                    historyTableBody.innerHTML =
-                        `<tr><td colspan="4" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
-
-                    // Gunakan route('hom.index')
-                    let historyUrl = "{{ route('hom.index', ['project_code' => ':projectCode']) }}";
-                    historyUrl = historyUrl.replace(':projectCode', projectCode);
-
-                    fetch(historyUrl)
-                        .then(response => {
-                            if (!response.ok) {
-                                throw new Error('Gagal mengambil data riwayat HOM.');
-                            }
-                            return response.json();
-                        })
-                        .then(data => {
-                            historyTableBody.innerHTML = '';
-                            // 'data' akan berisi 'project' dan 'history'
-                            const histories = data.history;
-
-                            if (histories && histories.length > 0) {
-                                histories.forEach(history => {
-                                    // Buat URL untuk tombol view
-                                    let viewUrl = "{{ route('hom.show', ['id' => ':id']) }}";
-                                    viewUrl = viewUrl.replace(':id', history.id);
-
-                                    // Format tanggal (jika 'created_at' adalah ISO string)
-                                    const uploadDate = new Date(history.created_at)
-                                        .toLocaleString('id-ID', {
-                                            day: '2-digit',
-                                            month: 'short',
-                                            year: 'numeric',
-                                            hour: '2-digit',
-                                            minute: '2-digit'
-                                        });
-
-                                    const uploaderName = history.uploader ? history.uploader
-                                        .name : 'N/A';
-
-                                    const row = `
-                                        <tr>
-                                            <td>${uploadDate}</td>
-                                            <td>${history.original_name}</td>
-                                            <td>${uploaderName}</td>
-                                            <td>
-                                                <a href="${viewUrl}" target="_blank" class="btn btn-primary btn-sm">
-                                                    <i class="bi bi-eye-fill me-1"></i> View PDF
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    `;
-                                    historyTableBody.insertAdjacentHTML('beforeend', row);
-                                });
-                            } else {
-                                historyTableBody.innerHTML =
-                                    `<tr><td colspan="4" class="text-center text-muted">Belum ada riwayat file HOM.</td></tr>`;
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Error fetching HOM history:', error);
-                            historyTableBody.innerHTML =
-                                `<tr><td colspan="4" class="text-center text-danger">Terjadi kesalahan saat memuat riwayat.</td></tr>`;
-                        });
+                    const tbody = document.getElementById('hom_history_table_body');
+                    tbody.innerHTML = `<tr><td colspan="4" class="text-center">Loading...</td></tr>`;
+                    let url = "{{ route('hom.index', ['project_code' => ':projectCode']) }}".replace(
+                        ':projectCode', projectCode);
+                    fetch(url).then(r => r.json()).then(data => {
+                        tbody.innerHTML = '';
+                        if (data.history.length > 0) {
+                            data.history.forEach(h => {
+                                let viewUrl = "{{ route('hom.show', ['id' => ':id']) }}"
+                                    .replace(':id', h.id);
+                                let date = new Date(h.created_at).toLocaleString('id-ID');
+                                let name = h.uploader ? h.uploader.name : 'N/A';
+                                tbody.insertAdjacentHTML('beforeend',
+                                    `<tr><td>${date}</td><td>${h.original_name}</td><td>${name}</td><td><a href="${viewUrl}" target="_blank" class="btn btn-primary btn-sm">View</a></td></tr>`
+                                    );
+                            });
+                        } else {
+                            tbody.innerHTML =
+                                `<tr><td colspan="4" class="text-center">Tidak ada riwayat.</td></tr>`;
+                        }
+                    });
                 });
             }
 
-            projectHistoryModalEl.addEventListener('show.bs.modal', function() {
-                const historyTableBody = document.getElementById('project_history_table_body');
-                const projectCode = '{{ $project_code }}';
-
-                historyTableBody.innerHTML =
-                    `<tr><td colspan="6" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
-
-                let historyUrl = "{{ route('project.history', ['project_code' => ':projectCode']) }}";
-                historyUrl = historyUrl.replace(':projectCode', projectCode);
-
-                fetch(historyUrl)
-                    .then(response => {
-                        if (!response.ok) {
-                            throw new Error('Gagal mengambil data riwayat proyek.');
-                        }
-                        return response.json();
-                    })
-                    .then(data => {
-                        historyTableBody.innerHTML = '';
+            // Load Project History
+            const projectHistoryModalEl = document.getElementById('ProjectHistoryModal');
+            if (projectHistoryModalEl) {
+                projectHistoryModalEl.addEventListener('show.bs.modal', function() {
+                    const tbody = document.getElementById('project_history_table_body');
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center">Loading...</td></tr>`;
+                    let url = "{{ route('project.history', ['project_code' => ':projectCode']) }}"
+                        .replace(':projectCode', projectCode);
+                    fetch(url).then(r => r.json()).then(data => {
+                        tbody.innerHTML = '';
                         if (data.length > 0) {
-                            data.forEach(history => {
-                                const row = `
-                                    <tr>
-                                        <td>${history.tanggal}</td>
-                                        <td>${history.executor}</td>
-                                        <td>${history.action}</td>
-                                        <td>Perakitan Asset ${history.activity}</td>
-                                        <td>${history.keterangan}</td>
-                                        <td>${history.outstanding}</td>
-                                    </tr>
-                                `;
-                                historyTableBody.insertAdjacentHTML('beforeend', row);
+                            data.forEach(h => {
+                                tbody.insertAdjacentHTML('beforeend',
+                                    `<tr><td>${h.tanggal}</td><td>${h.executor}</td><td>${h.action}</td><td>${h.activity}</td><td>${h.keterangan}</td><td>${h.outstanding}</td></tr>`
+                                    );
                             });
                         } else {
-                            historyTableBody.innerHTML =
-                                `<tr><td colspan="6" class="text-center text-muted">Belum ada riwayat untuk proyek ini.</td></tr>`;
+                            tbody.innerHTML =
+                                `<tr><td colspan="6" class="text-center">Belum ada riwayat.</td></tr>`;
                         }
-                    })
-                    .catch(error => {
-                        console.error('Error fetching project history:', error);
-                        historyTableBody.innerHTML =
-                            `<tr><td colspan="6" class="text-center text-danger">Terjadi kesalahan saat memuat riwayat.</td></tr>`;
                     });
-            });
+                });
+            }
         });
     </script>
 
