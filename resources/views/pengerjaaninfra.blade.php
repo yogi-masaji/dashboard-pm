@@ -2710,109 +2710,437 @@
             const infraStatusList = @json($infraStatusList);
             const projectCode = '{{ $project_code }}';
 
-            // Definisikan daftar task infra di JS
-            const penarikanTasks = @json($penarikanTasks);
-            const pulauTasks = @json($pulauTasks);
+            // Definisikan status yang dianggap "DONE"
+            const infraDoneStatus = [
+                'Terpasang',
+                'Aktif',
+                'Tidak Pakai',
+                'Terseting Belum Terpasang',
+                'Existing'
+            ];
 
+            // Variabel global untuk melacak tombol mana yang sedang di-edit
+            let currentUpdateBtn = null;
 
-            // [BARU] Definisikan fungsi global untuk badge
+            // [BARU] Definisikan fungsi global untuk badge class
             const getBadgeClass = (status) => {
                 switch (status) {
                     case 'Terpasang':
                         return 'bg-primary';
-                    case 'Aktif': // 'Done'
+                    case 'Aktif':
                         return 'bg-success';
-                    case 'Belum Aktif': // 'On Progress'
+                    case 'Belum Aktif':
                         return 'bg-info text-dark';
-                    case 'Tidak Pakai': // 'Tidak Ada'
+                    case 'Tidak Pakai':
                         return 'bg-secondary';
-                    case 'Belum Dikerjakan': // 'To Do'
+                    case 'Belum Dikerjakan':
                         return 'bg-warning text-dark';
                     case 'Terseting Belum Terpasang':
                         return 'bg-info text-dark';
-                    case 'Belum Dikerjakan':
-                        return 'bg-light text-dark';
                     case 'Belum Terpasang':
                         return 'bg-warning text-dark';
                     case 'Existing':
-                        return 'bg-secondary';
+                        return 'bg-success';
                     default:
                         return 'bg-dark';
                 }
             };
 
-            // [DIHAPUS] Fungsi getNextUtpNumber dihapus karena penamaan sekarang bebas
-
-
-            // [BARU] Inisialisasi Flatpickr untuk modal timeline
+            // Inisialisasi Flatpickr untuk modal timeline
             flatpickr(".datepicker-timeline", {
                 dateFormat: "Y-m-d",
             });
 
-
-            const updateTaskModal = document.getElementById('UpdateTaskModal');
+            // Inisialisasi Element DOM
+            const updateTaskModalEl = document.getElementById('UpdateTaskModal');
+            const updateTaskForm = updateTaskModalEl ? updateTaskModalEl.querySelector('form') : null;
             const projectHistoryModalEl = document.getElementById('ProjectHistoryModal');
             const deletePlotingModal = document.getElementById('DeletePlotingModal');
             const editTimelineModal = document.getElementById('EditTimelineModal');
             const infraDetailModal = document.getElementById('InfraDetailModal');
             const editPlotingInfoModal = document.getElementById('EditPlotingInfoModal');
             const deleteExistingTaskModal = document.getElementById('DeleteExistingTaskModal');
-            // [BARU] Variabel untuk Modal Tambah UTP
             const addUtpTaskModal = document.getElementById('AddUtpTaskModal');
             const addCustomInfraTaskModal = document.getElementById('AddCustomInfraTaskModal');
-            // [BARU] Variabel untuk Modal HOM History
             const homHistoryModalEl = document.getElementById('HomHistoryModal');
-            // [BARU] Variabel untuk tombol View HOM
             const viewLatestHomBtn = document.getElementById('viewLatestHomBtn');
-
-            // [BARU] Variabel untuk Modal RAB History
             const rabHistoryModalEl = document.getElementById('RabHistoryModal');
-            // [BARU] Variabel untuk tombol View RAB
             const viewLatestRabBtn = document.getElementById('viewLatestRabBtn');
             const deleteGroupModal = document.getElementById('DeleteGroupModal');
 
-            // [BARU] Event listener untuk modal delete group
+            // ============================================================
+            // [FUNGSI BARU] HITUNG ULANG PROGRESS (LIVE UPDATE)
+            // ============================================================
+            function updateProgressUI() {
+                let globalTotal = 0;
+                let globalDone = 0;
+
+                // 1. Update Progress per Asset Card (Ploting)
+                const assetCards = document.querySelectorAll('.asset-card');
+
+                assetCards.forEach(card => {
+                    // Cek apakah card ini menggunakan sistem JSON (PM/PK/Office) atau DOM (Existing)
+                    const updateBtn = card.querySelector('button[data-tasks-json]');
+
+                    if (updateBtn) {
+                        // --- LOGIKA UNTUK PM, PK, OFFICE, PANEL (YANG PAKAI JSON) ---
+                        let tasksData = JSON.parse(updateBtn.getAttribute('data-tasks-json'));
+                        let cardTotal = 0;
+                        let cardDone = 0;
+
+                        // Helper recursive untuk loop nested object JSON
+                        const countTasks = (obj) => {
+                            for (let key in obj) {
+                                if (obj[key] && typeof obj[key] === 'object' && !obj[key].status) {
+                                    // Ini grup (nested), recurse
+                                    countTasks(obj[key]);
+                                } else if (obj[key] && obj[key].status) {
+                                    // Ini task
+                                    cardTotal++;
+                                    if (infraDoneStatus.includes(obj[key].status)) {
+                                        cardDone++;
+                                    }
+                                }
+                            }
+                        };
+                        countTasks(tasksData);
+
+                        // Update UI Card Progress Bar
+                        const percentage = cardTotal > 0 ? (cardDone / cardTotal) * 100 : 0;
+                        const progressBar = card.querySelector('.progress-bar');
+                        const progressText = card.querySelector('.progress-info span:last-child');
+
+                        if (progressBar) {
+                            progressBar.style.width = `${percentage}%`;
+                            progressBar.setAttribute('aria-valuenow', percentage);
+                            if (percentage === 100) progressBar.classList.add('bg-success');
+                            else progressBar.classList.remove('bg-success');
+                        }
+                        if (progressText) {
+                            progressText.textContent = `${cardDone}/${cardTotal}`;
+                        }
+
+                        globalTotal += cardTotal;
+                        globalDone += cardDone;
+
+                    } else {
+                        // --- LOGIKA UNTUK EXISTING / TAB LAIN (YANG PAKAI LIST DOM LANGSUNG) ---
+                        const badges = card.querySelectorAll('.existing-task-status .badge');
+                        // Jika tidak ada badge existing, mungkin ini card kosong atau tipe lain
+                        if (badges.length > 0) {
+                            const localTotal = badges.length;
+                            let localDone = 0;
+                            badges.forEach(badge => {
+                                if (infraDoneStatus.includes(badge.textContent.trim())) {
+                                    localDone++;
+                                }
+                            });
+
+                            const percentage = localTotal > 0 ? (localDone / localTotal) * 100 : 0;
+                            const progressBar = card.querySelector('.progress-bar');
+                            const progressText = card.querySelector('.progress-info span:last-child');
+
+                            if (progressBar) progressBar.style.width = `${percentage}%`;
+                            if (progressText) progressText.textContent = `${localDone}/${localTotal}`;
+
+                            globalTotal += localTotal;
+                            globalDone += localDone;
+                        }
+                    }
+                });
+
+                // 2. Update Progress per Accordion Item (Kantong - Header)
+                const accordionItems = document.querySelectorAll('.location-group-card.accordion-item');
+                accordionItems.forEach(accItem => {
+                    const accCards = accItem.querySelectorAll('.asset-card');
+                    let accTotal = 0;
+                    let accDone = 0;
+
+                    accCards.forEach(card => {
+                        const textInfo = card.querySelector('.progress-info span:last-child');
+                        if (textInfo) {
+                            const parts = textInfo.textContent.split('/');
+                            if (parts.length === 2) {
+                                accDone += parseInt(parts[0]) || 0;
+                                accTotal += parseInt(parts[1]) || 0;
+                            }
+                        }
+                    });
+
+                    const accPercentage = accTotal > 0 ? (accDone / accTotal) * 100 : 0;
+                    const accProgressBar = accItem.querySelector('.location-group-header .progress-bar');
+                    const accText = accItem.querySelector('.location-group-header .fw-bold.small');
+
+                    if (accProgressBar) accProgressBar.style.width = `${accPercentage}%`;
+                    if (accText) accText.textContent = `${Math.round(accPercentage)}%`;
+                });
+
+                // 3. Update Global Progress (Top Card)
+                const globalPercentage = globalTotal > 0 ? (globalDone / globalTotal) * 100 : 0;
+                const topCardHeader = document.querySelector('.card-header.bg-white.border-0.pt-4.px-4');
+                if (topCardHeader) {
+                    const globalProgressBar = topCardHeader.querySelector('.progress-bar');
+                    const globalTextTitle = topCardHeader.querySelector(
+                        '.d-flex.justify-content-between.mb-1 .small.fw-bold');
+                    const globalTextBar = topCardHeader.querySelector('.progress-bar span');
+
+                    if (globalProgressBar) {
+                        globalProgressBar.style.width = `${globalPercentage}%`;
+                        globalProgressBar.setAttribute('aria-valuenow', globalPercentage);
+                    }
+
+                    if (globalTextTitle) {
+                        globalTextTitle.textContent = `${globalDone} of ${globalTotal} Tasks Done`;
+                    }
+
+                    if (globalTextBar) {
+                        globalTextBar.textContent = `${Math.round(globalPercentage)}%`;
+                    }
+                }
+            }
+
+            // ============================================================
+            // [UTAMA] LOGIKA AJAX UPDATE STATUS
+            // ============================================================
+
+            // 1. Saat Modal Update Dibuka, Simpan Referensi Tombol Pemicu
+            if (updateTaskModalEl) {
+                updateTaskModalEl.addEventListener('show.bs.modal', function(event) {
+                    currentUpdateBtn = event.relatedTarget;
+
+                    if (!currentUpdateBtn) return;
+                    const modal = this;
+
+                    // Ambil data dari atribut tombol
+                    const idTask = currentUpdateBtn.getAttribute('data-id-task');
+                    const task = currentUpdateBtn.getAttribute('data-task');
+                    const namaGate = currentUpdateBtn.getAttribute('data-nama-gate');
+                    const status = currentUpdateBtn.getAttribute('data-status');
+                    const notes = currentUpdateBtn.getAttribute('data-notes');
+                    const outstanding = currentUpdateBtn.getAttribute('data-outstanding');
+                    const buktiPekerjaan = currentUpdateBtn.getAttribute('data-bukti-pekerjaan');
+
+                    // Isi form modal
+                    modal.querySelector('#modal_id_task').value = idTask;
+                    modal.querySelector('#modal_task').value = task;
+                    modal.querySelector('#modal_nama_gate').value = namaGate;
+                    modal.querySelector('#modal_status').value = status;
+                    modal.querySelector('#modal_executor').value = authUserName;
+                    modal.querySelector('#modal_notes').value = notes || '';
+                    modal.querySelector('#modal_outstanding').value = outstanding || '';
+                    modal.querySelector('#modal_bukti_pekerjaan').value = '';
+
+                    // Setup tampilan bukti
+                    const viewBuktiContainer = modal.querySelector('#view-bukti-container');
+                    const viewBuktiLink = modal.querySelector('#view-bukti-link');
+                    if (buktiPekerjaan && buktiPekerjaan !== '') {
+                        viewBuktiLink.setAttribute('href', buktiPekerjaan);
+                        viewBuktiContainer.style.display = 'block';
+                    } else {
+                        viewBuktiContainer.style.display = 'none';
+                    }
+
+                    // Setup Otorisasi UI
+                    const modalTitle = modal.querySelector('#updateTaskModalTitle');
+                    const statusSelect = modal.querySelector('#modal_status');
+                    const executorInput = modal.querySelector('#modal_executor');
+                    const notesTextarea = modal.querySelector('#modal_notes');
+                    const outstandingTextarea = modal.querySelector('#modal_outstanding');
+                    const uploadSection = modal.querySelector('#upload-bukti-section');
+                    const submitButton = modal.querySelector('#submit-task-update-btn');
+
+                    if (isAuthorized || isOpertaionAndIT) {
+                        modalTitle.textContent = 'Update Task Progress';
+                        statusSelect.disabled = false;
+                        executorInput.disabled = false;
+                        notesTextarea.disabled = false;
+                        outstandingTextarea.disabled = false;
+                        uploadSection.style.display = 'block';
+                        submitButton.style.display = 'block';
+                    } else {
+                        modalTitle.textContent = 'Lihat Progress Tugas';
+                        statusSelect.disabled = true;
+                        executorInput.disabled = true;
+                        notesTextarea.disabled = true;
+                        outstandingTextarea.disabled = true;
+                        uploadSection.style.display = 'none';
+                        submitButton.style.display = 'none';
+                    }
+                });
+            }
+
+            // 2. Handle Submit Form dengan AJAX (FIXED: Live Update Accordion)
+            if (updateTaskForm) {
+                updateTaskForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+
+                    const submitBtn = document.getElementById('submit-task-update-btn');
+                    const originalBtnText = submitBtn.innerHTML;
+
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML =
+                        `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Menyimpan...`;
+
+                    const formData = new FormData(this);
+                    const actionUrl = this.action;
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute(
+                        'content');
+
+                    fetch(actionUrl, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': csrfToken,
+                                'Accept': 'application/json'
+                            },
+                            body: formData
+                        })
+                        .then(response => {
+                            if (response.ok) {
+                                return response;
+                            }
+                            throw new Error('Network response was not ok.');
+                        })
+                        .then(() => {
+                            // === LOGIKA LIVE UPDATE DOM (FIXED) ===
+                            if (currentUpdateBtn) {
+                                const newStatus = document.getElementById('modal_status').value;
+                                const newNotes = document.getElementById('modal_notes').value;
+                                const newOutstanding = document.getElementById('modal_outstanding')
+                                    .value;
+                                const newExecutor = document.getElementById('modal_executor').value;
+
+                                // A. Update Atribut Tombol (untuk next click tanpa refresh)
+                                currentUpdateBtn.setAttribute('data-status', newStatus);
+                                currentUpdateBtn.setAttribute('data-notes', newNotes);
+                                currentUpdateBtn.setAttribute('data-outstanding', newOutstanding);
+                                currentUpdateBtn.setAttribute('data-executor', newExecutor);
+
+                                // B. Update Badge Status (Visual di List Modal / Tab)
+                                const container = currentUpdateBtn.closest('.component-list-item') ||
+                                    currentUpdateBtn.closest('.utp-list-item') ||
+                                    currentUpdateBtn.closest('.existing-task-item');
+
+                                if (container) {
+                                    let badge = container.querySelector('.component-status .badge') ||
+                                        container.querySelector('.badge');
+                                    if (badge) {
+                                        badge.className = `badge ${getBadgeClass(newStatus)}`;
+                                        badge.textContent = newStatus;
+                                    }
+                                }
+
+                                // C. [CRITICAL FIX] Update JSON Data di Tombol Main Page (Accordion)
+                                // Cek apakah update ini berasal dari dalam InfraDetailModal
+                                const infraDetailModalEl = document.getElementById('InfraDetailModal');
+
+                                // Jika tombol update ada di dalam modal detail (artinya ini PM/PK/Office/Panel)
+                                if (infraDetailModalEl && infraDetailModalEl.contains(
+                                    currentUpdateBtn)) {
+
+                                    // Ambil Info dari Header Modal Detail (Sumber Kebenaran)
+                                    const namaPloting = document.getElementById(
+                                        'detail_modal_nama_ploting').textContent.trim();
+                                    const namaKantong = document.getElementById(
+                                        'detail_modal_nama_kantong').textContent.trim();
+
+                                    // Selector SUPER SPESIFIK: Cari tombol berdasarkan Ploting DAN Kantong
+                                    // Menggunakan replace(") untuk safety jika ada quote di nama
+                                    const safePloting = namaPloting.replace(/"/g, '\\"');
+                                    const safeKantong = namaKantong.replace(/"/g, '\\"');
+
+                                    // Cari tombol di halaman utama
+                                    const mainPageBtn = document.querySelector(
+                                        `button[data-nama-ploting="${safePloting}"][data-nama-kantong="${safeKantong}"][data-tasks-json]`
+                                    );
+
+                                    if (mainPageBtn) {
+                                        const taskName = currentUpdateBtn.getAttribute('data-task');
+                                        // Parse JSON, update status task spesifik, lalu simpan balik
+                                        let jsonData = JSON.parse(mainPageBtn.getAttribute(
+                                            'data-tasks-json'));
+
+                                        // Helper Recursive Update
+                                        const updateJsonStatus = (obj) => {
+                                            for (let key in obj) {
+                                                // Cek exact match key dengan taskName
+                                                if (key === taskName && obj[key] && (obj[key]
+                                                        .status !== undefined || obj[key].id_task
+                                                        )) {
+                                                    obj[key].status = newStatus;
+                                                    return true;
+                                                } else if (typeof obj[key] === 'object') {
+                                                    if (updateJsonStatus(obj[key])) return true;
+                                                }
+                                            }
+                                            return false;
+                                        };
+
+                                        updateJsonStatus(jsonData);
+
+                                        // Simpan kembali JSON baru ke tombol main page
+                                        mainPageBtn.setAttribute('data-tasks-json', JSON.stringify(
+                                            jsonData));
+                                    } else {
+                                        console.warn('Main page button not found for update UI');
+                                    }
+                                }
+                            }
+
+                            // D. Tutup Modal Update
+                            const modalInstance = bootstrap.Modal.getInstance(updateTaskModalEl);
+                            if (modalInstance) {
+                                modalInstance.hide();
+                            }
+
+                            // E. HITUNG ULANG SEMUA PROGRESS BAR SEKARANG
+                            updateProgressUI();
+
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert('Terjadi kesalahan saat menyimpan data. Silakan coba lagi.');
+                        })
+                        .finally(() => {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = originalBtnText;
+                        });
+                });
+            }
+
+            // ============================================================
+            // LOGIKA MODAL LAINNYA
+            // ============================================================
+
             if (deleteGroupModal) {
                 deleteGroupModal.addEventListener('show.bs.modal', function(event) {
                     const button = event.relatedTarget;
                     const groupName = button.getAttribute('data-group-name');
                     const groupType = button.getAttribute('data-group-type');
-
                     const modal = this;
                     modal.querySelector('#groupNameToDelete').textContent = groupName;
                     modal.querySelector('#delete_group_name').value = groupName;
                     modal.querySelector('#delete_group_type').value = groupType;
                 });
             }
-            // [DIUBAH] Event listener untuk modal edit timeline
+
             if (editTimelineModal) {
                 editTimelineModal.addEventListener('show.bs.modal', function(event) {
                     const trigger = event.relatedTarget;
                     const type = trigger.getAttribute('data-type');
                     const startDate = trigger.getAttribute('data-start-date');
                     const endDate = trigger.getAttribute('data-end-date');
-
                     const modal = this;
                     const form = modal.querySelector('#editTimelineForm');
-
-                    // [DIUBAH] URL action form di-set secara dinamis
                     const urlTemplate =
                         "{{ route('tasks.v2.timeline.update', ['project_code' => $project_code, 'type' => ':type']) }}";
                     form.setAttribute('action', urlTemplate.replace(':type', type));
-
-                    // [DIUBAH] Judul modal dinamis
                     if (startDate && endDate) {
                         modal.querySelector('#EditTimelineModalLabel').textContent = 'Edit Timeline ' +
-                            type;
-                    } else {
-                        modal.querySelector('#EditTimelineModalLabel').textContent = 'Set Timeline ' +
-                            type;
-                    }
-
-                    modal.querySelector('#timeline_type_display').textContent = 'PENGERJAAN ' +
                         type;
-
-                    // Gunakan instance Flatpickr untuk set tanggal.
+                    } else {
+                        modal.querySelector('#EditTimelineModalLabel').textContent = 'Set Timeline ' + type;
+                    }
+                    modal.querySelector('#timeline_type_display').textContent = 'PENGERJAAN ' + type;
                     flatpickr(modal.querySelector('#timeline_start_date'), {
                         dateFormat: "Y-m-d"
                     }).setDate(startDate || null, true);
@@ -2827,241 +3155,114 @@
                     const button = event.relatedTarget;
                     const idTask = button.getAttribute('data-id-task');
                     const taskName = button.getAttribute('data-task-name');
-
                     const modal = this;
                     modal.querySelector('#taskNameToDelete').textContent = taskName;
                     modal.querySelector('#delete_existing_task_id').value = idTask;
                 });
             }
 
-            // [DIUBAH] Event listener untuk modal tambah UTP
             if (addUtpTaskModal) {
                 addUtpTaskModal.addEventListener('show.bs.modal', function(event) {
                     const button = event.relatedTarget;
                     const namaPloting = button.getAttribute('data-nama-ploting');
                     const namaKantong = button.getAttribute('data-nama-kantong');
-                    // data-tasks-json sudah tidak dipakai untuk kalkulasi, tapi mungkin masih dikirim.
-
                     const modal = this;
-
                     modal.querySelector('#add_utp_nama_ploting').value = namaPloting;
                     modal.querySelector('#add_utp_nama_kantong').value = namaKantong;
-                    // [FIX] Ganti ID yang salah
-                    // modal.querySelector('#utp_ploting_display').textContent = namaPloting;
-                    // Kosongkan field input teks untuk UTP baru
                     modal.querySelector('#utp_name_input').value = '';
                 });
             }
 
-
-            if (updateTaskModal) {
-                updateTaskModal.addEventListener('show.bs.modal', function(event) {
-                    const cell = event.relatedTarget.closest('button');
-                    if (!cell) return;
-                    const modal = this;
-
-                    // Ambil semua data dari atribut data-*
-                    const idTask = cell.getAttribute('data-id-task');
-                    const task = cell.getAttribute('data-task');
-                    const namaGate = cell.getAttribute('data-nama-gate'); // Ini adalah "Nama Akses"
-                    const status = cell.getAttribute('data-status');
-                    const notes = cell.getAttribute('data-notes');
-                    const outstanding = cell.getAttribute('data-outstanding');
-                    const buktiPekerjaan = cell.getAttribute('data-bukti-pekerjaan');
-
-                    // Isi field modal dengan data
-                    modal.querySelector('#modal_id_task').value = idTask;
-                    modal.querySelector('#modal_task').value = task;
-                    modal.querySelector('#modal_nama_gate').value = namaGate;
-                    modal.querySelector('#modal_status').value = status;
-                    modal.querySelector('#modal_executor').value = authUserName;
-                    modal.querySelector('#modal_notes').value = notes || '';
-                    modal.querySelector('#modal_outstanding').value = outstanding || '';
-                    modal.querySelector('#modal_bukti_pekerjaan').value = '';
-
-                    // Atur visibilitas dan status elemen berdasarkan peran pengguna
-                    const modalTitle = modal.querySelector('#updateTaskModalTitle');
-                    const statusSelect = modal.querySelector('#modal_status');
-                    const executorInput = modal.querySelector('#modal_executor');
-                    const notesTextarea = modal.querySelector('#modal_notes');
-                    const outstandingTextarea = modal.querySelector('#modal_outstanding');
-                    const uploadSection = modal.querySelector('#upload-bukti-section');
-                    const submitButton = modal.querySelector('#submit-task-update-btn');
-                    const viewBuktiContainer = modal.querySelector('#view-bukti-container');
-                    const viewBuktiLink = modal.querySelector('#view-bukti-link');
-
-                    // Logika untuk menampilkan/menyembunyikan link bukti
-                    if (buktiPekerjaan) {
-                        viewBuktiLink.setAttribute('href', buktiPekerjaan);
-                        viewBuktiContainer.style.display = 'block';
-                    } else {
-                        viewBuktiContainer.style.display = 'none';
-                    }
-
-                    // [PERUBAHAN] Logika pengecekan otorisasi
-                    // Pengguna yang berwenang: fungsionalitas penuh
-                    if (isAuthorized || isOpertaionAndIT) {
-                        modalTitle.textContent = 'Update Task Progress';
-                        statusSelect.disabled = false;
-                        executorInput.disabled = false;
-                        notesTextarea.disabled = false;
-                        outstandingTextarea.disabled = false;
-                        uploadSection.style.display = 'block';
-                        submitButton.style.display = 'block';
-                    } else {
-                        // Nonaktifkan jika tidak berwenang
-                        modalTitle.textContent = 'Lihat Progress Tugas';
-                        statusSelect.disabled = true;
-                        executorInput.disabled = true;
-                        notesTextarea.disabled = true;
-                        outstandingTextarea.disabled = true;
-                        uploadSection.style.display = 'none';
-                        submitButton.style.display = 'none';
-                    }
-                });
-            }
-
-            // [BARU] Event listener untuk Modal Detail Ploting Infra
+            // LOGIKA RENDER ISI MODAL DETAIL (PM/PK/Office)
             if (infraDetailModal) {
                 infraDetailModal.addEventListener('show.bs.modal', function(event) {
                     const button = event.relatedTarget;
                     const modal = this;
-
                     const namaPloting = button.getAttribute('data-nama-ploting');
                     const namaKantong = button.getAttribute('data-nama-kantong');
                     const tasksJson = button.getAttribute('data-tasks-json');
                     const tasksData = JSON.parse(tasksJson);
 
-                    // Set Judul Modal
                     modal.querySelector('#InfraDetailModalLabel').textContent = 'Detail Ploting: ' +
                         namaPloting;
-
-                    // Set Detail Info
                     modal.querySelector('#detail_modal_nama_ploting').textContent = namaPloting;
                     modal.querySelector('#detail_modal_nama_kantong').textContent = namaKantong;
 
-                    // Set data untuk tombol Edit Info
                     const editBtn = modal.querySelector('#detail_modal_edit_ploting_btn');
                     if (editBtn) {
                         editBtn.setAttribute('data-nama-ploting', namaPloting);
                         editBtn.setAttribute('data-nama-kantong', namaKantong);
                     }
 
-                    // [BARU] Set data untuk tombol Custom Task
                     const customTaskBtn = modal.querySelector('#detail_modal_add_custom_task_btn');
                     if (customTaskBtn) {
                         customTaskBtn.setAttribute('data-nama-ploting', namaPloting);
                         customTaskBtn.setAttribute('data-nama-kantong', namaKantong);
                     }
 
-
-                    // Buat daftar komponen
                     const componentList = modal.querySelector('#detail_modal_component_list');
-                    componentList.innerHTML = ''; // Kosongkan daftar sebelumnya
+                    componentList.innerHTML = '';
 
-                    // Buat ID unik untuk collapse UTP
-                    const utpCollapseId = 'utp-collapse-' + namaPloting.replace(/\s/g, '-');
+                    const utpCollapseId = 'utp-collapse-' + namaPloting.replace(/[^a-zA-Z0-9]/g, '-');
 
-
-                    // Loop melalui grup task (Penarikan Kabel, Pembuatan Pulau, Task Kustom)
                     for (const groupName in tasksData) {
                         const groupTasks = tasksData[groupName];
-
-                        // Buat header grup
                         const groupHeader = document.createElement('h6');
                         groupHeader.className = 'task-group-header';
                         groupHeader.textContent = groupName;
                         componentList.appendChild(groupHeader);
 
-                        // [DIUBAH] Implementasi desain baru untuk grup 'Penarikan / Piping Kabel'
                         if (groupName === 'Penarikan / Piping Kabel') {
-                            // 1. Task Statis (FO, Power, dll.)
                             for (const taskName in groupTasks) {
-                                if (taskName === 'UTP') continue; // Skip UTP Placeholder
-
+                                if (taskName === 'UTP') continue;
                                 const task = groupTasks[taskName];
                                 if (!task) continue;
-
                                 const status = task.status || 'Belum Dikerjakan';
                                 const badgeClass = getBadgeClass(status);
-
                                 const item = document.createElement('div');
                                 item.className = 'component-list-item';
-
-                                // Logika tombol dinamis (Update/Lihat)
                                 let actionButtonHtml = '';
                                 if (task.id_task) {
-                                    if (isAuthorized || isOpertaionAndIT) {
-                                        // Tombol "Update" untuk user berwenang
-                                        actionButtonHtml = `
-                                            <button class="btn btn-primary btn-sm update-task-btn"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#UpdateTaskModal"
-                                                    data-id-task="${task.id_task}"
-                                                    data-task="${taskName}"
-                                                    data-nama-gate="${namaPloting}"
-                                                    data-status="${status}"
-                                                    data-executor="${task.executor || ''}"
-                                                    data-notes="${task.notes || ''}"
-                                                    data-outstanding="${task.outstanding || ''}"
-                                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
-                                                Update
-                                            </button>
-                                            `;
-                                    } else {
-                                        // Tombol "Lihat" untuk user tidak berwenang
-                                        actionButtonHtml = `
-                                            <button class="btn btn-outline-secondary btn-sm update-task-btn"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#UpdateTaskModal"
-                                                    data-id-task="${task.id_task}"
-                                                    data-task="${taskName}"
-                                                    data-nama-gate="${namaPloting}"
-                                                    data-status="${status}"
-                                                    data-executor="${task.executor || ''}"
-                                                    data-notes="${task.notes || ''}"
-                                                    data-outstanding="${task.outstanding || ''}"
-                                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
-                                                Lihat
-                                            </button>
-                                            `;
-                                    }
+                                    const btnText = (isAuthorized || isOpertaionAndIT) ? 'Update' : 'Lihat';
+                                    const btnClass = (isAuthorized || isOpertaionAndIT) ? 'btn-primary' :
+                                        'btn-outline-secondary';
+                                    actionButtonHtml = `
+                                    <button class="btn ${btnClass} btn-sm update-task-btn"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#UpdateTaskModal"
+                                            data-id-task="${task.id_task}"
+                                            data-task="${taskName}"
+                                            data-nama-gate="${namaPloting}"
+                                            data-status="${status}"
+                                            data-executor="${task.executor || ''}"
+                                            data-notes="${task.notes || ''}"
+                                            data-outstanding="${task.outstanding || ''}"
+                                            data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
+                                        ${btnText}
+                                    </button>`;
                                 }
-
-
-                                item.innerHTML = `
-                                    <div>
-                                        <span class="component-name">${taskName}</span>
-                                    </div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
-                                        ${actionButtonHtml}
-                                    </div>
-                                    `;
+                                item.innerHTML = `<div><span class="component-name">${taskName}</span></div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
+                                    ${actionButtonHtml}
+                                </div>`;
                                 componentList.appendChild(item);
                             }
 
-                            // 2. Kontainer UTP - Desain baru (sesuai gambar)
                             const utpGroupContainer = document.createElement('div');
                             utpGroupContainer.className = 'utp-group-container';
-
                             const utpHeader = document.createElement('div');
                             utpHeader.className = 'utp-header-row';
-
-                            // Kontainer untuk Teks UTP dan tombol collapse
                             const utpToggle = document.createElement('a');
                             utpToggle.className = 'utp-collapse-toggle text-decoration-none text-dark';
                             utpToggle.setAttribute('data-bs-toggle', 'collapse');
                             utpToggle.setAttribute('href', '#' + utpCollapseId);
                             utpToggle.setAttribute('role', 'button');
-                            utpToggle.setAttribute('aria-expanded', 'true'); // Default open
+                            utpToggle.setAttribute('aria-expanded', 'true');
                             utpToggle.setAttribute('aria-controls', utpCollapseId);
+                            utpToggle.innerHTML =
+                                `<span>UTP <i class="bi bi-caret-up-fill" style="font-size: 0.8rem;"></i></span>`;
 
-                            utpToggle.innerHTML = `
-                                <span>UTP <i class="bi bi-caret-up-fill" style="font-size: 0.8rem;"></i></span>
-                            `;
-
-                            // Tambah tombol buat UTP baru
                             if (isAuthorized || isOpertaionAndIT) {
                                 const addUtpButton = document.createElement('button');
                                 addUtpButton.className = 'btn btn-success btn-sm';
@@ -3070,18 +3271,15 @@
                                 addUtpButton.setAttribute('data-bs-target', '#AddUtpTaskModal');
                                 addUtpButton.setAttribute('data-nama-ploting', namaPloting);
                                 addUtpButton.setAttribute('data-nama-kantong', namaKantong);
-                                // Kirim data UTP tasks saat ini (tidak lagi untuk kalkulasi, tapi untuk context)
                                 addUtpButton.setAttribute('data-tasks-json', JSON.stringify({
                                     UTP: groupTasks['UTP']
                                 }));
-                                addUtpButton.textContent = 'tambah UTP'; // Sesuai gambar
+                                addUtpButton.textContent = 'tambah UTP';
                                 utpHeader.appendChild(addUtpButton);
                             }
-
                             utpHeader.prepend(utpToggle);
                             utpGroupContainer.appendChild(utpHeader);
 
-                            // Ganti icon caret saat collapse diaktifkan/dinonaktifkan
                             utpToggle.addEventListener('click', function() {
                                 const icon = this.querySelector('i');
                                 if (this.classList.contains('collapsed')) {
@@ -3093,64 +3291,48 @@
                                 }
                             });
 
-
-                            // 3. Konten Collapse (Daftar Task UTP)
                             const utpCollapseContent = document.createElement('div');
                             utpCollapseContent.id = utpCollapseId;
-                            utpCollapseContent.className = 'collapse show'; // Default terbuka
-
+                            utpCollapseContent.className = 'collapse show';
                             const utpTasks = groupTasks['UTP'];
 
-                            if (Object.keys(utpTasks).length > 0) {
+                            if (utpTasks && Object.keys(utpTasks).length > 0) {
                                 for (const utpTaskName in utpTasks) {
                                     const utpTask = utpTasks[utpTaskName];
                                     const status = utpTask.status || 'Belum Dikerjakan';
                                     const badgeClass = getBadgeClass(status);
-
                                     const li = document.createElement('div');
                                     li.className = 'utp-list-item';
-
-                                    // Konten kiri: Nama Task
                                     const taskNameSpan = document.createElement('span');
                                     taskNameSpan.className = 'fw-bold';
                                     taskNameSpan.textContent = utpTaskName;
                                     li.appendChild(taskNameSpan);
-
-                                    // Konten kanan: Badge Status dan Tombol Update/Lihat
                                     const rightContent = document.createElement('div');
                                     rightContent.className = 'd-flex align-items-center gap-1';
-
-                                    const statusBadge =
+                                    rightContent.innerHTML +=
                                         `<span class="badge ${badgeClass}">${status}</span>`;
-                                    rightContent.innerHTML += statusBadge;
-
-                                    let actionButtonHtml = '';
                                     const btnText = (isAuthorized || isOpertaionAndIT) ? 'Update' : 'Lihat';
                                     const btnClass = (isAuthorized || isOpertaionAndIT) ? 'btn-primary' :
                                         'btn-outline-secondary';
-
-                                    actionButtonHtml = `
-                                        <button class="btn btn-sm ${btnClass} py-0 px-2 update-task-btn"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#UpdateTaskModal"
-                                                data-id-task="${utpTask.id_task}"
-                                                data-task="${utpTaskName}"
-                                                data-nama-gate="${namaPloting}"
-                                                data-status="${status}"
-                                                data-executor="${utpTask.executor || ''}"
-                                                data-notes="${utpTask.notes || ''}"
-                                                data-outstanding="${utpTask.outstanding || ''}"
-                                                data-bukti-pekerjaan="${utpTask.bukti_pekerjaan || ''}">
-                                            ${btnText}
-                                        </button>
-                                    `;
+                                    const actionButtonHtml = `
+                                    <button class="btn btn-sm ${btnClass} py-0 px-2 update-task-btn"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#UpdateTaskModal"
+                                            data-id-task="${utpTask.id_task}"
+                                            data-task="${utpTaskName}"
+                                            data-nama-gate="${namaPloting}"
+                                            data-status="${status}"
+                                            data-executor="${utpTask.executor || ''}"
+                                            data-notes="${utpTask.notes || ''}"
+                                            data-outstanding="${utpTask.outstanding || ''}"
+                                            data-bukti-pekerjaan="${utpTask.bukti_pekerjaan || ''}">
+                                        ${btnText}
+                                    </button>`;
                                     rightContent.innerHTML += actionButtonHtml;
-
                                     li.appendChild(rightContent);
                                     utpCollapseContent.appendChild(li);
                                 }
                                 utpGroupContainer.appendChild(utpCollapseContent);
-
                             } else {
                                 const p = document.createElement('p');
                                 p.className = 'text-muted small px-2 collapse show';
@@ -3158,70 +3340,40 @@
                                 utpCollapseContent.appendChild(p);
                                 utpGroupContainer.appendChild(utpCollapseContent);
                             }
-
                             componentList.appendChild(utpGroupContainer);
-
                         } else {
-                            // 4. Task Grup Lain (Pembuatan Pulau Pos, Task Kustom) - TIDAK BERUBAH
                             for (const taskName in groupTasks) {
                                 const task = groupTasks[taskName];
                                 if (!task) continue;
-
                                 const status = task.status || 'Belum Dikerjakan';
                                 const badgeClass = getBadgeClass(status);
-
                                 const item = document.createElement('div');
                                 item.className = 'component-list-item';
-
-                                // [PERUBAHAN] Logika tombol dinamis (Update/Lihat)
                                 let actionButtonHtml = '';
                                 if (task.id_task) {
-                                    if (isAuthorized || isOpertaionAndIT) {
-                                        // Tombol "Update" untuk user berwenang
-                                        actionButtonHtml = `
-                                            <button class="btn btn-primary btn-sm update-task-btn"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#UpdateTaskModal"
-                                                    data-id-task="${task.id_task}"
-                                                    data-task="${taskName}"
-                                                    data-nama-gate="${namaPloting}"
-                                                    data-status="${status}"
-                                                    data-executor="${task.executor || ''}"
-                                                    data-notes="${task.notes || ''}"
-                                                    data-outstanding="${task.outstanding || ''}"
-                                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
-                                                Update
-                                            </button>
-                                            `;
-                                    } else {
-                                        // Tombol "Lihat" untuk user tidak berwenang
-                                        actionButtonHtml = `
-                                            <button class="btn btn-outline-secondary btn-sm update-task-btn"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#UpdateTaskModal"
-                                                    data-id-task="${task.id_task}"
-                                                    data-task="${taskName}"
-                                                    data-nama-gate="${namaPloting}"
-                                                    data-status="${status}"
-                                                    data-executor="${task.executor || ''}"
-                                                    data-notes="${task.notes || ''}"
-                                                    data-outstanding="${task.outstanding || ''}"
-                                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
-                                                Lihat
-                                            </button>
-                                            `;
-                                    }
+                                    const btnText = (isAuthorized || isOpertaionAndIT) ? 'Update' : 'Lihat';
+                                    const btnClass = (isAuthorized || isOpertaionAndIT) ? 'btn-primary' :
+                                        'btn-outline-secondary';
+                                    actionButtonHtml = `
+                                    <button class="btn ${btnClass} btn-sm update-task-btn"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#UpdateTaskModal"
+                                            data-id-task="${task.id_task}"
+                                            data-task="${taskName}"
+                                            data-nama-gate="${namaPloting}"
+                                            data-status="${status}"
+                                            data-executor="${task.executor || ''}"
+                                            data-notes="${task.notes || ''}"
+                                            data-outstanding="${task.outstanding || ''}"
+                                            data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
+                                        ${btnText}
+                                    </button>`;
                                 }
-
-                                item.innerHTML = `
-                                    <div>
-                                        <span class="component-name">${taskName}</span>
-                                    </div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
-                                        ${actionButtonHtml}
-                                    </div>
-                                    `;
+                                item.innerHTML = `<div><span class="component-name">${taskName}</span></div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
+                                    ${actionButtonHtml}
+                                </div>`;
                                 componentList.appendChild(item);
                             }
                         }
@@ -3229,13 +3381,11 @@
                 });
             }
 
-            // [BARU] Event listener untuk Modal Edit Info Ploting
             if (editPlotingInfoModal) {
                 editPlotingInfoModal.addEventListener('show.bs.modal', function(event) {
                     const cell = event.relatedTarget;
                     const namaPloting = cell.getAttribute('data-nama-ploting');
                     const namaKantong = cell.getAttribute('data-nama-kantong');
-
                     const modal = this;
                     modal.querySelector('#edit_ploting_old_nama_ploting').value = namaPloting;
                     modal.querySelector('#edit_ploting_nama_ploting').value = namaPloting;
@@ -3243,27 +3393,22 @@
                 });
             }
 
-            // [BARU] Event listener untuk Modal Delete Ploting
             if (deletePlotingModal) {
                 deletePlotingModal.addEventListener('show.bs.modal', function(event) {
                     const button = event.relatedTarget;
                     const namaPloting = button.getAttribute('data-nama-ploting');
-
                     const modal = this;
                     modal.querySelector('#plotingNameToDelete').textContent = namaPloting;
                     modal.querySelector('#delete_ploting_nama_ploting').value = namaPloting;
                 });
             }
 
-            // [BARU] Event listener untuk Modal Tambah Task Kustom
             if (addCustomInfraTaskModal) {
                 addCustomInfraTaskModal.addEventListener('show.bs.modal', function(event) {
-                    const button = event.relatedTarget; // Tombol yang memicu modal
+                    const button = event.relatedTarget;
                     if (!button) return;
-
                     const namaPloting = button.getAttribute('data-nama-ploting');
                     const namaKantong = button.getAttribute('data-nama-kantong');
-
                     const modal = this;
                     modal.querySelector('#add_custom_nama_ploting').value = namaPloting;
                     modal.querySelector('#add_custom_nama_kantong').value = namaKantong;
@@ -3271,26 +3416,19 @@
                 });
             }
 
-            // [BARU] Event listener untuk tombol View HOM
             if (viewLatestHomBtn) {
                 viewLatestHomBtn.addEventListener('click', function() {
                     let historyUrl = "{{ route('hom.index', ['project_code' => ':projectCode']) }}";
                     historyUrl = historyUrl.replace(':projectCode', projectCode);
-
                     this.disabled = true;
                     this.innerHTML = `<i class="bi bi-hourglass-split me-2"></i> Loading...`;
-
                     fetch(historyUrl)
-                        .then(response => {
-                            if (!response.ok) {
-                                throw new Error('Gagal mengambil data riwayat HOM.');
-                            }
-                            return response.json();
-                        })
+                        .then(response => response.ok ? response.json() : Promise.reject(
+                            'Gagal ambil data'))
                         .then(data => {
                             const histories = data.history;
                             if (histories && histories.length > 0) {
-                                const latestHom = histories[0]; // Ambil yang terbaru
+                                const latestHom = histories[0];
                                 let viewUrl = "{{ route('hom.show', ['id' => ':id']) }}";
                                 viewUrl = viewUrl.replace(':id', latestHom.id);
                                 window.open(viewUrl, '_blank');
@@ -3307,7 +3445,7 @@
                             this.innerHTML = `<i class="bi bi-eye-fill me-2"></i> View HOM`;
                         })
                         .catch(error => {
-                            console.error('Error fetching latest HOM:', error);
+                            console.error('Error:', error);
                             this.innerHTML =
                                 `<i class="bi bi-exclamation-triangle-fill me-2"></i> Error`;
                             setTimeout(() => {
@@ -3321,93 +3459,52 @@
             if (homHistoryModalEl) {
                 homHistoryModalEl.addEventListener('show.bs.modal', function() {
                     const historyTableBody = document.getElementById('hom_history_table_body');
-
                     historyTableBody.innerHTML =
-                        `<tr><td colspan="4" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
-
+                        `<tr><td colspan="4" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"></div></td></tr>`;
                     let historyUrl = "{{ route('hom.index', ['project_code' => ':projectCode']) }}";
                     historyUrl = historyUrl.replace(':projectCode', projectCode);
-
                     fetch(historyUrl)
-                        .then(response => {
-                            if (!response.ok) {
-                                throw new Error('Gagal mengambil data riwayat HOM.');
-                            }
-                            return response.json();
-                        })
+                        .then(response => response.ok ? response.json() : Promise.reject('Gagal'))
                         .then(data => {
                             historyTableBody.innerHTML = '';
                             const histories = data.history;
-
                             if (histories && histories.length > 0) {
                                 histories.forEach(history => {
                                     let viewUrl = "{{ route('hom.show', ['id' => ':id']) }}";
                                     viewUrl = viewUrl.replace(':id', history.id);
-
                                     const uploadDate = new Date(history.created_at)
-                                        .toLocaleString('id-ID', {
-                                            day: '2-digit',
-                                            month: 'short',
-                                            year: 'numeric',
-                                            hour: '2-digit',
-                                            minute: '2-digit'
-                                        });
-
+                                        .toLocaleString('id-ID');
                                     const uploaderName = history.uploader ? history.uploader
                                         .name : 'N/A';
-
-                                    const row = `
-                                        <tr>
-                                            <td>${uploadDate}</td>
-                                            <td>${history.original_name}</td>
-                                            <td>${uploaderName}</td>
-                                            <td>
-                                                <a href="${viewUrl}" target="_blank" class="btn btn-primary btn-sm">
-                                                    <i class="bi bi-eye-fill me-1"></i> View PDF
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    `;
+                                    const row =
+                                        `<tr><td>${uploadDate}</td><td>${history.original_name}</td><td>${uploaderName}</td><td><a href="${viewUrl}" target="_blank" class="btn btn-primary btn-sm"><i class="bi bi-eye-fill me-1"></i> View PDF</a></td></tr>`;
                                     historyTableBody.insertAdjacentHTML('beforeend', row);
-
                                 });
                             } else {
                                 historyTableBody.innerHTML =
                                     `<tr><td colspan="4" class="text-center text-muted">Belum ada riwayat file HOM.</td></tr>`;
                             }
                         })
-                        .catch(error => {
-                            console.error('Error fetching HOM history:', error);
+                        .catch(() => {
                             historyTableBody.innerHTML =
                                 `<tr><td colspan="4" class="text-center text-danger">Terjadi kesalahan saat memuat riwayat.</td></tr>`;
                         });
                 });
             }
 
-            // [BARU] Event listener untuk tombol View RAB
             if (viewLatestRabBtn) {
                 viewLatestRabBtn.addEventListener('click', function() {
-                    let historyUrl =
-                        "{{ route('rab.index', ['project_code' => ':projectCode']) }}"; // [DIUBAH] route('rab.index')
+                    let historyUrl = "{{ route('rab.index', ['project_code' => ':projectCode']) }}";
                     historyUrl = historyUrl.replace(':projectCode', projectCode);
-
                     this.disabled = true;
                     this.innerHTML = `<i class="bi bi-hourglass-split me-2"></i> Loading...`;
-
                     fetch(historyUrl)
-                        .then(response => {
-                            if (!response.ok) {
-                                throw new Error(
-                                    'Gagal mengambil data riwayat RAB.'); // [DIUBAH] Pesan error
-                            }
-                            return response.json();
-                        })
+                        .then(response => response.ok ? response.json() : Promise.reject('Gagal'))
                         .then(data => {
                             const histories = data.history;
                             if (histories && histories.length > 0) {
-                                const latestRab = histories[0]; // Ambil yang terbaru
-                                let viewUrl =
-                                    "{{ route('rab.show', ['id' => ':id']) }}"; // [DIUBAH] route('rab.show')
+                                const latestRab = histories[0];
+                                let viewUrl = "{{ route('rab.show', ['id' => ':id']) }}";
                                 viewUrl = viewUrl.replace(':id', latestRab.id);
                                 window.open(viewUrl, '_blank');
                             } else {
@@ -3415,142 +3512,88 @@
                                 setTimeout(() => {
                                     this.disabled = false;
                                     this.innerHTML =
-                                        `<i class="bi bi-eye-fill me-2"></i> View RAB`; // [DIUBAH] Teks tombol
+                                        `<i class="bi bi-eye-fill me-2"></i> View RAB`;
                                 }, 2000);
                                 return;
                             }
                             this.disabled = false;
-                            this.innerHTML =
-                                `<i class="bi bi-eye-fill me-2"></i> View RAB`; // [DIUBAH] Teks tombol
+                            this.innerHTML = `<i class="bi bi-eye-fill me-2"></i> View RAB`;
                         })
                         .catch(error => {
-                            console.error('Error fetching latest RAB:', error); // [DIUBAH] Pesan error
                             this.innerHTML =
                                 `<i class="bi bi-exclamation-triangle-fill me-2"></i> Error`;
                             setTimeout(() => {
                                 this.disabled = false;
-                                this.innerHTML =
-                                    `<i class="bi bi-eye-fill me-2"></i> View RAB`; // [DIUBAH] Teks tombol
+                                this.innerHTML = `<i class="bi bi-eye-fill me-2"></i> View RAB`;
                             }, 2000);
                         });
                 });
             }
 
-            // [BARU] Event listener untuk memuat history RAB
             if (rabHistoryModalEl) {
                 rabHistoryModalEl.addEventListener('show.bs.modal', function() {
-                    const historyTableBody = document.getElementById(
-                        'rab_history_table_body'); // [DIUBAH] ID Table body
-
+                    const historyTableBody = document.getElementById('rab_history_table_body');
                     historyTableBody.innerHTML =
-                        `<tr><td colspan="4" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
-
-                    let historyUrl =
-                        "{{ route('rab.index', ['project_code' => ':projectCode']) }}"; // [DIUBAH] route('rab.index')
+                        `<tr><td colspan="4" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"></div></td></tr>`;
+                    let historyUrl = "{{ route('rab.index', ['project_code' => ':projectCode']) }}";
                     historyUrl = historyUrl.replace(':projectCode', projectCode);
-
                     fetch(historyUrl)
-                        .then(response => {
-                            if (!response.ok) {
-                                throw new Error(
-                                    'Gagal mengambil data riwayat RAB.'); // [DIUBAH] Pesan error
-                            }
-                            return response.json();
-                        })
+                        .then(response => response.ok ? response.json() : Promise.reject('Gagal'))
                         .then(data => {
                             historyTableBody.innerHTML = '';
                             const histories = data.history;
-
                             if (histories && histories.length > 0) {
                                 histories.forEach(history => {
-                                    let viewUrl =
-                                        "{{ route('rab.show', ['id' => ':id']) }}"; // [DIUBAH] route('rab.show')
+                                    let viewUrl = "{{ route('rab.show', ['id' => ':id']) }}";
                                     viewUrl = viewUrl.replace(':id', history.id);
-
                                     const uploadDate = new Date(history.created_at)
-                                        .toLocaleString('id-ID', {
-                                            day: '2-digit',
-                                            month: 'short',
-                                            year: 'numeric',
-                                            hour: '2-digit',
-                                            minute: '2-digit'
-                                        });
-
+                                        .toLocaleString('id-ID');
                                     const uploaderName = history.uploader ? history.uploader
                                         .name : 'N/A';
-
-                                    const row = `
-                                        <tr>
-                                            <td>${uploadDate}</td>
-                                            <td>${history.original_name}</td>
-                                            <td>${uploaderName}</td>
-                                            <td>
-                                                <a href="${viewUrl}" target="_blank" class="btn btn-primary btn-sm">
-                                                    <i class="bi bi-eye-fill me-1"></i> View PDF
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    `;
+                                    const row =
+                                        `<tr><td>${uploadDate}</td><td>${history.original_name}</td><td>${uploaderName}</td><td><a href="${viewUrl}" target="_blank" class="btn btn-primary btn-sm"><i class="bi bi-eye-fill me-1"></i> View PDF</a></td></tr>`;
                                     historyTableBody.insertAdjacentHTML('beforeend', row);
                                 });
                             } else {
                                 historyTableBody.innerHTML =
-                                    `<tr><td colspan="4" class="text-center text-muted">Belum ada riwayat file RAB.</td></tr>`; // [DIUBAH] Teks
+                                    `<tr><td colspan="4" class="text-center text-muted">Belum ada riwayat file RAB.</td></tr>`;
                             }
                         })
-                        .catch(error => {
-                            console.error('Error fetching RAB history:', error); // [DIUBAH] Pesan error
+                        .catch(() => {
                             historyTableBody.innerHTML =
                                 `<tr><td colspan="4" class="text-center text-danger">Terjadi kesalahan saat memuat riwayat.</td></tr>`;
                         });
                 });
             }
 
-
-            // Event listener untuk Project History
-            projectHistoryModalEl.addEventListener('show.bs.modal', function() {
-                const historyTableBody = document.getElementById('project_history_table_body');
-
-                historyTableBody.innerHTML =
-                    `<tr><td colspan="6" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
-
-                let historyUrl = "{{ route('project.history', ['project_code' => ':projectCode']) }}";
-                historyUrl = historyUrl.replace(':projectCode', projectCode);
-
-                fetch(historyUrl)
-                    .then(response => {
-                        if (!response.ok) {
-                            throw new Error('Gagal mengambil data riwayat proyek.');
-                        }
-                        return response.json();
-                    })
-                    .then(data => {
-                        historyTableBody.innerHTML = '';
-                        if (data.length > 0) {
-                            data.forEach(history => {
-                                const row = `
-                                    <tr>
-                                        <td>${history.tanggal}</td>
-                                        <td>${history.executor}</td>
-                                        <td>${history.action}</td>
-                                        <td>${history.activity}</td>
-                                        <td>${history.keterangan}</td>
-                                        <td>${history.outstanding}</td>
-                                    </tr>
-                                `;
-                                historyTableBody.insertAdjacentHTML('beforeend', row);
-                            });
-                        } else {
+            if (projectHistoryModalEl) {
+                projectHistoryModalEl.addEventListener('show.bs.modal', function() {
+                    const historyTableBody = document.getElementById('project_history_table_body');
+                    historyTableBody.innerHTML =
+                        `<tr><td colspan="6" class="text-center">Memuat riwayat... <div class="spinner-border spinner-border-sm" role="status"></div></td></tr>`;
+                    let historyUrl = "{{ route('project.history', ['project_code' => ':projectCode']) }}";
+                    historyUrl = historyUrl.replace(':projectCode', projectCode);
+                    fetch(historyUrl)
+                        .then(response => response.ok ? response.json() : Promise.reject('Gagal'))
+                        .then(data => {
+                            historyTableBody.innerHTML = '';
+                            if (data.length > 0) {
+                                data.forEach(history => {
+                                    const row =
+                                        `<tr><td>${history.tanggal}</td><td>${history.executor}</td><td>${history.action}</td><td>${history.activity}</td><td>${history.keterangan}</td><td>${history.outstanding}</td></tr>`;
+                                    historyTableBody.insertAdjacentHTML('beforeend', row);
+                                });
+                            } else {
+                                historyTableBody.innerHTML =
+                                    `<tr><td colspan="6" class="text-center text-muted">Belum ada riwayat untuk proyek ini.</td></tr>`;
+                            }
+                        })
+                        .catch(error => {
                             historyTableBody.innerHTML =
-                                `<tr><td colspan="6" class="text-center text-muted">Belum ada riwayat untuk proyek ini.</td></tr>`;
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error fetching project history:', error);
-                        historyTableBody.innerHTML =
-                            `<tr><td colspan="6" class="text-center text-danger">Terjadi kesalahan saat memuat riwayat.</td></tr>`;
-                    });
-            });
+                                `<tr><td colspan="6" class="text-center text-danger">Terjadi kesalahan saat memuat riwayat.</td></tr>`;
+                        });
+                });
+            }
         });
     </script>
 </body>
