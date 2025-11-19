@@ -114,6 +114,14 @@
 
             }
 
+            /* **PERBAIKAN MARGIN HALAMAN BARU** */
+            /* Pastikan kontainer utama seperti tabel dan signature memiliki margin atas yang jelas */
+            /* Ini membantu mencegah konten menempel di tepi atas pada halaman kedua dan seterusnya. */
+            .table-bordered,
+            .signature-container {
+                margin-top: 15px !important;
+            }
+
 
             head>title {
                 display: none;
@@ -170,6 +178,8 @@
         .signature-container {
             margin-top: 50px;
             font-size: 14px;
+            /* Pastikan kontainer tanda tangan tidak terbagi oleh pemisah halaman */
+            page-break-inside: avoid;
         }
 
         .signature-controls {
@@ -201,28 +211,30 @@
         }
 
         .signature-grid {
-            display: flex;
-            text-align: center;
-            flex-wrap: wrap;
-
+            /* Perubahan: Menggunakan Grid untuk tata letak yang lebih responsif */
+            display: grid;
+            /* Auto-fit akan mencoba menampung sebanyak mungkin blok dalam 1 baris */
+            /* Mengubah minmax ke 150px agar muat 5 blok dalam satu baris A4 landscape */
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
             gap: 20px;
-
             padding: 0 10px;
-
+            text-align: center;
         }
 
         .signature-block {
-            flex: 1 1 220px;
-
-            max-width: 280px;
-
+            /* max-width: 280px; <-- Disesuaikan agar lebih ringkas */
+            max-width: 100%;
             display: flex;
             flex-direction: column;
+            align-items: center;
+            /* Memastikan isinya di tengah */
         }
 
         .signature-block .signature-label {
-            margin-bottom: 80px;
+            /* Mengurangi margin bawah agar lebih ringkas, dari 60px ke 50px */
+            margin-bottom: 50px;
             border-bottom: none;
+            width: 100%;
         }
 
         .signature-block input {
@@ -230,7 +242,8 @@
             border-bottom: 1px solid #000;
             text-align: center;
             font-weight: bold;
-            width: 100%;
+            width: 90%;
+            /* Menggunakan 90% agar ada sedikit padding/margin */
             margin-bottom: 5px;
             background-color: transparent;
         }
@@ -612,15 +625,8 @@
             function generateSignatures(count) {
                 signatureGrid.innerHTML = '';
 
-
-                if (count === 1) {
-                    signatureGrid.style.justifyContent = 'center';
-                } else if (count === 2) {
-                    signatureGrid.style.justifyContent = 'space-around';
-                } else {
-                    signatureGrid.style.justifyContent = 'space-between';
-                }
-
+                // Logika flex/justifyContent dihapus karena diganti dengan CSS Grid
+                // untuk tata letak yang lebih fleksibel.
 
                 for (let i = 0; i < count; i++) {
                     const signatureBlock = document.createElement('div');
