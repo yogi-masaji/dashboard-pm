@@ -41,13 +41,14 @@
             }
         }
 
-        $doc_number_part = 'IT.' . $submission_date_title->format('Y.m.d') . '.' . $project->id_por_ir;
-
+        // Format default jika tidak ada inputan manual
         $default_doc_from_breakdown = 'IT.' . $submission_date_title->format('Y.m.d') . '.' . $project->id_por_ir;
 
         if ($type == 'IR') {
+            // Gunakan nomor IR yang ditemukan, jika null gunakan default IT
             $doc_number_part = $nomor_ir_found ?? $default_doc_from_breakdown;
         } else {
+            // Gunakan nomor POR yang ditemukan, jika null gunakan default IT
             $doc_number_part = $nomor_por_found ?? $default_doc_from_breakdown;
         }
 
@@ -354,15 +355,15 @@
 
                 $default_doc_from_breakdown = 'IT.' . $submission_date->format('Y.m.d') . '.' . $project->id_por_ir;
 
+                // [MODIFIKASI - PERBAIKAN BUG]
+                // Hapus logika yang memaksa overwrite jika string diawali 'IR.' atau 'POR.'
+                // Biarkan nilai dari DB ($nomor_ir_found / $nomor_por_found) tampil apa adanya.
+
                 $value_ir = $nomor_ir_found ?? $default_doc_from_breakdown;
-                if (str_starts_with($value_ir, 'IR.')) {
-                    $value_ir = $default_doc_from_breakdown;
-                }
+                // [DIHAPUS] if (str_starts_with($value_ir, 'IR.')) { $value_ir = ... }
 
                 $value_por = $nomor_por_found ?? $default_doc_from_breakdown;
-                if (str_starts_with($value_por, 'POR.')) {
-                    $value_por = $default_doc_from_breakdown;
-                }
+                // [DIHAPUS] if (str_starts_with($value_por, 'POR.')) { $value_por = ... }
             @endphp
             <div style="margin-top: 5px; text-align: right;">
                 <h6 class="fw-bold">
