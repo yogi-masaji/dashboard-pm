@@ -403,6 +403,42 @@
                         <div class="mb-3">
                             <strong>Notes:</strong> <span class="text-muted">{{ $notes }}</span>
                         </div>
+                        <div class="row">
+                            <!-- Akses PM -->
+                            <div class="col-6 mb-4">
+                                <h6>Akses PM</h6>
+                                @if (isset($project->access_details['PM']) && count($project->access_details['PM']) > 0)
+                                    @foreach ($project->access_details['PM'] as $item)
+                                        <div class="mb-1">
+                                            <span class="badge bg-primary">
+                                                {{ $item['type'] }} : {{ $item['quantity'] }}
+                                            </span>
+                                        </div>
+                                    @endforeach
+                                @else
+                                    <p class="text-muted">Tidak ada data PM.</p>
+                                @endif
+
+                            </div>
+
+                            <!-- Akses PK -->
+                            <div class="col-6 mb-4">
+                                <h6>Akses PK</h6>
+                                @if (isset($project->access_details['PK']) && count($project->access_details['PM']) > 0)
+                                    @foreach ($project->access_details['PK'] as $item)
+                                        <div class="mb-1">
+                                            <span class="badge bg-primary">
+                                                {{ $item['type'] }} : {{ $item['quantity'] }}
+                                            </span>
+                                        </div>
+                                    @endforeach
+                                @else
+                                    <p class="text-muted">Tidak ada data PM.</p>
+                                @endif
+
+                            </div>
+                        </div>
+
                     </div>
                 </div>
 
@@ -1191,16 +1227,16 @@
                                 <div id="detail_modal_component_list" class="px-2">
                                     <!-- Daftar komponen akan di-generate oleh JavaScript di sini -->
                                     <!-- Contoh item:
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div class="component-list-item">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <span class="component-name">DISPENSER</span>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <div class="d-flex align-items-center gap-2">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <button class="btn btn-primary btn-sm">Update</button>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                -->
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <div class="component-list-item">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <span class="component-name">DISPENSER</span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="d-flex align-items-center gap-2">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <button class="btn btn-primary btn-sm">Update</button>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        -->
                                 </div>
                             </div>
                         </div>
@@ -2449,7 +2485,7 @@
                                         // Format text content biasanya "Gate A (PM)" -> kita ambil Gate A nya saja atau gunakan atribut data
                                         // Cara lebih aman: cari tombol edit yang punya data-nama-gate
                                         const editBtn = document.getElementById(
-                                        'detail_modal_edit_btn');
+                                            'detail_modal_edit_btn');
                                         if (editBtn) {
                                             const realNamaGate = editBtn.getAttribute('data-nama-gate');
 
@@ -2459,7 +2495,7 @@
                                             const safeNamaGate = realNamaGate.replace(/"/g, '\\"');
                                             const mainPageBtn = document.querySelector(
                                                 `button[data-nama-gate="${safeNamaGate}"][data-tasks-json]`
-                                                );
+                                            );
 
                                             if (mainPageBtn) {
                                                 const taskName = currentUpdateBtn.getAttribute(
@@ -2516,7 +2552,7 @@
                     const taskColumns = @json($taskColumns); // Ambil dari PHP
 
                     modal.querySelector('#AssetDetailModalLabel').textContent = 'Detail Access: ' +
-                    namaGate;
+                        namaGate;
                     modal.querySelector('#detail_modal_nama_gate').textContent = namaGate + ' (' +
                         tipeGate + ')';
                     modal.querySelector('#detail_modal_ip').textContent = ip;
@@ -2617,7 +2653,7 @@
                         'data-nama-gate');
                     modal.querySelector('#edit_gate_nama_gate').value = btn.getAttribute('data-nama-gate');
                     modal.querySelector('#edit_gate_ip_address').value = btn.getAttribute(
-                    'data-ip-address');
+                        'data-ip-address');
                     modal.querySelector('#edit_gate_nama_kantong').value = btn.getAttribute(
                         'data-nama-kantong');
                 });
@@ -2629,7 +2665,7 @@
                 deleteGateModal.addEventListener('show.bs.modal', function(event) {
                     const btn = event.relatedTarget;
                     this.querySelector('#gateNameToDelete').textContent = btn.getAttribute(
-                    'data-nama-gate');
+                        'data-nama-gate');
                     this.querySelector('#delete_gate_nama_gate').value = btn.getAttribute('data-nama-gate');
                 });
             }
@@ -2714,7 +2750,7 @@
                                 let name = h.uploader ? h.uploader.name : 'N/A';
                                 tbody.insertAdjacentHTML('beforeend',
                                     `<tr><td>${date}</td><td>${h.original_name}</td><td>${name}</td><td><a href="${viewUrl}" target="_blank" class="btn btn-primary btn-sm">View</a></td></tr>`
-                                    );
+                                );
                             });
                         } else {
                             tbody.innerHTML =
@@ -2738,7 +2774,7 @@
                             data.forEach(h => {
                                 tbody.insertAdjacentHTML('beforeend',
                                     `<tr><td>${h.tanggal}</td><td>${h.executor}</td><td>${h.action}</td><td>${h.activity}</td><td>${h.keterangan}</td><td>${h.outstanding}</td></tr>`
-                                    );
+                                );
                             });
                         } else {
                             tbody.innerHTML =

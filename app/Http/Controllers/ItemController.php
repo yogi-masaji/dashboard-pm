@@ -1389,4 +1389,49 @@ class ItemController extends Controller
         return redirect()->route('edititem', ['project_code' => $projectCode])
             ->with('success', 'Pengajuan Versi ' . $newVersion . ' berhasil dibuat.');
     }
+
+    /**
+     * [BARU] Menghapus seluruh submission berdasarkan versi.
+     */
+    public function destroySubmission(Request $request, $projectCode, $version)
+    {
+        // Pastikan project ada
+        $project = Project::where('project_code', $projectCode)->firstOrFail();
+
+        // Mulai transaksi database untuk memastikan atomisitas
+        DB::beginTransaction();
+
+        try {
+            // Hapus item entry pada versi tersebut
+            ItemEntry::where('project_code', $projectCode)
+                ->where('submission_version', $version)
+                ->delete();
+
+            // Hapus item exit pada versi tersebut
+            ItemExit::where('project_code', $projectCode)
+                ->where('submission_version', $version)
+                ->delete();
+
+            // Hapus item admin pada versi tersebut
+            ItemAdmin::where('project_code', $projectCode)
+                ->where('submission_version', $version)
+                ->delete();
+
+            // Hapus item asset pada versi tersebut
+            ItemAsset::where('project_code', $projectCode)
+                ->where('submission_version', $version)
+                ->delete();
+
+            // [OPSIONAL] Log tindakan ini (jika diperlukan)
+            // ItemLog::create([...]); 
+
+            DB::commit();
+
+            return redirect()->route('edititem', ['project_code' => $projectCode])
+                ->with('success', 'Pengajuan versi ' . $version . ' beserta seluruh itemnya berhasil dihapus.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return redirect()->back()->with('error', 'Gagal menghapus pengajuan: ' . $e->getMessage());
+        }
+    }
 }

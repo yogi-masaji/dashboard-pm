@@ -37,11 +37,13 @@ class Project extends Model
         'status',
         'notes',
         'technology',
+        'access_details',
     ];
 
     protected $casts = [
         'helpers' => 'array',
-        'pic_it' => 'array', // TAMBAHKAN INI
+        'pic_it' => 'array',
+        'access_details' => 'array',
     ];
 
     public function kantongs()

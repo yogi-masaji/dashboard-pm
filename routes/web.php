@@ -200,6 +200,7 @@ Route::middleware(['auth'])->group(function () {
     // Rute untuk melihat file PDF berdasarkan ID history
     Route::get('/hom/view/{id}', [HomController::class, 'show'])->name('hom.show');
     Route::get('/pengerjaan-infra/{project_name}', [PengerjaanInfra::class, 'showCurrentProject'])->name('pengerjaan.infra');
+    Route::delete('/project/{project_code}/destroy-submission/{version}', [ItemController::class, 'destroySubmission'])->name('submission.destroy');
 
     // Rute untuk Pengerjaan Infra
     Route::post('/project/{project_code}/tasks-v2/infra/store', [TaskV2Controller::class, 'storeInfraTask'])->name('tasks.v2.infra.store');

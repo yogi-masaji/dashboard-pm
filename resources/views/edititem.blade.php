@@ -66,9 +66,27 @@
                 @endphp
                 {{-- [MODIFIKASI] Tambahkan ID unik untuk card, agar bisa di-clone --}}
                 <div class="card mb-4" id="version-card-{{ $version }}">
-                    <div class="card-header card-header-version">
+                    {{-- [MODIFIKASI HEADER] Ditambahkan d-flex untuk layout tombol hapus --}}
+                    <div class="card-header card-header-version d-flex justify-content-between align-items-center">
                         {{-- [MODIFIKASI] Ubah judul dari Versi ke Tanggal --}}
                         <h5 class="mb-0 fw-bold">Pengajuan Tanggal {{ $submission_date->format('d F Y') }}</h5>
+
+                        {{-- [BARU] Form Hapus dengan MODAL TRIGGER --}}
+                        {{-- Kita beri ID unik pada form ini: delete-submission-form-v1, v2, dst --}}
+                        <form id="delete-submission-form-v{{ $version }}"
+                            action="{{ route('submission.destroy', ['project_code' => $project->project_code, 'version' => $version]) }}"
+                            method="POST">
+                            @csrf
+                            @method('DELETE')
+                            {{-- Tombol ini tipe "button" (bukan submit) agar tidak langsung kirim --}}
+                            {{-- Data target dikirim via atribut data-* --}}
+                            <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal"
+                                data-bs-target="#deleteConfirmationModal"
+                                data-form-id="delete-submission-form-v{{ $version }}"
+                                data-date-text="{{ $submission_date->format('d F Y') }}">
+                                <i class="bi bi-trash3-fill"></i> Hapus
+                            </button>
+                        </form>
                     </div>
                     <div class="card-body">
                         {{-- [MODIFIKASI] Form sekarang ada di dalam loop, satu per versi --}}
@@ -532,6 +550,31 @@
                 </div>
             </div>
         </div>
+
+        {{-- [BARU] Modal Konfirmasi Hapus Pengajuan (Global, di luar loop) --}}
+        <div class="modal fade" id="deleteConfirmationModal" tabindex="-1"
+            aria-labelledby="deleteConfirmationModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title" id="deleteConfirmationModalLabel"><i
+                                class="bi bi-exclamation-triangle-fill me-2"></i>Hapus Pengajuan</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                            aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Apakah Anda yakin ingin menghapus pengajuan tanggal <strong id="deleteDateText"></strong>?</p>
+
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        {{-- Tombol ini akan mentrigger submit form yang ID-nya disimpan --}}
+                        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Hapus</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     @endsection
 
     {{-- Menambahkan Bootstrap JS Bundle (diperlukan untuk Accordion) --}}
@@ -542,6 +585,39 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             // [HAPUS] let assetKantongIndex = ... (dihapus dari global)
+
+            // [BARU] Script untuk Modal Hapus
+            const deleteModal = document.getElementById('deleteConfirmationModal');
+            let formIdToDelete = null;
+
+            // Saat modal akan tampil, ambil data dari tombol penekan
+            if (deleteModal) {
+                deleteModal.addEventListener('show.bs.modal', event => {
+                    const button = event.relatedTarget; // Tombol yang men-trigger modal
+                    formIdToDelete = button.getAttribute('data-form-id'); // Ambil ID form
+                    const dateText = button.getAttribute('data-date-text'); // Ambil teks tanggal
+
+                    // Update teks di dalam modal
+                    const modalDateText = document.getElementById('deleteDateText');
+                    if (modalDateText) {
+                        modalDateText.textContent = dateText;
+                    }
+                });
+            }
+
+            // Saat tombol "Ya, Hapus" ditekan
+            const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+            if (confirmDeleteBtn) {
+                confirmDeleteBtn.addEventListener('click', () => {
+                    if (formIdToDelete) {
+                        const form = document.getElementById(formIdToDelete);
+                        if (form) {
+                            form.submit(); // Submit form yang ID-nya tersimpan
+                        }
+                    }
+                });
+            }
+
 
             // [BARU] Daftar item untuk asset
             const fastLaneItems = [
@@ -843,17 +919,39 @@
                     newCard.id = 'version-card-' + newVersion; // ID card baru
                     newCard.classList.add('new-submission-card'); // Tambah style border
 
-                    // 3. Modifikasi header
-                    // [MODIFIKASI] Ganti teks header h5
-                    const header = newCard.querySelector('.card-header h5');
-                    if (header) {
+                    // [HAPUS BUTTON DELETE DI CARD BARU]
+                    // Karena ini belum disimpan, kita tidak butuh tombol hapus server-side.
+                    // Kita ganti tombol hapus dengan tombol "Batal" client-side.
+                    const headerDiv = newCard.querySelector('.card-header');
+                    const existingDeleteForm = headerDiv.querySelector('form');
+                    if (existingDeleteForm) {
+                        existingDeleteForm.remove(); // Hapus form delete lama
+                    }
+
+                    // Tambahkan tombol Batal
+                    const cancelButton = document.createElement('button');
+                    cancelButton.type = 'button';
+                    cancelButton.className = 'btn btn-secondary btn-sm ms-auto'; // ms-auto push to right
+                    cancelButton.innerHTML = '<i class="bi bi-x-circle"></i> Batal';
+                    cancelButton.onclick = function() {
+                        newCard.remove();
+                        createBtn.disabled = false;
+                        createBtn.innerHTML =
+                            '<i class="bi bi-plus-circle-fill"></i> Buat Pengajuan Baru';
+                    };
+                    headerDiv.appendChild(cancelButton);
+
+
+                    // 3. Modifikasi header text
+                    const headerTitle = newCard.querySelector('.card-header h5');
+                    if (headerTitle) {
                         // [MODIFIKASI] Gunakan format tanggal hari ini untuk header
-                        header.textContent = `Pengajuan Tanggal ${todayHeaderFormat}`;
+                        headerTitle.textContent = `Pengajuan Baru (Tanggal ${todayHeaderFormat})`;
                     }
 
 
                     // 4. Modifikasi form
-                    const form = newCard.querySelector('form');
+                    const form = newCard.querySelector('form.itemform'); // Cari form spesifik
                     form.action =
                         "{{ route('submission.store', ['project_code' => $project->project_code]) }}";
 
