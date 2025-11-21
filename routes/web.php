@@ -218,6 +218,7 @@ Route::middleware(['auth'])->group(function () {
     // Rute untuk menyimpan Sub-Task baru di tab Panel
     Route::post('/project/{project_code}/tasks-v2/panel/store-task', [ProjectInfraController::class, 'storePanelTask'])->name('project.infra.store_panel_task');
     // --- [AKHIR BARU] ---
+    Route::put('/project-infra/{project_code}/update-group-name', [ProjectInfraController::class, 'updateGroupName'])->name('project.infra.update_group_name');
 
     Route::post('/project/{project_code}/tasks-v2/backbone/store-group', [ProjectInfraController::class, 'storeBackboneGroup'])->name('project.infra.store_backbone_group');
     // Rute untuk menyimpan Sub-Task baru di tab Backbone

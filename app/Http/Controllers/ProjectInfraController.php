@@ -690,4 +690,46 @@ class ProjectInfraController extends Controller
             Log::error("Failed to create/update assembly card for project {$project_code}: " . $e->getMessage());
         }
     }
+    public function updateGroupName(Request $request, $project_code)
+    {
+        // 1. Validasi
+        $validated = $request->validate([
+            'old_group_name' => 'required|string',
+            'new_group_name' => 'required|string|max:255',
+            'group_type'     => 'required|string|in:PANEL,BACKBONE,ASPAL,BONGKAR,EXISTING', // Sesuaikan dengan tipe yang ada
+        ]);
+
+        // 2. Cek apakah nama baru sudah dipakai di tipe yang sama dalam project ini
+        $isExist = TaskV2::where('project_code', $project_code)
+            ->where('tipe_gate', 'INFRA')
+            ->where('nama', $validated['group_type'] === 'EXISTING' ? null : $validated['group_type']) // Existing biasanya nama=null atau logic lain
+            ->where('nama_gate', $validated['new_group_name'])
+            ->exists();
+
+        if ($isExist) {
+            return redirect()->back()->withErrors(['msg' => 'Nama grup "' . $validated['new_group_name'] . '" sudah ada.']);
+        }
+
+        try {
+            // 3. Update semua task yang memiliki nama_gate lama & tipe tsb
+            // Logic untuk tipe Existing mungkin berbeda (nama == null), sesuaikan jika perlu
+            $query = TaskV2::where('project_code', $project_code)
+                ->where('tipe_gate', 'INFRA')
+                ->where('nama_gate', $validated['old_group_name']);
+
+            if ($validated['group_type'] !== 'EXISTING') {
+                $query->where('nama', $validated['group_type']);
+            } else {
+                // Logic khusus Existing jika 'nama' nya null
+                $query->whereNull('nama');
+            }
+
+            $query->update(['nama_gate' => $validated['new_group_name']]);
+
+            return redirect()->back()->with('success', 'Nama grup berhasil diubah menjadi "' . $validated['new_group_name'] . '".');
+        } catch (\Exception $e) {
+            Log::error('Error in updateGroupName: ' . $e->getMessage());
+            return redirect()->back()->withErrors(['msg' => 'Gagal mengubah nama grup.']);
+        }
+    }
 }

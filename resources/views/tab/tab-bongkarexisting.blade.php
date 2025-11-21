@@ -34,14 +34,23 @@
             @endphp
             <div class="asset-card">
                 <div class="asset-card-body">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <h6 class="asset-card-title">{{ $group_name }}</h6>
+                    <div class="d-flex align-items-center">
+                        <h6 class="asset-card-title mb-0">{{ $group_name }}</h6>
+
                         @if ($isAuthorized)
-                            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal"
-                                data-bs-target="#DeleteGroupModal" data-group-name="{{ $group_name }}"
-                                data-group-type="BONGKAR" {{-- Ganti ini jadi BACKBONE, ASPAL, BONGKAR di file lain --}} title="Hapus Group Ini">
-                                <i class="bi bi-trash-fill"></i>
-                            </button>
+                            <div class="ms-auto d-flex gap-1">
+                                <button type="button" class="btn btn-outline-primary btn-sm p-1" data-bs-toggle="modal"
+                                    data-bs-target="#EditGroupModal" data-group-name="{{ $group_name }}"
+                                    data-group-type="BONGKAR" title="Edit Nama Group">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+
+                                <button type="button" class="btn btn-outline-danger btn-sm p-1" data-bs-toggle="modal"
+                                    data-bs-target="#DeleteGroupModal" data-group-name="{{ $group_name }}"
+                                    data-group-type="BONGKAR" title="Hapus Group Ini">
+                                    <i class="bi bi-trash-fill"></i>
+                                </button>
+                            </div>
                         @endif
                     </div>
 
@@ -131,7 +140,8 @@
                                 <input type="hidden" name="nama_gate" value="{{ $group_name }}">
 
                                 <div class="mb-3">
-                                    <label for="add_bongkar_task_name_{{ $loop->index }}" class="form-label">Nama Task
+                                    <label for="add_bongkar_task_name_{{ $loop->index }}" class="form-label">Nama
+                                        Task
                                         Baru</label>
                                     <input type="text" class="form-control"
                                         id="add_bongkar_task_name_{{ $loop->index }}" name="task_name"

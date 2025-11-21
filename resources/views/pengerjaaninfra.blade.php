@@ -1198,6 +1198,7 @@
                                                                 <i class="bi bi-trash-fill"></i>
                                                             </button>
                                                         @endif
+
                                                     </div>
                                                 </div>
                                             @endforeach
@@ -2296,6 +2297,36 @@
             </div>
         </div>
 
+        <div class="modal fade" id="EditGroupModal" tabindex="-1" aria-labelledby="EditGroupModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="EditGroupModalLabel">Edit Nama Group</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form id="editGroupForm" method="POST"
+                        action="{{ route('project.infra.update_group_name', ['project_code' => $project_code]) }}">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-body">
+                            <input type="hidden" name="old_group_name" id="edit_old_group_name">
+                            <input type="hidden" name="group_type" id="edit_group_type">
+
+                            <div class="mb-3">
+                                <label for="edit_new_group_name" class="form-label">Nama Group Baru</label>
+                                <input type="text" class="form-control" id="edit_new_group_name"
+                                    name="new_group_name" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
 
         <div class="modal fade" id="DeleteGroupModal" tabindex="-1" aria-labelledby="DeleteGroupModalLabel"
             aria-hidden="true">
@@ -2472,7 +2503,8 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" id="EditTimelineModalLabel">Edit Timeline</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            aria-label="Close"></button>
                     </div>
                     <form id="editTimelineForm" method="POST" action="">
                         @csrf
@@ -3035,7 +3067,7 @@
 
                                 // Jika tombol update ada di dalam modal detail (artinya ini PM/PK/Office/Panel)
                                 if (infraDetailModalEl && infraDetailModalEl.contains(
-                                    currentUpdateBtn)) {
+                                        currentUpdateBtn)) {
 
                                     // Ambil Info dari Header Modal Detail (Sumber Kebenaran)
                                     const namaPloting = document.getElementById(
@@ -3065,7 +3097,7 @@
                                                 // Cek exact match key dengan taskName
                                                 if (key === taskName && obj[key] && (obj[key]
                                                         .status !== undefined || obj[key].id_task
-                                                        )) {
+                                                    )) {
                                                     obj[key].status = newStatus;
                                                     return true;
                                                 } else if (typeof obj[key] === 'object') {
@@ -3136,7 +3168,7 @@
                     form.setAttribute('action', urlTemplate.replace(':type', type));
                     if (startDate && endDate) {
                         modal.querySelector('#EditTimelineModalLabel').textContent = 'Edit Timeline ' +
-                        type;
+                            type;
                     } else {
                         modal.querySelector('#EditTimelineModalLabel').textContent = 'Set Timeline ' + type;
                     }
@@ -3147,6 +3179,21 @@
                     flatpickr(modal.querySelector('#timeline_end_date'), {
                         dateFormat: "Y-m-d"
                     }).setDate(endDate || null, true);
+                });
+            }
+
+            const editGroupModal = document.getElementById('EditGroupModal');
+            if (editGroupModal) {
+                editGroupModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const groupName = button.getAttribute('data-group-name');
+                    const groupType = button.getAttribute('data-group-type');
+
+                    const modal = this;
+                    modal.querySelector('#edit_old_group_name').value = groupName;
+                    modal.querySelector('#edit_new_group_name').value =
+                        groupName; // Set default ke nama lama
+                    modal.querySelector('#edit_group_type').value = groupType;
                 });
             }
 

@@ -35,14 +35,23 @@
             @endphp
             <div class="asset-card">
                 <div class="asset-card-body">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <h6 class="asset-card-title">{{ $group_name }}</h6>
+                    <div class="d-flex align-items-center">
+                        <h6 class="asset-card-title mb-0">{{ $group_name }}</h6>
+
                         @if ($isAuthorized)
-                            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal"
-                                data-bs-target="#DeleteGroupModal" data-group-name="{{ $group_name }}"
-                                data-group-type="ASPAL" {{-- Ganti ini jadi BACKBONE, ASPAL, BONGKAR di file lain --}} title="Hapus Group Ini">
-                                <i class="bi bi-trash-fill"></i>
-                            </button>
+                            <div class="ms-auto d-flex gap-1">
+                                <button type="button" class="btn btn-outline-primary btn-sm p-1" data-bs-toggle="modal"
+                                    data-bs-target="#EditGroupModal" data-group-name="{{ $group_name }}"
+                                    data-group-type="ASPAL" title="Edit Nama Group">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+
+                                <button type="button" class="btn btn-outline-danger btn-sm p-1" data-bs-toggle="modal"
+                                    data-bs-target="#DeleteGroupModal" data-group-name="{{ $group_name }}"
+                                    data-group-type="ASPAL" title="Hapus Group Ini">
+                                    <i class="bi bi-trash-fill"></i>
+                                </button>
+                            </div>
                         @endif
                     </div>
                     <!-- Progress Bar untuk grup -->
