@@ -157,6 +157,13 @@
                                                                     <i class="bi bi-box-seam"></i> Edit Item
                                                                 </a>
                                                             </li>
+                                                            {{-- [BARU] Tambahan tombol Edit Access --}}
+                                                            <li>
+                                                                <a class="dropdown-item"
+                                                                    href="{{ route('project.editaccess', ['project_code' => $p->project_code]) }}">
+                                                                    <i class="bi bi-door-open-fill"></i> Edit Access
+                                                                </a>
+                                                            </li>
                                                         </ul>
                                                     </div>
                                                     {{-- Tombol Hapus --}}

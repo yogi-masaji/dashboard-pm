@@ -237,6 +237,10 @@ Route::middleware(['auth'])->group(function () {
 Route::get('/income-payment', [IncomePaymentController::class, 'index'])->name('income.index');
 Route::post('/get-income-payment', [IncomePaymentController::class, 'getIncomePayment'])->name('income.get');
 Route::post('/get-lost-income', [IncomePaymentController::class, 'getLostIncomePayment'])->name('income.lost.get');
+
+// [MODIFIKASI] Menambahkan route untuk Edit Access
 Route::get('/project/{project_code}/add-access', [App\Http\Controllers\ProjectController::class, 'addAccess'])->name('project.addaccess')->middleware('auth');
+Route::get('/project/{project_code}/edit-access', [App\Http\Controllers\ProjectController::class, 'editAccess'])->name('project.editaccess')->middleware('auth');
 Route::post('/project/{project_code}/store-access', [App\Http\Controllers\ProjectController::class, 'storeAccess'])->name('project.storeaccess')->middleware('auth');
+
 Route::post('/get-rekap-income', [IncomePaymentController::class, 'getRekapIncome'])->name('income.recap.get');

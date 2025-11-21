@@ -165,6 +165,14 @@ class ProjectController extends Controller
         return view('addaccess', compact('project'));
     }
 
+    // [BARU] Function untuk Edit Access
+    public function editAccess($project_code)
+    {
+        $project = Project::where('project_code', $project_code)->firstOrFail();
+        // Kita menggunakan view 'editaccess' yang mirip 'addaccess' tapi ada logika pengisian data
+        return view('editaccess', compact('project'));
+    }
+
     // [MODIFIKASI UTAMA ADA DI SINI]
     public function storeAccess(Request $request, $project_code)
     {
@@ -214,6 +222,11 @@ class ProjectController extends Controller
         // Karena sudah di-cast 'array' di model, kita bisa langsung assign array
         $project->access_details = $details;
         $project->save();
+
+        if ($request->has('is_edit')) {
+            // Jika ini proses Edit, cukup simpan dan kembali ke halaman Projects
+            return redirect()->route('projects')->with('success', 'Data akses berhasil diperbarui.');
+        }
 
 
         // --- BAGIAN 2: KALKULASI UNTUK LOGIC REDIRECT (TIDAK BERUBAH BANYAK) ---
