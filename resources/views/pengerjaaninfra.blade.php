@@ -505,6 +505,70 @@
                         <div class="mb-3">
                             <strong>Notes:</strong> <span class="text-muted">{{ $notes }}</span>
                         </div>
+                        @php
+                            // --- GROUPING PM ---
+                            $pmGrouped = [];
+                            if (isset($project->access_details['PM'])) {
+                                foreach ($project->access_details['PM'] as $item) {
+                                    $type = $item['type'];
+                                    $qty = $item['quantity'];
+
+                                    if (!isset($pmGrouped[$type])) {
+                                        $pmGrouped[$type] = 0;
+                                    }
+                                    $pmGrouped[$type] += $qty;
+                                }
+                            }
+
+                            // --- GROUPING PK ---
+                            $pkGrouped = [];
+                            if (isset($project->access_details['PK'])) {
+                                foreach ($project->access_details['PK'] as $item) {
+                                    $type = $item['type'];
+                                    $qty = $item['quantity'];
+
+                                    if (!isset($pkGrouped[$type])) {
+                                        $pkGrouped[$type] = 0;
+                                    }
+                                    $pkGrouped[$type] += $qty;
+                                }
+                            }
+                        @endphp
+                        <div class="row">
+                            <!-- Akses PM -->
+                            <div class="col-6 mb-4">
+                                <strong>Akses PM</strong>
+
+                                @if (count($pmGrouped) > 0)
+                                    @foreach ($pmGrouped as $type => $qty)
+                                        <div class="mb-1">
+                                            <span class="badge bg-primary">
+                                                {{ $type }} : {{ $qty }}
+                                            </span>
+                                        </div>
+                                    @endforeach
+                                @else
+                                    <p class="text-muted">Tidak ada data PM.</p>
+                                @endif
+                            </div>
+
+                            <!-- Akses PK -->
+                            <div class="col-6 mb-4">
+                                <strong>Akses PK</strong>
+
+                                @if (count($pkGrouped) > 0)
+                                    @foreach ($pkGrouped as $type => $qty)
+                                        <div class="mb-1">
+                                            <span class="badge bg-danger">
+                                                {{ $type }} : {{ $qty }}
+                                            </span>
+                                        </div>
+                                    @endforeach
+                                @else
+                                    <p class="text-muted">Tidak ada data PK.</p>
+                                @endif
+                            </div>
+                        </div>
                     </div>
                 </div>
 

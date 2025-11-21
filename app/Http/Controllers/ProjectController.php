@@ -94,6 +94,8 @@ class ProjectController extends Controller
             } while (Project::where('project_code', $projectCode)->exists());
         }
 
+        $currentUserDivision = auth()->user()->division;
+
         $project = Project::create([
             'id_por_ir' => $newIdPorIr,
             'project_name' => $request->project_name,
@@ -116,6 +118,7 @@ class ProjectController extends Controller
             'technology' => $request->technology,
             'helpers' => $request->helpers,
             'status' => 'New Project',
+            'created_by_division' => $currentUserDivision,
         ]);
 
         // NEW: Automatically create a board for this project

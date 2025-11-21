@@ -38,6 +38,7 @@ class Project extends Model
         'notes',
         'technology',
         'access_details',
+        'created_by_division',
     ];
 
     protected $casts = [

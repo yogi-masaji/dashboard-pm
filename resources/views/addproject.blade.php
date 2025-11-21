@@ -365,19 +365,27 @@
 
                         <!-- ================== PERUBAHAN DI SINI ================== -->
                         <div class="col-md-4 form-group">
-                            <label for="picIT" class="form-label">PIC IT (Max. 1 Orang)</label>
+                            @php
+                                // Cek divisi user yang sedang login untuk menentukan LABEL
+                                $isInfra = auth()->user()->division === 'Infrastructure';
+                                $labelPIC = $isInfra ? 'PIC INFRA (Max. 1 Orang)' : 'PIC IT (Max. 1 Orang)';
+                            @endphp
+
+                            {{-- Label berubah dinamis --}}
+                            <label for="picIT" class="form-label">{{ $labelPIC }}</label>
+
                             <div class="input-group-icon">
                                 <i class="bi bi-person-fill input-icon"></i>
-                                <!-- Ubah input text menjadi select -->
-                                <!-- [PERBAIKAN] ID 'picIT' sekarang akan diinisialisasi oleh TomSelect -->
+
+                                {{-- Name tetap 'pic_it[]' karena controller mengharapkan itu --}}
                                 <select id="picIT" name="pic_it[]" class="form-select">
-                                    <option value="">Pilih PIC IT...</option>
-                                    {{-- Pastikan variable $users dikirim dari controller --}}
+                                    <option value="">Pilih PIC...</option>
                                     @if (isset($users))
                                         @foreach ($users as $user)
+                                            {{-- Auto-select user yang sedang login --}}
                                             <option value="{{ $user->id }}"
-                                                {{ is_array(old('pic_it')) && in_array($user->id, old('pic_it')) ? 'selected' : '' }}>
-                                                {{ $user->name }} - ({{ $user->role }})
+                                                {{ auth()->id() == $user->id ? 'selected' : '' }}>
+                                                {{ $user->name }} - ({{ $user->role }} - {{ $user->division }})
                                             </option>
                                         @endforeach
                                     @endif
