@@ -378,20 +378,30 @@
 
                         <!-- ================== PERUBAHAN DI SINI ================== -->
                         <div class="col-md-4 form-group">
-                            <label for="picIT" class="form-label">PIC IT (Max. 1 Orang)</label>
+                            @php
+                                // Cek divisi pembuat project dari database untuk menentukan LABEL
+                                // Jika 'Infrastructure', label jadi PIC INFRA. Default: PIC IT.
+                                $isInfraProject = ($project->created_by_division ?? '') === 'Infrastructure';
+                                $labelPIC = $isInfraProject ? 'PIC INFRA (Max. 1 Orang)' : 'PIC IT (Max. 1 Orang)';
+                            @endphp
+
+                            <label for="picIT" class="form-label">{{ $labelPIC }}</label>
+
                             <div class="input-group-icon">
                                 <i class="bi bi-person-fill input-icon"></i>
-                                <!-- Ubah input text menjadi select -->
+
                                 <select id="picIT" name="pic_it[]" class="form-select">
                                     @php
-                                        // Pastikan pic_it adalah array, default ke array kosong
-                                        // TAMBAHKAN (array) untuk memaksa konversi jika data lama adalah int
+                                        // Pastikan pic_it adalah array
                                         $projectPicIt = (array) ($project->pic_it ?? []);
                                     @endphp
+
+                                    <option value="">Pilih PIC...</option>
+
                                     @foreach ($users as $user)
-                                        <option value="{{ $user->id }}" {{-- Gunakan old() untuk menjaga state saat validasi gagal, fallback ke data dari database --}}
+                                        <option value="{{ $user->id }}"
                                             {{ in_array($user->id, old('pic_it', $projectPicIt)) ? 'selected' : '' }}>
-                                            {{ $user->name }} - ({{ $user->role }})
+                                            {{ $user->name }} - ({{ $user->role }} - {{ $user->division }})
                                         </option>
                                     @endforeach
                                 </select>
@@ -526,7 +536,7 @@
             // ================== TAMBAHKAN JS UNTUK PIC IT ==================
             $('#picIT').select2({
                 theme: "bootstrap-5",
-                placeholder: 'Pilih maksimal 1 PIC IT',
+                placeholder: 'Pilih maksimal 1 PIC',
                 maximumSelectionLength: 1, // Batas maksimal 1
                 allowClear: true
             });
