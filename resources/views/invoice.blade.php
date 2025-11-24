@@ -598,9 +598,9 @@
         <select id="signer-count" class="form-select" style="width: auto;">
             <option value="1">1</option>
             <option value="2">2</option>
-            <option value="3">3</option>
+            <option value="3" selected>3</option>
             <option value="4">4</option>
-            <option value="5" selected>5</option>
+            <option value="5">5</option>
             <option value="6">6</option>
             <option value="7">7</option>
         </select>
@@ -623,72 +623,36 @@
             const signerCountSelect = document.getElementById('signer-count');
             const signatureGrid = document.getElementById('signature-grid');
 
-            // Data default khusus untuk pilihan 5 orang
-            const defaultSignersFor5 = [{
-                    label: 'Prepared By',
-                    name: 'Winda',
-                    title: 'Staff'
-                },
-                {
-                    label: 'Approved By',
-                    name: 'Harry Djohardin',
-                    title: 'SPV IT Support & Project'
-                },
-                {
-                    label: 'Final Approved By',
-                    name: 'Arlanda Sofyan',
-                    title: 'GM Smartpay'
-                },
-                {
-                    label: 'Created PO',
-                    name: 'Ismawati',
-                    title: 'Adm Purchasing'
-                },
-                {
-                    label: 'Recieved By',
-                    name: 'Verawati Kamoto',
-                    title: 'Manager Purchasing'
-                }
-            ];
-
             function generateSignatures(count) {
                 signatureGrid.innerHTML = '';
+
+                // Logika flex/justifyContent dihapus karena diganti dengan CSS Grid
+                // untuk tata letak yang lebih fleksibel.
 
                 for (let i = 0; i < count; i++) {
                     const signatureBlock = document.createElement('div');
                     signatureBlock.className = 'signature-block';
 
-                    // Nilai default (jika bukan 5)
-                    let labelValue = 'Mengetahui';
-                    let nameValue = '';
-                    let titleValue = '';
-
-                    // Logika: Jika jumlah yang dipilih adalah 5, ambil data dari array
-                    if (count === 5 && defaultSignersFor5[i]) {
-                        labelValue = defaultSignersFor5[i].label;
-                        nameValue = defaultSignersFor5[i].name;
-                        titleValue = defaultSignersFor5[i].title;
-                    }
-
-                    // Render HTML dengan value yang sudah ditentukan
                     signatureBlock.innerHTML = `
-                    <input type="text" class="signature-label" value="${labelValue}" />
-                    <input type="text" placeholder="Nama" value="${nameValue}" />
-                    <input type="text" class="title-input" placeholder="Jabatan" value="${titleValue}" />
-                `;
+                        <input type="text" class="signature-label" value="Mengetahui" />
+                        <input type="text" placeholder="Nama" />
+                        <input type="text" class="title-input" placeholder="Jabatan" />
+                    `;
                     signatureGrid.appendChild(signatureBlock);
                 }
             }
+
 
             signerCountSelect.addEventListener('change', function() {
                 const count = parseInt(this.value, 10);
                 generateSignatures(count);
             });
 
-            // Generate saat halaman pertama kali dimuat
+
             generateSignatures(parseInt(signerCountSelect.value, 10));
 
-            // --- BAGIAN SIMPAN (TIDAK BERUBAH DARI KODE ASLI) ---
+
+
             const saveBtn = document.getElementById('save-changes-btn');
             const saveStatus = document.getElementById('save-status');
 
@@ -702,6 +666,7 @@
                     saveStatus.textContent = '';
 
                     tableRows.forEach(row => {
+
                         if (row.classList.contains('kantong-header')) {
                             return;
                         }
@@ -720,6 +685,7 @@
                     });
 
                     if (dataToSave.length > 0) {
+
                         this.disabled = true;
                         this.innerHTML =
                             '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Menyimpan...';
@@ -735,26 +701,33 @@
                             .then(response => response.json())
                             .then(result => {
                                 if (result.success) {
+
                                     saveStatus.className = 'badge bg-success me-3';
                                     saveStatus.textContent = 'Berhasil disimpan!';
                                 } else {
+
                                     saveStatus.className = 'badge bg-danger me-3';
                                     saveStatus.textContent = 'Gagal: ' + (result.message || 'Error');
                                 }
                             })
                             .catch(error => {
                                 console.error('Error:', error);
+
                                 saveStatus.className = 'text-danger me-3';
                                 saveStatus.textContent = 'Error koneksi server.';
                             })
                             .finally(() => {
+
                                 this.disabled = false;
                                 this.innerHTML = saveBtnOriginalHtml;
+
+
                                 setTimeout(() => {
                                     saveStatus.textContent = '';
                                 }, 3000);
                             });
                     } else {
+
                         saveStatus.className = 'text-warning me-3';
                         saveStatus.textContent = 'Tidak ada data untuk disimpan.';
                         setTimeout(() => {
@@ -763,6 +736,7 @@
                     }
                 });
             }
+
         });
     </script>
 </body>
