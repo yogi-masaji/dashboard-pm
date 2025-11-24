@@ -171,6 +171,18 @@
             text-decoration: line-through;
             color: var(--text-secondary);
         }
+
+        .division-badge {
+            font-size: 10px;
+            font-weight: bold;
+            color: #4b5563;
+            background-color: #e5e7eb;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            /* [OPSIONAL] Dorong ke kanan agar terpisah dari icon komentar/checklist */
+            margin-left: auto;
+        }
     </style>
 @endpush
 
@@ -364,6 +376,19 @@
                             <div class="pills-container" id="selectedLabelsDisplay"></div>
                         </div>
                     </div>
+                    <div class="modal-section divisions-section" style="position: relative; margin-top: 10px;">
+                        <div class="section-title">
+                            Assigned Divisions
+                            <span style="font-size: 10px; color: #888; font-weight: normal;">(Allowed to comment)</span>
+                        </div>
+                        <div class="pills-container" id="selectedDivisionsDisplay">
+                        </div>
+
+                        <div class="dropdown-menu" id="divisionsDropdown" style="width: 250px;">
+                            <div id="divisionsListContainer">
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- 5. Task Progress -->
                     <div class="modal-section" id="checklistSection" style="display: none;">
@@ -533,7 +558,7 @@
             comments_store: '{{ route('api.boards.cards.comments.store', ['board' => ':board', 'cardId' => ':cardId']) }}',
             comments_update: '{{ route('api.boards.cards.comments.update', ['board' => ':board', 'cardId' => ':cardId', 'commentId' => ':commentId']) }}',
             comments_destroy: '{{ route('api.boards.cards.comments.destroy', ['board' => ':board', 'cardId' => ':cardId', 'commentId' => ':commentId']) }}',
-            // [BARU] Rute Checklist
+            // Rute Checklist
             checklist_store: '{{ route('api.boards.cards.checklist.store', ['board' => ':board', 'cardId' => ':cardId']) }}',
             checklist_update: '{{ route('api.boards.cards.checklist.update', ['board' => ':board', 'cardId' => ':cardId', 'checklistItemId' => ':checklistItemId']) }}',
             checklist_destroy: '{{ route('api.boards.cards.checklist.destroy', ['board' => ':board', 'cardId' => ':cardId', 'checklistItemId' => ':checklistItemId']) }}',
@@ -584,7 +609,6 @@
                     console.error('API Error:', errorData);
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
-                // [MODIFIKASI] Handle 204 No Content
                 if (response.status === 204) {
                     return null;
                 }
@@ -607,24 +631,23 @@
                 timeout = setTimeout(() => func.apply(this, args), delay);
             };
         };
-        // [BARU] Fungsi untuk menampilkan notifikasi toast
+
+        // [Toast Helper]
         function showToast(message, type = 'info') {
             const toast = document.getElementById('toastNotification');
             if (!toast) return;
             toast.textContent = message;
-            toast.className = 'toast'; // Reset
+            toast.className = 'toast';
             if (type === 'error') {
                 toast.classList.add('error');
             }
             toast.classList.add('show');
-
-            // Sembunyikan setelah 3 detik
             setTimeout(() => {
                 toast.classList.remove('show');
             }, 3000);
         }
 
-        // [BARU] Fungsi untuk membuka modal konfirmasi
+        // [Confirm Modal Helper]
         function showConfirmModal(title, message, onDelete) {
             const modal = document.getElementById('confirmDeleteModal');
             document.getElementById('confirmDeleteTitle').textContent = title;
@@ -633,7 +656,6 @@
             const submitBtn = document.getElementById('confirmDeleteSubmitBtn');
             const cancelBtn = document.getElementById('confirmDeleteCancelBtn');
 
-            // Hapus listener lama agar tidak tereksekusi berkali-kali
             const newSubmitBtn = submitBtn.cloneNode(true);
             submitBtn.parentNode.replaceChild(newSubmitBtn, submitBtn);
 
@@ -641,7 +663,7 @@
             cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
 
             newSubmitBtn.onclick = () => {
-                onDelete(); // Jalankan fungsi delete
+                onDelete();
                 closeModal('confirmDeleteModal');
             };
             newCancelBtn.onclick = () => {
@@ -650,7 +672,9 @@
 
             openModal('confirmDeleteModal');
         }
+
         document.addEventListener('DOMContentLoaded', initializeApp);
+
         async function initializeApp() {
             if (localStorage.getItem('sidebarState') === 'collapsed') {
                 document.querySelector('.app-container').classList.add('sidebar-collapsed');
@@ -674,6 +698,7 @@
                 document.getElementById('board-title').textContent = "Error loading data.";
             }
         }
+
         async function loadInitialData() {
             const [boards, members] = await Promise.all([api.get(ROUTES.boards_index), api.get(ROUTES
                 .users_by_division)]);
@@ -712,41 +737,29 @@
             document.getElementById('saveLabelBtn').addEventListener('click', saveLabelChanges);
             document.getElementById('deleteLabelBtn').addEventListener('click', deleteLabel);
 
-            // [BARU] Event listener untuk tombol hapus kartu
             document.getElementById('deleteCardBtn').addEventListener('click', handleDeleteCard);
-
-            // [BARU] Event listener untuk aksi di kontainer komentar (delegasi)
             document.getElementById('commentsContainer').addEventListener('click', handleCommentAction);
 
-            // [MODIFIKASI] Event listener untuk Checklist (Container)
+            // Checklist Listeners
             document.getElementById('addChecklistBtn').addEventListener('click', handleAddChecklist);
-
-            // [BARU] Listener untuk tombol submit di modal add checklist item
             document.getElementById('addChecklistItemSubmitBtn').addEventListener('click', handleAddChecklistItem);
-
-            // [MODIFIKASI] Listener untuk tombol open modal add checklist item (delegasi)
             document.getElementById('checklistSection').addEventListener('click', (e) => {
                 if (e.target.id === 'openAddChecklistItemModalBtn') {
-                    // [BARU] Reset form saat modal dibuka
                     document.getElementById('newChecklistItemText').value = '';
                     document.getElementById('newChecklistPriority').value = '';
                     document.getElementById('newChecklistDueDate').value = '';
                     openModal('addChecklistItemModal');
                 }
             });
+            document.getElementById('checklistContainer').addEventListener('click', handleChecklistAction);
 
-            document.getElementById('checklistContainer').addEventListener('click',
-                handleChecklistAction); // Listener di container
-
-            // [BARU] Event listener untuk Priority
+            // Priority Listeners
             document.getElementById('priorityOptions').addEventListener('click', handlePrioritySelect);
             document.getElementById('priorityDropdownToggle').addEventListener('click', (e) => {
                 e.stopPropagation();
-                // Tutup dropdown lain
                 document.querySelectorAll('.dropdown').forEach(d => {
                     if (d.id !== 'priorityDropdown') d.classList.remove('show');
                 });
-                // Toggle dropdown ini
                 document.getElementById('priorityDropdown').classList.toggle('show');
             });
 
@@ -758,11 +771,11 @@
             progressSlider.addEventListener('change', debounce(() => saveCardDetails({
                 progress: parseInt(progressSlider.value, 10)
             }), 500));
+
             document.querySelectorAll('.dropdown-toggle').forEach(toggle => {
                 toggle.addEventListener('click', function(e) {
                     e.stopPropagation();
                     const parentDropdown = this.closest('.dropdown');
-                    // [MODIFIKASI] Jangan jalankan jika ini adalah priority toggle
                     if (parentDropdown && parentDropdown.id === 'priorityDropdown') return;
                     const wasOpen = parentDropdown.classList.contains('show');
                     document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('show'));
@@ -771,39 +784,44 @@
                     }
                 });
             });
+
             window.addEventListener('click', (e) => {
                 if (e.target.classList.contains('modal')) {
-                    // Cek apakah modal konfirmasi, jika ya, jangan tutup
                     if (e.target.id !== 'confirmDeleteModal' && e.target.id !== 'addChecklistItemModal') {
                         closeModal(e.target.id);
                     }
                 }
+                // Member Dropdown
                 const membersDropdown = document.getElementById('membersDropdown');
                 if (membersDropdown && !membersDropdown.contains(e.target) && !e.target.closest(
                         '.members-section')) {
                     membersDropdown.classList.remove('show');
                 }
+
+                // [BARU] Division Dropdown
+                const divDropdown = document.getElementById('divisionsDropdown');
+                if (divDropdown && !divDropdown.contains(e.target) && !e.target.closest('.divisions-section')) {
+                    divDropdown.classList.remove('show');
+                }
+
+                // Generic Dropdowns
                 document.querySelectorAll('.dropdown').forEach(dropdown => {
                     if (!dropdown.contains(e.target)) {
                         dropdown.classList.remove('show');
                     }
                 });
 
-                // [PERBAIKAN] Sembunyikan menu aksi komentar jika klik di luar menu ATAU trigger-nya
-                if (!e.target.closest('.comment-actions-menu') && !e.target.closest(
-                        '.comment-actions-trigger')) {
+                // Comment Actions
+                if (!e.target.closest('.comment-actions-menu') && !e.target.closest('.comment-actions-trigger')) {
                     document.querySelectorAll('.comment-actions-menu').forEach(m => m.style.display = 'none');
                 }
-                // [BARU] Sembunyikan editor checklist jika klik di luar editor atau itemnya
+                // Checklist Editor
                 if (!e.target.closest('.checklist-item-editor') && !e.target.closest('.checklist-item')) {
                     document.querySelectorAll('.checklist-item-editor').forEach(ed => ed.style.display = 'none');
-                    document.querySelectorAll('.checklist-item-content').forEach(c => c.style.display =
-                        'flex'); // Use flex here
-                    document.querySelectorAll('.checklist-item-actions').forEach(a => a.style.display =
-                        'flex'); // Use flex here
+                    document.querySelectorAll('.checklist-item-content').forEach(c => c.style.display = 'flex');
+                    document.querySelectorAll('.checklist-item-actions').forEach(a => a.style.display = 'flex');
                 }
-
-                // [BARU] Sembunyikan dropdown status checklist
+                // Checklist Status
                 if (!e.target.closest('.checklist-status-trigger')) {
                     document.querySelectorAll('.checklist-status-dropdown.show').forEach(d => {
                         d.classList.remove('show');
@@ -811,6 +829,8 @@
                 }
             });
         }
+
+        // --- LOGIKA UTAMA (POLLING, BOARD SWITCHING) ---
 
         function stopPolling() {
             if (pollingInterval) {
@@ -825,12 +845,9 @@
                 if (!appState.activeBoardId) return;
                 const isModalOpen = document.getElementById('cardModal').style.display === 'flex';
                 const isDragging = document.querySelector('.sortable-ghost');
-                const isEditing = document.querySelector('.card-title-edit[style*="display: block"]') ||
-                    // DIHAPUS Nantinya
-                    document.querySelector('.column-title-input[style*="display: block"]');
-                // [MODIFIKASI] Hapus pengecekan form inline
-                // const isAddCardFormOpen = document.querySelector('.add-card-form[style*="display: block"]');
-                if (isModalOpen || isDragging || isEditing) { // Hapus 'isAddCardFormOpen'
+                const isEditing = document.querySelector('.card-title-edit[style*="display: block"]');
+
+                if (isModalOpen || isDragging || isEditing) {
                     return;
                 }
                 try {
@@ -893,8 +910,6 @@
                 updateViewSwitcherLinks();
                 startPolling();
             } catch (error) {
-                console.error(`Failed to load board ${boardId}:`, error);
-                // [PERBAIKAN] Ganti alert
                 showToast('Could not load the selected board.', 'error');
             }
         }
@@ -928,68 +943,95 @@
                 appState.boards.push(newBoard);
                 await switchBoard(newBoard.id);
             } catch (error) {
-                // [PERBAIKAN] Ganti alert
                 showToast('Could not create board.', 'error');
             }
         }
+
+        // --- RENDER BOARD UTAMA ---
 
         function renderActiveBoard() {
             if (!appState.activeBoard) return;
             document.getElementById('board-title').textContent = appState.activeBoard.name;
             const boardEl = document.getElementById('kanban-board');
-            boardEl.innerHTML = ''; // Kosongkan board sebelum render ulang
+            boardEl.innerHTML = '';
 
-            // [MODIFIKASI] Tampilan berbeda untuk Manajer dan user biasa
-            if (USER.role === 'Manajer') {
-                // Tampilan Manajer: Grup kolom berdasarkan divisi
-                (appState.activeBoard.data.divisions || []).forEach(division => {
-                    const divisionWrapper = document.createElement('div');
-                    divisionWrapper.className = 'division-wrapper';
 
-                    const divisionHeader = document.createElement('h3');
-                    divisionHeader.className = 'division-header';
-                    divisionHeader.textContent = division.division;
-                    divisionWrapper.appendChild(divisionHeader);
+            const divisions = appState.activeBoard.data.divisions || [];
 
-                    const columnsContainer = document.createElement('div');
-                    columnsContainer.className = 'division-columns';
-                    columnsContainer.dataset.divisionId = division.id_division; // Penting untuk D&D
+            divisions.forEach(division => {
+                const isUserOwnDivision = (division.division === USER.division);
 
-                    (division.lists || []).forEach(list => {
-                        const columnEl = createColumnElement(list, division);
-                        columnsContainer.appendChild(columnEl);
-                    });
+                // Wrapper Divisi
+                const divisionWrapper = document.createElement('div');
+                divisionWrapper.className = 'division-wrapper';
 
-                    divisionWrapper.appendChild(columnsContainer);
-                    boardEl.appendChild(divisionWrapper);
-                });
-            } else {
-                // Tampilan User Biasa: Langsung tampilkan kolom dari divisi mereka
-                const division = appState.activeBoard.data.divisions[0];
-                if (division) {
-                    (division.lists || []).forEach(list => {
-                        const columnEl = createColumnElement(list, division);
-                        boardEl.appendChild(columnEl);
-                    });
+                // Header Divisi
+                const divisionHeader = document.createElement('h3');
+                divisionHeader.className = 'division-header';
+                divisionHeader.textContent = division.division;
+
+                // Tambahkan tanda visual jika ini divisi hasil kolaborasi (bukan divisi sendiri)
+                if (!isUserOwnDivision && USER.role !== 'Manajer') {
+                    divisionHeader.innerHTML +=
+                        ' <span style="font-size: 12px; color: #666; font-weight: normal;">(Assigned)</span>';
+                    divisionWrapper.style.backgroundColor = '#f9fafb'; // Sedikit pembeda background
                 }
-                // Tambahkan form "Add Column" hanya untuk user biasa
-                const addColumnContainer = document.createElement('div');
-                addColumnContainer.id = 'add-column-container';
-                addColumnContainer.innerHTML = `
-                    <button id="add-column-btn">+ Add another list</button>
-                    <div id="add-column-form" style="display: none;">
-                        <input type="text" id="new-column-name" placeholder="Enter list title...">
-                        <div>
-                            <button class="btn btn-primary" id="add-column-submit">Add list</button>
-                            <button class="btn btn-secondary" id="add-column-cancel">✕</button>
-                        </div>
-                    </div>
-                `;
-                boardEl.appendChild(addColumnContainer);
-                document.getElementById('add-column-btn').addEventListener('click', showAddColumnForm);
-                document.getElementById('add-column-cancel').addEventListener('click', hideAddColumnForm);
-                document.getElementById('add-column-submit').addEventListener('click', handleAddColumn);
-            }
+
+                divisionWrapper.appendChild(divisionHeader);
+
+                // Container Kolom
+                const columnsContainer = document.createElement('div');
+                columnsContainer.className = 'division-columns';
+                columnsContainer.dataset.divisionId = division.id_division;
+
+                // Render List
+                (division.lists || []).forEach(list => {
+                    const columnEl = createColumnElement(list, division);
+
+                    // [TAMBAHAN] Jika ini divisi kolaborasi (bukan punya user), sembunyikan tombol "Add Card"
+                    if (!isUserOwnDivision && USER.role !== 'Manajer') {
+                        const addBtn = columnEl.querySelector('.add-card-button');
+                        if (addBtn) addBtn.style.display = 'none';
+                    }
+
+                    columnsContainer.appendChild(columnEl);
+                });
+
+                divisionWrapper.appendChild(columnsContainer);
+                boardEl.appendChild(divisionWrapper);
+            });
+
+
+            // if (USER.role !== 'Manajer') {
+            //     // Cari wrapper divisi milik user
+            //     const userDivWrapper = Array.from(document.querySelectorAll('.division-header')).find(el => el.textContent
+            //         .includes(USER.division))?.closest('.division-wrapper');
+
+            //     if (userDivWrapper) {
+            //         const addColumnContainer = document.createElement('div');
+            //         addColumnContainer.id = 'add-column-container';
+            //         addColumnContainer.style.padding = '10px';
+            //         addColumnContainer.style.minWidth = '280px';
+            //         addColumnContainer.innerHTML = `
+        //             <button id="add-column-btn" class="btn btn-secondary" style="width:100%">+ Add another list</button>
+        //             <div id="add-column-form" style="display: none;">
+        //                 <input type="text" id="new-column-name" class="input-field" placeholder="Enter list title..." style="margin-bottom:8px;">
+        //                 <div style="display:flex; gap:5px;">
+        //                     <button class="btn btn-primary" id="add-column-submit">Add</button>
+        //                     <button class="btn btn-secondary" id="add-column-cancel">✕</button>
+        //                 </div>
+        //             </div>
+        //         `;
+            //         // Append ke dalam wrapper divisi dia sendiri, atau di sebelahnya
+            //         userDivWrapper.querySelector('.division-columns').appendChild(addColumnContainer);
+
+            //         // Re-attach listeners
+            //         document.getElementById('add-column-btn').addEventListener('click', showAddColumnForm);
+            //         document.getElementById('add-column-cancel').addEventListener('click', hideAddColumnForm);
+            //         document.getElementById('add-column-submit').addEventListener('click', handleAddColumn);
+            //     }
+            // }
+
             initializeDragAndDrop();
         }
 
@@ -1015,31 +1057,23 @@
                     `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="column-title-icon"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>`;
             }
             const isLockedTitle = listTitleLower.includes('in progress') || listTitleLower.includes('done') ||
-                listTitleLower.includes('complete') || listTitleLower.includes('to do'); // <-- TAMBAHKAN INI
+                listTitleLower.includes('complete') || listTitleLower.includes('to do');
 
-            // [MODIFIKASI] Menghapus HTML .add-card-form dari innerHTML
             column.innerHTML =
                 `<div class="column-header"><div class="column-title-wrapper">${titleIcon}<span class="column-title">${list.title.toUpperCase()}</span>${!isLockedTitle ? `<input type="text" class="column-title-input" value="${list.title.toUpperCase()}">` : ''}</div><span class="card-count">${list.cards.length}</span></div><div class="cards-container"></div><div class="add-card-button">+ Add a card</div>`;
 
             const cardsContainer = column.querySelector('.cards-container');
-            list.cards.forEach(card => cardsContainer.appendChild(createCardElement(card, list)));
+            list.cards.forEach(card => cardsContainer.appendChild(createCardElement(card, list, division.division)));
 
             const addCardButton = column.querySelector('.add-card-button');
 
-            // [MODIFIKASI] addCardButton sekarang memanggil modal
             addCardButton.onclick = () => {
-                // Otorisasi: Cek apakah user boleh menambah card ke divisi ini
                 if (USER.role !== 'Manajer' && USER.division !== column.dataset.divisionName) {
-                    // [PERBAIKAN] Ganti alert
                     showToast(`You can only add cards to your own division (${USER.division}).`);
                     return;
                 }
-                // Panggil modal untuk card baru, teruskan listId dan divisionId
                 openNewCardModal(column.dataset.listId, column.dataset.divisionId);
             };
-
-            // [DIHAPUS] Logika untuk form inline (addCardForm, closeFormButton, submitCardButton, dll)
-            // ...
 
             const titleSpan = column.querySelector('.column-title');
             if (!isLockedTitle) {
@@ -1050,12 +1084,11 @@
             return column;
         }
 
-        function createCardElement(card, list) {
+        function createCardElement(card, list, divisionName) {
             const cardEl = document.createElement('div');
             cardEl.className = `card ${card.is_completed ? 'completed' : ''}`;
             cardEl.dataset.cardId = card.id;
             cardEl.onclick = (e) => {
-                // [MODIFIKASI] Hapus pengecekan .card-title-edit karena elemennya dihapus
                 if (e.target.closest('.card-complete-marker')) return;
                 openCardModal(card.id);
             };
@@ -1064,9 +1097,8 @@
                 return `<div class="label-pill-sm" style="background-color:${labelInfo.color}">${labelInfo.name}</div>`
             }).join('');
 
-            // [MODIFIKASI] Logika baru untuk menampilkan assignee + indicator
             const members = card.members || [];
-            const maxVisibleAssignees = 3; // Batas avatar yang ditampilkan
+            const maxVisibleAssignees = 3;
             let assigneesHTML = members.slice(0, maxVisibleAssignees).map(member =>
                 `<div class="assignee-avatar" style="background-color: ${stringToColor(member.name)}" title="${member.name}">${getInitials(member.name)}</div>`
             ).join('');
@@ -1097,16 +1129,12 @@
             const commentsHTML = commentsCount > 0 ?
                 `<div class="card-footer"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentColor" d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2z"></path></svg><span>${commentsCount}</span></div>` :
                 '';
-            const qtyUnitHTML = (card.qty && card.unit) ? `<span class="card-qty-unit">${card.qty} ${card.unit}</span>` :
-                '';
 
-            // [LOGIC BARU] Tampilkan marker complete hanya jika di kolom 'Done'
             const listTitleLower = list.title.toLowerCase();
             const completeMarkerHTML = listTitleLower.includes('done') ?
                 `<div class="card-complete-marker" onclick="toggleCardComplete(event, '${card.id}')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>` :
                 '';
 
-            // [BARU] Tampilkan ikon checklist jika ada
             const hasChecklist = card.checklist && card.checklist.length > 0;
             let checklistHTML = '';
             if (hasChecklist) {
@@ -1114,73 +1142,75 @@
                 const completed = card.checklist.filter(i => i.is_completed).length;
                 const isAllDone = total > 0 && total === completed;
                 checklistHTML = `
-                    <div class="card-footer-item ${isAllDone ? 'is-done' : ''}">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="green" viewBox="0 0 16 16">
-                            <path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/>
-                            <path d="M11.293 4.293a1 1 0 0 1 1.414 1.414L7.414 10l-2.121-2.121a1 1 0 0 1 1.414-1.414L7.414 7.172l3.879-3.879z"/>
-                        </svg>
-                        <span>${completed}/${total} Task</span>
-                    </div>
-                `;
+                <div class="card-footer-item ${isAllDone ? 'is-done' : ''}">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="green" viewBox="0 0 16 16">
+                        <path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/>
+                        <path d="M11.293 4.293a1 1 0 0 1 1.414 1.414L7.414 10l-2.121-2.121a1 1 0 0 1 1.414-1.414L7.414 7.172l3.879-3.879z"/>
+                    </svg>
+                    <span>${completed}/${total} Task</span>
+                </div>
+            `;
             }
 
-            // [BARU] Logika Priority - Menampilkan teks dan ikon
             let priorityDisplayHTML = '';
             if (card.priority) {
-                const priorityText = card.priority.charAt(0).toUpperCase() + card.priority.slice(1); // Capitalize
+                const priorityText = card.priority.charAt(0).toUpperCase() + card.priority.slice(1);
                 priorityDisplayHTML = `
-                    <div class="card-priority-text ${card.priority}" title="Priority: ${priorityText}">
-                        <svg data-testid="icon" class="priority-svg-flag ${card.priority}">
-                            <use href="#priority-flag-icon"></use>
-                        </svg>
-                         <span>${priorityText}</span>
-                    </div>`;
+                <div class="card-priority-text ${card.priority}" title="Priority: ${priorityText}">
+                    <svg data-testid="icon" class="priority-svg-flag ${card.priority}">
+                        <use href="#priority-flag-icon"></use>
+                    </svg>
+                     <span>${priorityText}</span>
+                </div>`;
             }
 
-            // [MODIFIKASI] Struktur header kartu diubah
+            //  Hanya Tampilkan Collaborating Divisions (Tanpa Division Utama)
+            let badgesHTML = '';
+
+            // Loop hanya untuk Collaborating Divisions
+            if (card.collaborating_divisions && card.collaborating_divisions.length > 0) {
+                card.collaborating_divisions.forEach(collabDiv => {
+
+                    if (collabDiv !== divisionName) {
+                        badgesHTML +=
+                            `<span class="division-badge" style="background-color: #e0e7ff; color: #3730a3; margin-left: 4px;" title="Assigned Division">${collabDiv}</span>`;
+                    }
+                });
+            }
+
             cardEl.innerHTML =
                 `<div class="card-header">
-                    <div class="card-title-wrapper">
-                        <div class="card-title-row">
-                            <div class="card-title">${card.title}</div>
-                            ${priorityDisplayHTML} <!-- Teks dan ikon prioritas -->
-                        </div>
-                        <div class="card-labels">${labelsHTML}</div>
+                <div class="card-title-wrapper">
+                    <div class="card-title-row">
+                        <div class="card-title">${card.title}</div>
+                        ${priorityDisplayHTML}
                     </div>
-                    ${completeMarkerHTML}
+                    <div class="card-labels">${labelsHTML}</div>
                 </div>
-                <div class="card-meta">
-                    <div class="card-assignees">${assigneesHTML}</div>
-                    <div class="card-meta-right"> ${dateHTML}</div>
-                </div>
-                <div class="card-footer-container">${checklistHTML}${commentsHTML}</div>`;
+                ${completeMarkerHTML}
+            </div>
+            <div class="card-meta">
+                <div class="card-assignees">${assigneesHTML}</div>
+                <div class="card-meta-right"> ${dateHTML}</div>
+            </div>
+            <div class="card-footer-container">${checklistHTML}${commentsHTML}${badgesHTML}</div>`;
 
-            // Perbaiki styling card-footer-container jika ada isinya
             const footerContainer = cardEl.querySelector('.card-footer-container');
-            if (checklistHTML || commentsHTML) {
+            if (checklistHTML || commentsHTML || badgesHTML) {
                 footerContainer.style.marginTop = '8px';
             }
-
-            // [DIHAPUS] Logika event listener untuk inline edit (.card-title dan .card-title-edit)
-            // const titleDiv = cardEl.querySelector('.card-title');
-            // const titleEdit = cardEl.querySelector('.card-title-edit');
-            // titleDiv.addEventListener('click', (e) => {
-            //     e.stopPropagation();
-            //     editCardTitle(titleDiv, titleEdit);
-            // });
 
             return cardEl;
         }
 
-        // [BARU] Style untuk card-footer-container
         const styleSheet = document.createElement("style");
         styleSheet.type = "text/css";
         styleSheet.innerText = `
-            .card-footer-container { display: flex; align-items: center; gap: 12px; }
-            .card-footer-item, .card-footer { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #6b7280; }
-            .card-footer-item svg { width: 14px; height: 14px; }
-            .card-footer-item.is-done { color: #10b981; }
-        `;
+        .card-footer-container { display: flex; align-items: center; gap: 12px; }
+        .card-footer-item, .card-footer { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #6b7280; }
+        .card-footer-item svg { width: 14px; height: 14px; }
+        .card-footer-item.is-done { color: #10b981; }
+    `;
         document.head.appendChild(styleSheet);
 
 
@@ -1199,10 +1229,8 @@
             const input = document.getElementById('new-column-name');
             const newTitle = input.value.trim();
             if (!newTitle) return;
-            // Hanya user biasa yang bisa lewat sini, jadi selalu divisi pertama
             const division = appState.activeBoard.data.divisions[0];
             if (!division) {
-                // [PERBAIKAN] Ganti alert
                 showToast('No division found to add the list to.', 'error');
                 return;
             }
@@ -1261,7 +1289,6 @@
                     onEnd: handleCardDrop
                 });
             });
-            // [MODIFIKASI] Inisialisasi D&D Kolom berdasarkan role
             if (USER.role === 'Manajer') {
                 document.querySelectorAll('.division-columns').forEach(container => {
                     new Sortable(container, {
@@ -1295,16 +1322,12 @@
                 division: fromDivision
             } = findCardData(cardId);
 
-            // Otorisasi: Hanya Manajer atau user dari divisi asal yang bisa memindahkan
             if (USER.role !== 'Manajer' && USER.division !== fromDivision.division) {
-                // [PERBAIKAN] Ganti alert
                 showToast('You can only move cards from your own division.');
                 evt.from.appendChild(evt.item);
                 return;
             }
-            // Otorisasi: Hanya Manajer atau user dari divisi tujuan yang bisa menerima
             if (USER.role !== 'Manajer' && USER.division !== toColumn.dataset.divisionName) {
-                // [PERBAIKAN] Ganti alert
                 showToast('You can only move cards to your own division.');
                 evt.from.appendChild(evt.item);
                 return;
@@ -1318,7 +1341,6 @@
             const toList = toDivision.lists.find(l => l.id == toListId);
             toList.cards.splice(evt.newDraggableIndex, 0, movedCardData);
 
-            // [LOGIC BARU] Otomatis set status complete jika dipindah ke 'Done'
             if (toList.title.toLowerCase().includes('done')) {
                 movedCardData.is_completed = true;
             } else {
@@ -1338,7 +1360,6 @@
             renderActiveBoard();
         }
         async function handleColumnDrop(evt) {
-            // [MODIFIKASI] Logika baru untuk menangani pengurutan kolom
             const columnContainer = evt.to;
             const divisionId = columnContainer.dataset.divisionId;
             const divisionData = divisionId ?
@@ -1355,14 +1376,11 @@
         }
         async function saveBoardState() {
             try {
-                // [MODIFIKASI] API akan menerima data penuh dari Manajer atau data terfilter dari user
                 const updatedBoard = await api.put(ROUTES.boards_update.replace(':id', appState.activeBoardId), {
                     data: appState.activeBoard.data
                 });
-                // Sync state dengan data terbaru dari server untuk menghindari desync
                 appState.activeBoard = updatedBoard;
             } catch (error) {
-                // [PERBAIKAN] Ganti alert
                 showToast('Could not save changes. Please refresh.', 'error');
                 await switchBoard(appState.activeBoardId);
             }
@@ -1380,13 +1398,12 @@
                     appState.cardUnitPicker.destroy();
                     appState.cardUnitPicker = null;
                 }
-
-                // [MODIFIKASI] Hapus reset style, biarkan openCardModal/openNewCardModal menanganinya
             }
             if (modalId === 'editLabelModal') backToLabels();
         }
 
-        // [MODIFIKASI] Fungsi ini sekarang BANYAK dimodifikasi
+        // --- MODAL CARD & COLLABORATION LOGIC ---
+
         function openCardModal(cardId) {
             const {
                 card,
@@ -1395,39 +1412,55 @@
             if (!card) return;
             appState.currentCard = JSON.parse(JSON.stringify(card));
 
-            // [BARU] Reset UI state for sidebar (untuk membatalkan hide dari openNewCardModal)
+            // Inisialisasi Collaborating Divisions jika belum ada
+            if (!appState.currentCard.collaborating_divisions) {
+                appState.currentCard.collaborating_divisions = [];
+            }
+
+            // Reset UI Components
             document.querySelectorAll('.modal-sidebar .section-title').forEach(el => el.style.display = '');
             document.getElementById('commentsContainer').style.display = '';
             document.getElementById('newCommentText').style.display = '';
             document.getElementById('addCommentBtn').style.display = '';
-            document.querySelector('.sidebar-header-container').style.display =
-                ''; // Ini 'flex', tapi '' akan fallback ke CSS
-            document.getElementById('deleteCardBtn').style.display = ''; // [BARU] Tampilkan tombol delete
+            document.querySelector('.sidebar-header-container').style.display = '';
+            document.getElementById('deleteCardBtn').style.display = '';
 
-            // [BARU] Reset UI state untuk Checklist
+            // Tentukan hak akses komentar
+            // Logic: Manager OR Owner Division OR Collaborator
+            const isManager = USER.role === 'Manajer';
+            const isOwnerDivision = USER.division === division.division;
+            const isCollaborator = appState.currentCard.collaborating_divisions.includes(USER.division);
+            const canComment = isManager || isOwnerDivision || isCollaborator;
+
+            // Hide/Show Input Komentar berdasarkan hak akses
+            const commentInputArea = document.querySelector('.comment-input-area');
+            if (commentInputArea) {
+                commentInputArea.style.display = canComment ? 'block' : 'none';
+            }
+
             document.getElementById('checklistSection').style.display = 'none';
             document.getElementById('addChecklistSection').style.display = 'none';
 
-
-            // Atur state default Activity
             const activityContainer = document.getElementById('activityContainer');
-            activityContainer.classList.add('hidden'); // Selalu mulai tersembunyi
-            activityContainer.style.display = ''; // Hapus inline style (jika ada dari 'new')
-            document.getElementById('toggleDetailsBtn').textContent = 'Show details'; // Reset teks tombol
+            activityContainer.classList.add('hidden');
+            activityContainer.style.display = '';
+            document.getElementById('toggleDetailsBtn').textContent = 'Show details';
 
             document.getElementById('modalCardTitle').textContent = appState.currentCard.title || 'Card Details';
             document.getElementById('cardTitle').value = appState.currentCard.title || '';
             document.getElementById('cardDescription').value = appState.currentCard.description || '';
             document.getElementById('cardQty').value = appState.currentCard.qty || '';
+
             setupUnitPicker();
             renderSelectedMembers();
             renderSelectedLabels();
+            renderSelectedDivisions(); // [BARU] Render divisi kolaborator
             renderComments();
             renderActivityLog();
             setupDatePicker();
-            updatePriorityUI(appState.currentCard.priority || null); // [BARU] Set UI Priority
+            updatePriorityUI(appState.currentCard.priority || null);
 
-            // --- [LOGIKA BARU] Progress Slider vs Checklist ---
+            // Logic Progress Bar vs Checklist
             const progressSlider = document.getElementById('cardProgress');
             const progressSection = document.querySelector('.progress-section');
             const progressValue = document.getElementById('cardProgressValue');
@@ -1435,29 +1468,23 @@
             const addChecklistSection = document.getElementById('addChecklistSection');
 
             const isAssemblyCard = appState.currentCard.title.startsWith('Perakitan Asset');
-            const hasChecklist = appState.currentCard.hasOwnProperty('checklist'); // Cek apakah properti 'checklist' ada
+            const hasChecklist = appState.currentCard.hasOwnProperty('checklist');
 
             if (isAssemblyCard) {
-                // 1. KARTU PERAKITAN: Sembunyikan slider dan checklist
                 progressSection.style.display = 'none';
                 checklistSection.style.display = 'none';
                 addChecklistSection.style.display = 'none';
-
             } else if (hasChecklist) {
-                // 2. KARTU DENGAN CHECKLIST: Sembunyikan slider, tampilkan checklist
                 progressSection.style.display = 'none';
                 addChecklistSection.style.display = 'none';
                 checklistSection.style.display = 'block';
-                renderChecklist(); // Render checklist
-                updateChecklistProgress(appState.currentCard.progress || 0); // Update progress bar checklist
-
+                renderChecklist();
+                updateChecklistProgress(appState.currentCard.progress || 0);
             } else {
-                // 3. KARTU BIASA (TANPA CHECKLIST): Tampilkan slider, tampilkan tombol "Add Checklist"
                 checklistSection.style.display = 'none';
                 progressSection.style.display = 'block';
                 addChecklistSection.style.display = 'block';
 
-                // Atur slider manual
                 const progress = appState.currentCard.progress || 0;
                 progressSlider.value = progress;
                 progressValue.textContent = `${progress}%`;
@@ -1467,155 +1494,249 @@
                 progressSlider.closest('.progress-container').style.opacity = canEdit ? '1' : '0.6';
                 progressSlider.closest('.progress-container').style.cursor = canEdit ? 'pointer' : 'not-allowed';
             }
-            // --- END LOGIKA ---
 
             openModal('cardModal');
         }
 
-        // [BARU] Fungsi untuk membuka modal saat membuat kartu baru
         function openNewCardModal(listId, divisionId) {
-            // 1. Siapkan objek kartu kosong
             appState.currentCard = {
-                id: null, // Tandai sebagai kartu baru
-                _listId: listId, // Simpan listId & divisionId sementara
+                id: null,
+                _listId: listId,
                 _divisionId: parseInt(divisionId, 10),
                 title: '',
                 description: '',
                 qty: null,
                 unit: null,
-                priority: null, // [BARU]
+                priority: null,
                 members: [],
                 labels: [],
+                collaborating_divisions: [], // [BARU] Initialize empty
                 start_date: null,
                 due_date: null,
                 progress: 0,
                 is_completed: false,
                 comments: [],
                 activities: []
-                // Properti 'checklist' sengaja tidak ada, agar masuk ke logika "kartu biasa"
             };
 
-            // 2. Atur UI modal untuk kartu baru
             document.getElementById('modalCardTitle').textContent = 'Create New Card';
             document.getElementById('cardTitle').value = '';
             document.getElementById('cardDescription').value = '';
             document.getElementById('cardQty').value = '';
 
-            setupUnitPicker(); // Akan kosong
-            renderSelectedMembers(); // Akan tampil tombol '+'
-            renderSelectedLabels(); // Akan tampil tombol '...'
-            renderComments(); // Kosong
-            renderActivityLog(); // Kosong
-            setupDatePicker(); // Kosong
-            updatePriorityUI(null); // [BARU] Set UI Priority ke default
+            setupUnitPicker();
+            renderSelectedMembers();
+            renderSelectedLabels();
+            renderSelectedDivisions(); // [BARU] Render empty
+            renderComments();
+            renderActivityLog();
+            setupDatePicker();
+            updatePriorityUI(null);
 
-            // Tampilkan slider progress manual (karena 'checklist' undefined)
             const progressSection = document.querySelector('.progress-section');
             const progressSlider = document.getElementById('cardProgress');
             const progressValue = document.getElementById('cardProgressValue');
-            progressSection.style.display = 'none'; // [PERBAIKAN] Sembunyikan slider manual saat buat kartu baru
+            progressSection.style.display = 'none';
             progressSlider.value = 0;
             progressValue.textContent = '0%';
-            progressSlider.disabled = false; // Selalu bisa di-edit saat baru
+            progressSlider.disabled = false;
             progressSlider.closest('.progress-container').style.opacity = '1';
             progressSlider.closest('.progress-container').style.cursor = 'pointer';
 
-            // Sembunyikan checklist
             document.getElementById('checklistSection').style.display = 'none';
-            document.getElementById('addChecklistSection').style.display = 'none'; // Sembunyikan tombol "Add Checklist"
+            document.getElementById('addChecklistSection').style.display = 'none';
 
-            // 3. Sembunyikan bagian komentar dan aktivitas untuk kartu baru
             document.querySelector('.modal-sidebar .section-title').style.display = 'none';
             document.getElementById('commentsContainer').style.display = 'none';
             document.getElementById('newCommentText').style.display = 'none';
             document.getElementById('addCommentBtn').style.display = 'none';
             document.querySelector('.sidebar-header-container').style.display = 'none';
             document.getElementById('activityContainer').style.display = 'none';
-            document.getElementById('deleteCardBtn').style.display = 'none'; // [BARU] Sembunyikan tombol delete
+            document.getElementById('deleteCardBtn').style.display = 'none';
 
-            // 4. Buka modal
             openModal('cardModal');
         }
 
-        // [MODIFIKASI] Fungsi ini sekarang menangani logic CREATE (POST) dan UPDATE (PUT)
+        // --- [BARU] FUNGSI UNTUK COLLABORATING DIVISIONS ---
+
+        function toggleDivisionsDropdown() {
+            const dropdown = document.getElementById('divisionsDropdown');
+            if (dropdown.classList.toggle('show')) {
+                renderDivisionsDropdown();
+            }
+        }
+
+        function renderDivisionsDropdown() {
+            const container = document.getElementById('divisionsListContainer');
+            container.innerHTML = '';
+
+            // Ambil daftar divisi dari keys appState.allMembers
+            const allDivisions = appState.activeBoard.data.divisions.map(d => d.division);
+
+            const selectedDivs = appState.currentCard.collaborating_divisions || [];
+
+            // Tentukan divisi pemilik kartu (untuk dikecualikan dari list)
+            // Jika kartu baru, gunakan _divisionId. Jika lama, cari division data.
+            let ownerDivisionName = null;
+            if (appState.currentCard.id === null) {
+                const divData = appState.activeBoard.data.divisions.find(d => d.id_division == appState.currentCard
+                    ._divisionId);
+                if (divData) ownerDivisionName = divData.division;
+            } else {
+                const {
+                    division
+                } = findCardData(appState.currentCard.id);
+                if (division) ownerDivisionName = division.division;
+            }
+
+            allDivisions.forEach(divName => {
+                // Jangan tampilkan divisi pemilik kartu (karena otomatis punya akses)
+                if (divName === ownerDivisionName) return;
+
+                // Cek apakah sudah dipilih
+                if (selectedDivs.includes(divName)) return;
+
+                const item = document.createElement('div');
+                item.className = 'dropdown-item';
+                item.textContent = divName;
+                item.onclick = () => addDivisionToCard(divName);
+                container.appendChild(item);
+            });
+
+            if (container.children.length === 0) {
+                container.innerHTML =
+                    '<div style="padding:8px; color:#888; font-size:12px;">All available divisions added.</div>';
+            }
+        }
+
+        function renderSelectedDivisions() {
+            const container = document.getElementById('selectedDivisionsDisplay');
+            container.innerHTML = '';
+
+            const selectedDivs = appState.currentCard.collaborating_divisions || [];
+
+            selectedDivs.forEach(divName => {
+                const pill = document.createElement('div');
+                pill.className = 'member-pill'; // Reuse member pill style
+                pill.style.backgroundColor = '#e0e7ff'; // Light Indigo
+                pill.style.color = '#3730a3';
+                // Hanya izinkan remove jika user punya akses edit
+                const removeBtn =
+                    `<button class="remove-pill-btn" onclick="removeDivisionFromCard('${divName}')">&times;</button>`;
+                pill.innerHTML = `<span>${divName}</span>${removeBtn}`;
+                container.appendChild(pill);
+            });
+
+            // Add "+" button logic
+            // Hanya Manager atau Divisi Pemilik yang bisa menambah Collaborator
+            let canEdit = false;
+            if (USER.role === 'Manajer') {
+                canEdit = true;
+            } else if (appState.currentCard.id === null) {
+                // Kartu baru: Cek jika user membuat di divisinya sendiri
+                const divData = appState.activeBoard.data.divisions.find(d => d.id_division == appState.currentCard
+                    ._divisionId);
+                if (divData && USER.division === divData.division) canEdit = true;
+            } else {
+                const {
+                    division: ownerDivision
+                } = findCardData(appState.currentCard.id);
+                if (ownerDivision && USER.division === ownerDivision.division) canEdit = true;
+            }
+
+            if (canEdit) {
+                const addBtn = document.createElement('button');
+                addBtn.className = 'add-pill-btn';
+                addBtn.textContent = '+';
+                addBtn.onclick = toggleDivisionsDropdown;
+                container.appendChild(addBtn);
+            }
+        }
+
+        async function addDivisionToCard(divName) {
+            const divisions = [...(appState.currentCard.collaborating_divisions || [])];
+            if (!divisions.includes(divName)) {
+                divisions.push(divName);
+                await saveCardDetails({
+                    collaborating_divisions: divisions
+                });
+                renderSelectedDivisions();
+            }
+            document.getElementById('divisionsDropdown').classList.remove('show');
+        }
+
+        async function removeDivisionFromCard(divName) {
+            const divisions = (appState.currentCard.collaborating_divisions || []).filter(d => d !== divName);
+            await saveCardDetails({
+                collaborating_divisions: divisions
+            });
+            renderSelectedDivisions();
+        }
+
+
+        // --- CRUD CARD OPERATIONS ---
+
         async function saveCardDetails(updateData) {
             if (!appState.currentCard) return;
 
-            // [MODIFIKASI] Logika untuk membedakan KARTU BARU vs KARTU LAMA
             if (appState.currentCard.id === null) {
-                // Ini adalah KARTU BARU.
-                // 1. Update data di state lokal dulu
+                // Logic CREATE New Card
                 Object.assign(appState.currentCard, updateData);
+                const title = document.getElementById('cardTitle').value.trim();
 
-                // 2. Kita HANYA akan membuat kartu jika 'title' sudah diisi.
-                const title = document.getElementById('cardTitle').value.trim(); // Ambil title terbaru
+                if (!title) return;
 
-                if (!title) {
-                    // Belum ada title, jangan panggil API.
-                    // Data (misal deskripsi) sudah tersimpan di appState.currentCard
-                    return;
-                }
-
-                // 3. Ada title! Buat kartu baru (Create)
                 try {
                     const url = ROUTES.cards_store
                         .replace(':board', appState.activeBoardId)
                         .replace(':listId', appState.currentCard._listId);
 
-                    // Kumpulkan semua data dari state lokal untuk dikirim
                     const newCardData = {
                         ...appState.currentCard
                     };
-                    newCardData.title = title; // Pastikan title terbaru terkirim
+                    newCardData.title = title;
                     newCardData.division_id = appState.currentCard._divisionId;
 
-                    // Hapus properti internal
                     delete newCardData._listId;
                     delete newCardData._divisionId;
-                    delete newCardData.id; // Hapus id null
+                    delete newCardData.id;
 
                     const createdCard = await api.post(url, newCardData);
 
-                    // 4. Update state dengan data dari server (terutama ID baru)
                     appState.currentCard = {
                         ...appState.currentCard,
                         ...createdCard
                     };
 
-                    // 5. Tambahkan kartu baru ini ke state board global
                     const divisionData = appState.activeBoard.data.divisions.find(d => d.id_division == appState
                         .currentCard._divisionId);
                     const listData = divisionData.lists.find(l => l.id == appState.currentCard._listId);
-                    listData.cards.push(createdCard); // Tambahkan ke state
+                    listData.cards.push(createdCard);
 
-                    // 6. Update appState.currentCard dengan ID asli
                     appState.currentCard.id = createdCard.id;
                     document.getElementById('modalCardTitle').textContent = createdCard.title;
 
-                    // 7. [PENTING] Tampilkan kembali UI sidebar
                     document.querySelector('.modal-sidebar .section-title').style.display = 'block';
                     document.getElementById('commentsContainer').style.display = 'block';
                     document.getElementById('newCommentText').style.display = 'block';
                     document.getElementById('addCommentBtn').style.display = 'inline-block';
                     document.querySelector('.sidebar-header-container').style.display = 'flex';
                     document.getElementById('activityContainer').style.display = 'block';
-                    document.getElementById('deleteCardBtn').style.display = 'block'; // [BARU]
+                    document.getElementById('deleteCardBtn').style.display = 'block';
 
-                    // [BARU] Tampilkan tombol "Add Checklist" (karena kartu baru belum punya checklist)
                     document.getElementById('addChecklistSection').style.display = 'block';
 
 
-                    renderActivityLog(); // Render aktivitas "created"
-                    renderActiveBoard(); // Re-render board
+                    renderActivityLog();
+                    renderActiveBoard();
 
                 } catch (error) {
-                    // [PERBAIKAN] Ganti alert
                     showToast('Failed to create new card.', 'error');
                     console.error('Create card error:', error);
                 }
 
             } else {
-                // Ini KARTU LAMA (Update) - Logika yang sudah ada
+                // Logic UPDATE Existing Card
                 const cardId = appState.currentCard.id;
                 const boardId = appState.activeBoardId;
                 Object.assign(appState.currentCard, updateData);
@@ -1634,11 +1755,10 @@
                         Object.assign(originalCard, updatedCardFromServer);
                     }
 
-                    // [BARU] Jika updateData berisi 'checklist', kita harus sync state
                     if (updateData.checklist) {
                         appState.currentCard.checklist = updatedCardFromServer.checklist;
                         appState.currentCard.progress = updatedCardFromServer.progress;
-                        openCardModal(cardId); // Buka ulang modal untuk refresh tampilan
+                        openCardModal(cardId);
                     }
 
                     renderActiveBoard();
@@ -1646,7 +1766,6 @@
                         document.getElementById('modalCardTitle').textContent = updateData.title;
                     }
                 } catch (error) {
-                    // [PERBAIKAN] Ganti alert
                     showToast('Failed to save changes.', 'error');
                     await switchBoard(boardId);
                 }
@@ -1679,21 +1798,6 @@
                 activities: card.activities
             });
         }
-
-        // [DIHAPUS] Fungsi editCardTitle tidak diperlukan lagi
-        /*
-        function editCardTitle(titleDiv, titleEdit) {
-            // ... (kode lama dihapus) ...
-        }
-        */
-
-        // [DIHAPUS] Fungsi autosizeTextarea tidak diperlukan lagi (jika tidak ada textarea lain yg butuh)
-        /*
-        function autosizeTextarea(textarea) {
-            textarea.style.height = 'auto';
-            textarea.style.height = (textarea.scrollHeight) + 'px';
-        }
-        */
 
         function setupUnitPicker() {
             if (appState.cardUnitPicker) {
@@ -1903,12 +2007,11 @@
             const name = document.getElementById('labelTitleInput').value.trim();
             const color = document.getElementById('labelPreview').style.backgroundColor;
             if (!name) {
-                // [PERBAIKAN] Ganti alert
                 showToast('Label name cannot be empty.');
                 const input = document.getElementById('labelTitleInput');
-                input.style.borderColor = '#ef4444'; // Merah
+                input.style.borderColor = '#ef4444';
                 setTimeout(() => {
-                    input.style.borderColor = ''; // Kembali normal
+                    input.style.borderColor = '';
                 }, 2000);
                 return;
             }
@@ -1926,10 +2029,10 @@
             }
             appState.activeBoard.data.labels = appState.availableLabels;
             await saveBoardState();
-            renderActiveBoard(); // Re-render untuk sinkronisasi state kartu
+            renderActiveBoard();
             backToLabels();
         }
-        // [MODIFIKASI] Menggunakan modal konfirmasi
+
         async function deleteLabel() {
             if (!appState.editingLabelId) return;
 
@@ -1945,11 +2048,10 @@
                         })));
                     appState.activeBoard.data.labels = appState.availableLabels;
                     await saveBoardState();
-                    renderActiveBoard(); // Re-render untuk menghapus label dari kartu
+                    renderActiveBoard();
                     backToLabels();
                 });
         }
-
 
         function renderSelectedLabels() {
             const container = document.getElementById('selectedLabelsDisplay');
@@ -1998,9 +2100,7 @@
             }
         }
         async function handleAddComment() {
-            // [MODIFIKASI] Pastikan kita punya ID kartu sebelum menambah komen
             if (!appState.currentCard || !appState.currentCard.id) {
-                // [PERBAIKAN] Ganti alert
                 showToast('Please add a title to the card first.');
                 return;
             }
@@ -2025,12 +2125,10 @@
                     renderActiveBoard();
                 }
             } catch (error) {
-                // [PERBAIKAN] Ganti alert
                 showToast('Failed to add comment.', 'error');
             }
         }
 
-        // [MODIFIKASI] Menggunakan modal konfirmasi
         async function handleDeleteCard() {
             showConfirmModal('Delete Card', 'Are you sure you want to delete this card? This action cannot be undone.',
                 async () => {
@@ -2042,7 +2140,6 @@
                     try {
                         await api.request('DELETE', url);
 
-                        // Update local state
                         const {
                             list,
                             division
@@ -2050,9 +2147,8 @@
                         list.cards = list.cards.filter(c => c.id !== cardId);
 
                         closeModal('cardModal');
-                        renderActiveBoard(); // Re-render board
+                        renderActiveBoard();
                     } catch (error) {
-                        // [PERBAIKAN] Ganti alert
                         showToast('Failed to delete card.', 'error');
                         console.error('Failed to delete card:', error);
                     }
@@ -2060,7 +2156,6 @@
         }
 
 
-        // [MODIFIKASI] Fungsi-fungsi untuk aksi komentar (Bubble Style)
         function handleCommentAction(e) {
             const action = e.target.dataset.action;
             if (!action) return;
@@ -2068,23 +2163,19 @@
             const commentEl = e.target.closest('.comment');
             const commentId = commentEl.dataset.commentId;
 
-            // [BARU] Logika untuk toggle menu
             if (action === 'toggle-menu') {
-                e.stopPropagation(); // Hentikan event agar tidak ditangkap window click listener
+                e.stopPropagation();
                 const menu = e.target.closest('.comment-bubble-wrapper').querySelector('.comment-actions-menu');
                 const isVisible = menu.style.display === 'block';
 
-                // Sembunyikan semua menu lain
                 document.querySelectorAll('.comment-actions-menu').forEach(m => m.style.display = 'none');
 
-                // Tampilkan menu ini jika tadinya tersembunyi
                 if (!isVisible) {
                     menu.style.display = 'block';
                 }
-                return; // Selesai
+                return;
             }
 
-            // Sembunyikan menu *setelah* aksi (edit/delete) diklik
             const menu = e.target.closest('.comment-actions-menu');
             if (menu) menu.style.display = 'none';
 
@@ -2105,13 +2196,11 @@
             commentEl.querySelector('.comment-header').style.display = isEditing ? 'none' : 'block';
             commentEl.querySelector('.comment-edit-area').style.display = isEditing ? 'block' : 'none';
 
-            // Sembunyikan/tampilkan tombol ...
             const trigger = commentEl.querySelector('.comment-actions-trigger');
             if (trigger) trigger.style.display = isEditing ? 'none' : 'flex';
 
             if (isEditing) {
                 const textarea = commentEl.querySelector('textarea');
-                // Ambil teks asli dari state untuk menghindari masalah format HTML
                 textarea.value = appState.currentCard.comments.find(c => c.id === commentEl.dataset.commentId).text;
                 textarea.focus();
             }
@@ -2132,7 +2221,6 @@
                     text: newText
                 });
 
-                // Update local state
                 const comment = appState.currentCard.comments.find(c => c.id === commentId);
                 comment.text = updatedComment.text;
 
@@ -2142,14 +2230,12 @@
                 const originalComment = originalCard.comments.find(c => c.id === commentId);
                 originalComment.text = updatedComment.text;
 
-                renderComments(); // Re-render to show updated text and hide edit area
+                renderComments();
             } catch (error) {
-                // [PERBAIKAN] Ganti alert
                 showToast('Failed to save comment.', 'error');
             }
         }
 
-        // [MODIFIKASI] Menggunakan modal konfirmasi
         async function handleDeleteComment(commentId) {
             showConfirmModal('Delete Comment', 'Are you sure you want to delete this comment?', async () => {
                 const cardId = appState.currentCard.id;
@@ -2161,7 +2247,6 @@
                 try {
                     await api.request('DELETE', url);
 
-                    // Update local state
                     appState.currentCard.comments = appState.currentCard.comments.filter(c => c.id !==
                         commentId);
                     const {
@@ -2169,26 +2254,22 @@
                     } = findCardData(cardId);
                     originalCard.comments = originalCard.comments.filter(c => c.id !== commentId);
 
-                    renderComments(); // Re-render comments list
-                    renderActiveBoard(); // Re-render board to update comment count
+                    renderComments();
+                    renderActiveBoard();
                 } catch (error) {
-                    // [PERBAIKAN] Ganti alert
                     showToast('Failed to delete comment.', 'error');
                     console.error('Failed to delete comment:', error);
                 }
             });
         }
 
-
-        // [MODIFIKASI] Render Komen (Bubble Style)
         function renderComments() {
             const container = document.getElementById('commentsContainer');
             container.innerHTML = '';
             (appState.currentCard.comments || []).forEach(item => {
                 const itemEl = document.createElement('div');
-                itemEl.dataset.commentId = item.id; // [BARU] Tambahkan ID Komen
+                itemEl.dataset.commentId = item.id;
 
-                // [PERBAIKAN] Cek nama user case-insensitive
                 const isCurrentUser = (item.user && USER.name && item.user.toLowerCase() === USER.name
                     .toLowerCase());
                 const canEdit = (isCurrentUser || USER.role === 'Manajer');
@@ -2196,42 +2277,41 @@
                 itemEl.className = `comment ${isCurrentUser ? 'is-current-user' : ''}`;
 
                 const actionsTriggerHTML = `
-                    <button class="btn-comment-action comment-actions-trigger" data-action="toggle-menu">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                            <path d="M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>
-                        </svg>
-                    </button>
-                `;
+                <button class="btn-comment-action comment-actions-trigger" data-action="toggle-menu">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>
+                    </svg>
+                </button>
+            `;
 
                 const actionsMenuHTML = `
-                    <div class="comment-actions-menu" style="display: none;">
-                        ${isCurrentUser ? '<button class="comment-action-item" data-action="edit">Edit</button>' : ''}
-                        <button class="comment-action-item" data-action="delete">Delete</button>
-                    </div>
-                `;
+                <div class="comment-actions-menu" style="display: none;">
+                    ${isCurrentUser ? '<button class="comment-action-item" data-action="edit">Edit</button>' : ''}
+                    <button class="comment-action-item" data-action="delete">Delete</button>
+                </div>
+            `;
 
                 itemEl.innerHTML =
                     `
-                    <div class="comment-bubble-wrapper">
-                        <div class="comment-bubble">
-                            <div class="comment-header">
-                                <span class="comment-author">${item.user}</span>
-                                <span class="comment-time" data-timestamp="${item.timestamp}">${timeAgo(item.timestamp)}</span>
-                            </div>
-                            <div class="comment-text">${item.text.replace(/\n/g, '<br>')}</div>
+                <div class="comment-bubble-wrapper">
+                    <div class="comment-bubble">
+                        <div class="comment-header">
+                            <span class="comment-author">${item.user}</span>
+                            <span class="comment-time" data-timestamp="${item.timestamp}">${timeAgo(item.timestamp)}</span>
+                        </div>
+                        <div class="comment-text">${item.text.replace(/\n/g, '<br>')}</div>
 
-                            <!-- [BARU] Area Edit -->
-                            <div class="comment-edit-area" style="display: none;">
-                                <textarea class="textarea-field" style="margin-bottom: 8px;"></textarea>
-                                <div>
-                                    <button class="btn btn-primary btn-sm" data-action="save">Save</button>
-                                    <button class="btn btn-secondary btn-sm" data-action="cancel">Cancel</button>
-                                </div>
+                        <div class="comment-edit-area" style="display: none;">
+                            <textarea class="textarea-field" style="margin-bottom: 8px;"></textarea>
+                            <div>
+                                <button class="btn btn-primary btn-sm" data-action="save">Save</button>
+                                <button class="btn btn-secondary btn-sm" data-action="cancel">Cancel</button>
                             </div>
                         </div>
+                    </div>
 
-                        ${canEdit ? actionsTriggerHTML + actionsMenuHTML : ''}
-                    </div>`;
+                    ${canEdit ? actionsTriggerHTML + actionsMenuHTML : ''}
+                </div>`;
                 container.appendChild(itemEl);
             });
         }
@@ -2248,7 +2328,7 @@
             });
         }
 
-        // --- [BARU] FUNGSI-FUNGSI PRIORITAS ---
+        // --- PRIORITAS ---
         function handlePrioritySelect(e) {
             e.preventDefault();
             const item = e.target.closest('.priority-item');
@@ -2256,15 +2336,10 @@
 
             const priority = item.dataset.priority;
 
-            // Save the change
             saveCardDetails({
                 priority: priority === 'none' ? null : priority
             });
-
-            // Update the UI
             updatePriorityUI(priority);
-
-            // Close the dropdown
             document.getElementById('priorityDropdown').classList.remove('show');
         }
 
@@ -2274,15 +2349,13 @@
                 'priority-none');
 
             let htmlContent = '';
-            let priorityText = 'Select Priority'; // Default text
+            let priorityText = 'Select Priority';
 
-            // [MODIFIKASI] Tambahkan SVG ke konten tombol
             let svgIconHTML = '';
             if (priority && priority !== 'none') {
                 svgIconHTML =
-                    `<svg class="priority-svg-flag-btn ${priority}" style="width:16px; height:16px; margin-right: 5px;"><use href="#priority-flag-icon"></use></svg>`; // Menggunakan ID baru
+                    `<svg class="priority-svg-flag-btn ${priority}" style="width:16px; height:16px; margin-right: 5px;"><use href="#priority-flag-icon"></use></svg>`;
             }
-
 
             switch (priority) {
                 case 'urgent':
@@ -2303,40 +2376,26 @@
                     break;
                 default:
                     toggleBtn.classList.add('priority-none');
-                    // priorityText tetap 'Select Priority'
                     break;
             }
-            toggleBtn.innerHTML = svgIconHTML + priorityText; // Gabungkan SVG dan teks
+            toggleBtn.innerHTML = svgIconHTML + priorityText;
         }
-        // --- END FUNGSI PRIORITAS ---
 
+        // --- CHECKLIST ---
 
-        // --- [MODIFIKASI] FUNGSI-FUNGSI CHECKLIST ---
-
-        /**
-         * Mengubah kartu biasa menjadi kartu dengan checklist (saat tombol "Add Checklist" diklik)
-         */
         async function handleAddChecklist() {
             if (!appState.currentCard || appState.currentCard.id === null) {
                 showToast('Please save the card first.', 'error');
                 return;
             }
-
-            // Kirim update ke server untuk menambahkan array checklist kosong
-            // Ini akan mengubah tipe kartu
             await saveCardDetails({
-                checklist: [] // Tambahkan array kosong
+                checklist: []
             });
-            // `saveCardDetails` akan memanggil ulang `openCardModal` setelah sukses,
-            // yang akan menampilkan UI checklist yang baru.
         }
 
-        /**
-         * [MODIFIKASI] Merender daftar item checklist di modal (dengan layout baru)
-         */
         function renderChecklist() {
             const container = document.getElementById('checklistContainer');
-            container.innerHTML = ''; // Kosongkan container
+            container.innerHTML = '';
             const items = appState.currentCard.checklist || [];
 
             items.forEach(item => {
@@ -2347,32 +2406,30 @@
                 let priorityHTML = '';
                 if (item.priority) {
                     priorityHTML = `
-                        <div class="checklist-item-priority" title="Priority: ${item.priority}">
-                            <svg class="priority-svg-flag ${item.priority}">
-                                <use href="#priority-flag-icon"></use>
-                            </svg>
-                            ${item.priority.charAt(0).toUpperCase() + item.priority.slice(1)}
-                        </div>`;
+                    <div class="checklist-item-priority" title="Priority: ${item.priority}">
+                        <svg class="priority-svg-flag ${item.priority}">
+                            <use href="#priority-flag-icon"></use>
+                        </svg>
+                        ${item.priority.charAt(0).toUpperCase() + item.priority.slice(1)}
+                    </div>`;
                 } else {
                     priorityHTML =
-                        `<div class="checklist-item-priority"></div>`; // Placeholder agar grid tetap align
+                        `<div class="checklist-item-priority"></div>`;
                 }
 
                 let dueDateHTML = '';
                 let isOverdue = false;
                 if (item.due_date) {
                     const parts = item.due_date.split('-');
-                    // Cek jika format tanggal valid
                     if (parts.length === 3) {
-                        const dueDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])); // Gunakan UTC
-                        // Cek jika tanggal valid
+                        const dueDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
                         if (!isNaN(dueDate.getTime())) {
                             isOverdue = new Date(dueDate.getUTCFullYear(), dueDate.getUTCMonth(), dueDate
                                 .getUTCDate()) < new Date(new Date().setUTCHours(0, 0, 0, 0));
                             dueDateHTML = `
-                                <div class="checklist-item-due-date ${isOverdue ? 'overdue' : ''}" title="Due Date">
-                                    Due date: ${dueDate.toLocaleDateString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' })} {{-- Format YYYY-MM-DD --}}
-                                </div>`;
+                            <div class="checklist-item-due-date ${isOverdue ? 'overdue' : ''}" title="Due Date">
+                                Due date: ${dueDate.toLocaleDateString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' })} {{-- Format YYYY-MM-DD --}}
+                            </div>`;
                         } else {
                             console.warn("Invalid date found in checklist item:", item.due_date);
                             dueDateHTML = `<div class="checklist-item-due-date">Invalid Date</div>`;
@@ -2382,117 +2439,106 @@
                         dueDateHTML = `<div class="checklist-item-due-date">Invalid Date</div>`;
                     }
                 } else {
-                    dueDateHTML = `<div class="checklist-item-due-date"></div>`; // Placeholder
+                    dueDateHTML = `<div class="checklist-item-due-date"></div>`;
                 }
 
-                // [MODIFIKASI] Tentukan status, default ke 'no_action' jika tidak ada
                 const status = item.status || 'no_action';
                 let triggerIcon = '';
                 switch (status) {
-                    case 'no_action': // [BARU] Icon untuk No Action
+                    case 'no_action':
                         triggerIcon = '<i class="bi bi-circle-fill"></i>';
                         break;
                     case 'on_progress':
                         triggerIcon = '<i class="bi bi-vignette"></i>';
                         break;
                     case 'pending':
-                        // [PERBAIKAN] Mengganti icon 'bi-clock-history-fill' (tidak ada) menjadi 'bi-clock-history'
                         triggerIcon = '<i class="bi bi-clock-history"></i>';
                         break;
                     case 'complete':
                         triggerIcon = '<i class="bi bi-check-circle-fill"></i>';
                         break;
                     default:
-                        triggerIcon = '<i class="bi bi-dash-circle-fill"></i>'; // Fallback ke No Action
+                        triggerIcon = '<i class="bi bi-dash-circle-fill"></i>';
                 }
 
-                // [MODIFIKASI] HTML untuk status trigger dan dropdown (tambah No Action)
                 const statusSelectorHTML = `
-                    <div class="checklist-status-trigger status-${status}" data-action="toggle-status-menu" title="Set status">
-                        ${triggerIcon}
-                        <div class="checklist-status-dropdown">
-                             <div class="checklist-status-option status-no_action" data-action="set-status" data-status="no_action">
-                                <i class="bi bi-dash-circle-fill"></i> No Action
-                            </div>
-                            <div class="checklist-status-option status-on_progress" data-action="set-status" data-status="on_progress">
-                                <i class="bi bi-vignette"></i> On Progress
-                            </div>
-                            <div class="checklist-status-option status-pending" data-action="set-status" data-status="pending">
-                                <i class="bi bi-clock-history"></i> Pending
-                            </div>
-                            <div class="checklist-status-option status-complete" data-action="set-status" data-status="complete">
-                                <i class="bi bi-check-circle-fill"></i> Complete
-                            </div>
+                <div class="checklist-status-trigger status-${status}" data-action="toggle-status-menu" title="Set status">
+                    ${triggerIcon}
+                    <div class="checklist-status-dropdown">
+                         <div class="checklist-status-option status-no_action" data-action="set-status" data-status="no_action">
+                            <i class="bi bi-dash-circle-fill"></i> No Action
+                        </div>
+                        <div class="checklist-status-option status-on_progress" data-action="set-status" data-status="on_progress">
+                            <i class="bi bi-vignette"></i> On Progress
+                        </div>
+                        <div class="checklist-status-option status-pending" data-action="set-status" data-status="pending">
+                            <i class="bi bi-clock-history"></i> Pending
+                        </div>
+                        <div class="checklist-status-option status-complete" data-action="set-status" data-status="complete">
+                            <i class="bi bi-check-circle-fill"></i> Complete
                         </div>
                     </div>
-                `;
+                </div>
+            `;
 
 
-                // [MODIFIKASI] HTML untuk item checklist dengan layout grid
-                // [MODIFIKASI] Ganti <input> dengan statusSelectorHTML
                 itemEl.innerHTML = `
-                    <input type="checkbox" class="checklist-item-checkbox" ${item.is_completed ? 'checked' : ''}>
-                    ${statusSelectorHTML}
+                <input type="checkbox" class="checklist-item-checkbox" ${item.is_completed ? 'checked' : ''}>
+                ${statusSelectorHTML}
 
-                    <div class="checklist-item-content">
-                        <div class="checklist-item-text ${item.is_completed ? 'is-completed' : ''}">${item.text}</div>
-                    </div>
+                <div class="checklist-item-content">
+                    <div class="checklist-item-text ${item.is_completed ? 'is-completed' : ''}">${item.text}</div>
+                </div>
 
-                    ${priorityHTML}
-                    ${dueDateHTML}
+                ${priorityHTML}
+                ${dueDateHTML}
 
-                    <div class="checklist-item-actions">
-                         <button class="btn-checklist-action edit" title="Edit item" data-action="edit">
-                             <svg width="16" height="16"><use href="#icon-edit"></use></svg>
-                         </button>
-                         <button class="btn-checklist-action delete" title="Delete item" data-action="delete">
-                              <svg width="16" height="16"><use href="#icon-trash"></use></svg>
-                         </button>
-                    </div>
+                <div class="checklist-item-actions">
+                     <button class="btn-checklist-action edit" title="Edit item" data-action="edit">
+                         <svg width="16" height="16"><use href="#icon-edit"></use></svg>
+                     </button>
+                     <button class="btn-checklist-action delete" title="Delete item" data-action="delete">
+                          <svg width="16" height="16"><use href="#icon-trash"></use></svg>
+                     </button>
+                </div>
 
-                    <!-- [MODIFIKASI] Inline Editor (Hidden) -->
-                    <div class="checklist-item-editor">
-                        <textarea class="input-field checklist-item-text-input">${item.text}</textarea>
-                        <div class="checklist-item-editor-fields">
-                            <div>
-                                <label>Priority</label>
-                                <select class="checklist-priority-select checklist-item-priority-input">
-                                    <option value="">No Priority</option>
-                                    <option value="low" ${item.priority === 'low' ? 'selected' : ''}>Low</option>
-                                    <option value="normal" ${item.priority === 'normal' ? 'selected' : ''}>Normal</option>
-                                    <option value="high" ${item.priority === 'high' ? 'selected' : ''}>High</option>
-                                    <option value="urgent" ${item.priority === 'urgent' ? 'selected' : ''}>Urgent</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label>Due Date</label>
-                                <input type="date" class="checklist-item-due-date-input" value="${item.due_date || ''}">
-                            </div>
+                <div class="checklist-item-editor">
+                    <textarea class="input-field checklist-item-text-input">${item.text}</textarea>
+                    <div class="checklist-item-editor-fields">
+                        <div>
+                            <label>Priority</label>
+                            <select class="checklist-priority-select checklist-item-priority-input">
+                                <option value="">No Priority</option>
+                                <option value="low" ${item.priority === 'low' ? 'selected' : ''}>Low</option>
+                                <option value="normal" ${item.priority === 'normal' ? 'selected' : ''}>Normal</option>
+                                <option value="high" ${item.priority === 'high' ? 'selected' : ''}>High</option>
+                                <option value="urgent" ${item.priority === 'urgent' ? 'selected' : ''}>Urgent</option>
+                            </select>
                         </div>
-                        <div class="checklist-item-editor-actions">
-                            <button class="btn btn-primary btn-sm checklist-item-save-btn" data-action="save">Save</button>
-                            <button class="btn btn-secondary btn-sm checklist-item-cancel-btn" data-action="cancel">Cancel</button>
+                        <div>
+                            <label>Due Date</label>
+                            <input type="date" class="checklist-item-due-date-input" value="${item.due_date || ''}">
                         </div>
                     </div>
-                `;
+                    <div class="checklist-item-editor-actions">
+                        <button class="btn btn-primary btn-sm checklist-item-save-btn" data-action="save">Save</button>
+                        <button class="btn btn-secondary btn-sm checklist-item-cancel-btn" data-action="cancel">Cancel</button>
+                    </div>
+                </div>
+            `;
 
                 container.appendChild(itemEl);
             });
 
-            // Pastikan style ditambahkan (jika belum)
             if (!document.getElementById('checklist-style')) {
                 const styleSheet = document.createElement("style");
                 styleSheet.id = 'checklist-style';
                 styleSheet.type = "text/css";
-                // Style dari CSS di atas akan diterapkan
                 document.head.appendChild(styleSheet);
             }
         }
 
 
-        /**
-         * Update tampilan progress bar checklist
-         */
         function updateChecklistProgress(progress) {
             const progressValue = document.getElementById('checklistProgressValue');
             const progressBar = document.getElementById('checklistProgressBar');
@@ -2508,11 +2554,7 @@
             }
         }
 
-        /**
-         * [MODIFIKASI] Menambah item checklist baru
-         */
         async function handleAddChecklistItem() {
-            // [MODIFIKASI] Ambil value dari input di dalam modal
             const input = document.getElementById('newChecklistItemText');
             const priorityInput = document.getElementById('newChecklistPriority');
             const dueDateInput = document.getElementById('newChecklistDueDate');
@@ -2529,14 +2571,12 @@
                 .replace(':cardId', cardId);
 
             try {
-                // [MODIFIKASI] Kirim data baru
                 const updatedCard = await api.post(url, {
                     text,
                     priority,
                     due_date: dueDate
                 });
 
-                // Update state lokal
                 appState.currentCard.checklist = updatedCard.checklist;
                 appState.currentCard.progress = updatedCard.progress;
 
@@ -2546,71 +2586,53 @@
                 originalCard.checklist = updatedCard.checklist;
                 originalCard.progress = updatedCard.progress;
 
-                input.value = ''; // Kosongkan input
-                priorityInput.value = ''; // Reset priority
-                dueDateInput.value = ''; // Reset due date
+                input.value = '';
+                priorityInput.value = '';
+                dueDateInput.value = '';
 
-                renderChecklist(); // Render ulang daftar checklist
-                updateChecklistProgress(updatedCard.progress); // Update progress bar
-                renderActiveBoard(); // Update tampilan kartu di board (untuk ikon checklist)
+                renderChecklist();
+                updateChecklistProgress(updatedCard.progress);
+                renderActiveBoard();
 
-                closeModal('addChecklistItemModal'); // [BARU] Tutup modal setelah sukses
+                closeModal('addChecklistItemModal');
 
             } catch (error) {
                 showToast('Failed to add item.', 'error');
             }
         }
 
-        /**
-         * [MODIFIKASI] Handle aksi pada item checklist (delegasi event)
-         */
         function handleChecklistAction(e) {
             const target = e.target;
             const itemEl = target.closest('.checklist-item');
-            if (!itemEl) return; // Klik di luar item
+            if (!itemEl) return;
 
             const itemId = itemEl.dataset.itemId;
 
-            // [MODIFIKASI] Deteksi aksi dari data-action
             const actionTarget = target.closest('[data-action]');
             const action = actionTarget ? actionTarget.dataset.action : null;
 
-
-            // Handle Checkbox Toggle (Logika lama, disembunyikan)
-            // if (target.classList.contains('checklist-item-checkbox')) {
-            //     handleToggleChecklistItem(itemId, target.checked);
-            //     return;
-            // }
-
-            // [BARU] Handle Status Dropdown
             if (action === 'toggle-status-menu') {
                 e.stopPropagation();
                 const dropdown = actionTarget.querySelector('.checklist-status-dropdown');
                 if (dropdown) {
-                    // Sembunyikan semua dropdown lain dulu
                     document.querySelectorAll('.checklist-status-dropdown.show').forEach(d => {
                         if (d !== dropdown) d.classList.remove('show');
                     });
-                    // Toggle dropdown yang ini
                     dropdown.classList.toggle('show');
                 }
                 return;
             }
 
-            // [BARU] Handle Set Status
             if (action === 'set-status') {
-                e.stopPropagation(); // Hentikan event
+                e.stopPropagation();
                 const newStatus = actionTarget.dataset.status;
-                // Sembunyikan dropdown
                 actionTarget.closest('.checklist-status-dropdown').classList.remove('show');
-                // Panggil API
                 handleUpdateChecklistItem(itemId, {
                     status: newStatus
                 });
                 return;
             }
 
-            // Handle Action Buttons (Edit, Delete) - (Logika yang sudah ada)
             const actionButton = target.closest('.btn-checklist-action');
             const btnAction = actionButton ? actionButton.dataset.action : null;
 
@@ -2620,7 +2642,6 @@
                 handleDeleteChecklistItem(itemId);
             }
 
-            // Handle Editor Buttons (Save, Cancel) - (Logika yang sudah ada)
             const editorButton = target.closest('.checklist-item-editor-actions button');
             const editorAction = editorButton ? editorButton.dataset.action : null;
             const editorEl = target.closest('.checklist-item-editor');
@@ -2639,22 +2660,17 @@
             }
         }
 
-        /**
-         * [BARU] Toggle tampilan editor inline checklist
-         */
         function toggleChecklistEdit(itemEl, showEditor) {
-            // Sembunyikan semua editor lain dulu
             document.querySelectorAll('.checklist-item').forEach(el => {
-                if (el !== itemEl) { // Jangan sembunyikan elemen saat ini jika kita mau menampilkannya
+                if (el !== itemEl) {
                     el.querySelector('.checklist-item-content').style.display = 'flex';
                     el.querySelector('.checklist-item-priority').style.display = 'flex';
                     el.querySelector('.checklist-item-due-date').style.display = 'block';
-                    el.querySelector('.checklist-item-actions').style.display = 'flex'; // Atau block, sesuaikan
+                    el.querySelector('.checklist-item-actions').style.display = 'flex';
                     el.querySelector('.checklist-item-editor').style.display = 'none';
                 }
             });
 
-            // Toggle elemen yang diklik
             const content = itemEl.querySelector('.checklist-item-content');
             const priorityDisplay = itemEl.querySelector('.checklist-item-priority');
             const dueDateDisplay = itemEl.querySelector('.checklist-item-due-date');
@@ -2663,12 +2679,11 @@
 
             content.style.display = showEditor ? 'none' : 'flex';
             priorityDisplay.style.display = showEditor ? 'none' : 'flex';
-            dueDateDisplay.style.display = showEditor ? 'none' : 'block'; // Atau flex jika diperlukan
+            dueDateDisplay.style.display = showEditor ? 'none' : 'block';
             actions.style.display = showEditor ? 'none' : 'flex';
             editor.style.display = showEditor ? 'block' : 'none';
 
             if (showEditor) {
-                // Isi ulang nilai editor dari data asli jika perlu (mencegah nilai lama muncul saat cancel)
                 const itemData = appState.currentCard.checklist.find(i => i.id === itemEl.dataset.itemId);
                 if (itemData) {
                     editor.querySelector('.checklist-item-text-input').value = itemData.text;
@@ -2679,21 +2694,6 @@
             }
         }
 
-
-        /**
-         * Toggle status complete item checklist
-         * [DIHAPUS] - Logika ini diganti dengan handleUpdateChecklistItem({ status: ... })
-         */
-        // async function handleToggleChecklistItem(itemId, isCompleted) {
-        //     // [MODIFIKASI] Panggil fungsi update generik
-        //     handleUpdateChecklistItem(itemId, {
-        //         is_completed: isCompleted
-        //     });
-        // }
-
-        /**
-         * [BARU] Update item checklist (teks, priority, due date).
-         */
         async function handleUpdateChecklistItem(itemId, updateData) {
             const cardId = appState.currentCard.id;
             const url = ROUTES.checklist_update
@@ -2704,7 +2704,6 @@
             try {
                 const updatedCard = await api.put(url, updateData);
 
-                // Update state lokal
                 appState.currentCard.checklist = updatedCard.checklist;
                 appState.currentCard.progress = updatedCard.progress;
 
@@ -2714,20 +2713,16 @@
                 originalCard.checklist = updatedCard.checklist;
                 originalCard.progress = updatedCard.progress;
 
-                renderChecklist(); // Render ulang daftar
-                updateChecklistProgress(updatedCard.progress); // Update progress bar
-                renderActiveBoard(); // Update tampilan kartu di board
+                renderChecklist();
+                updateChecklistProgress(updatedCard.progress);
+                renderActiveBoard();
 
             } catch (error) {
                 showToast('Failed to update item.', 'error');
-                renderChecklist(); // Kembalikan ke state semula jika gagal
+                renderChecklist();
             }
         }
 
-
-        /**
-         * Hapus item checklist
-         */
         async function handleDeleteChecklistItem(itemId) {
             showConfirmModal('Delete Item', 'Are you sure you want to delete this checklist item?', async () => {
                 const cardId = appState.currentCard.id;
@@ -2739,7 +2734,6 @@
                 try {
                     const updatedCard = await api.request('DELETE', url);
 
-                    // Update state lokal
                     appState.currentCard.checklist = updatedCard.checklist;
                     appState.currentCard.progress = updatedCard.progress;
 
@@ -2749,18 +2743,15 @@
                     originalCard.checklist = updatedCard.checklist;
                     originalCard.progress = updatedCard.progress;
 
-                    renderChecklist(); // Render ulang daftar
-                    updateChecklistProgress(updatedCard.progress); // Update progress bar
-                    renderActiveBoard(); // Update tampilan kartu di board
+                    renderChecklist();
+                    updateChecklistProgress(updatedCard.progress);
+                    renderActiveBoard();
 
                 } catch (error) {
                     showToast('Failed to delete item.', 'error');
                 }
             });
         }
-
-        // --- END FUNGSI CHECKLIST ---
-
 
         function findCardData(cardId) {
             for (const division of (appState.activeBoard.data.divisions || [])) {
@@ -2777,21 +2768,17 @@
         }
 
         function timeAgo(date) {
-            // Cek jika date null atau undefined
             if (!date) {
                 return '';
             }
-
-            // Coba parsing tanggal
             const dateObj = new Date(date);
-            // Cek jika hasil parsing valid
             if (isNaN(dateObj.getTime())) {
                 console.warn("Invalid date passed to timeAgo:", date);
                 return 'Invalid date';
             }
 
             const seconds = Math.floor((new Date() - dateObj) / 1000);
-            if (isNaN(seconds)) return ''; // Tambahan safety check
+            if (isNaN(seconds)) return '';
 
             let interval = seconds / 31536000;
             if (interval > 1) return Math.floor(interval) + " years ago";
@@ -2806,7 +2793,6 @@
             if (seconds < 10) return "just now";
             return Math.floor(seconds) + " seconds ago";
         }
-
 
         function updateTimestamps() {
             document.querySelectorAll('[data-timestamp]').forEach(el => {

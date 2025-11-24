@@ -96,14 +96,60 @@ class BoardController extends Controller
         $user = Auth::user();
         $boardData = $board->data;
 
-        // [MODIFIKASI] Jika role adalah Manajer, tampilkan semua divisi. Jika tidak, filter berdasarkan divisi user.
+        // Jika Manajer, kembalikan semua data tanpa filter
         if ($user->role === 'Manajer') {
-            $filteredDivisions = $boardData['divisions'];
+            $finalDivisions = $boardData['divisions'];
         } else {
+            // Jika User Biasa, kita harus memilah kartu
             $userDivision = $user->division;
-            $filteredDivisions = array_filter($boardData['divisions'], function ($division) use ($userDivision) {
-                return $division['division'] === $userDivision;
-            });
+            $finalDivisions = [];
+
+            foreach ($boardData['divisions'] as $divisionData) {
+                // KASUS 1: Ini adalah divisi milik user sendiri
+                // Masukkan seluruh isinya (semua list dan card)
+                if ($divisionData['division'] === $userDivision) {
+                    $finalDivisions[] = $divisionData;
+                    continue; // Lanjut ke divisi berikutnya
+                }
+
+                // KASUS 2: Ini adalah divisi orang lain
+                // Kita harus cek apakah ada kartu yang mengundang user ini (Collaborating)
+                $visibleLists = [];
+                $hasVisibleContent = false;
+
+                if (isset($divisionData['lists'])) {
+                    foreach ($divisionData['lists'] as $list) {
+                        $visibleCards = [];
+
+                        if (isset($list['cards'])) {
+                            foreach ($list['cards'] as $card) {
+                                // Cek apakah array collaborating_divisions ada dan berisi divisi user ini
+                                $isCollaborator = isset($card['collaborating_divisions'])
+                                    && is_array($card['collaborating_divisions'])
+                                    && in_array($userDivision, $card['collaborating_divisions']);
+
+                                if ($isCollaborator) {
+                                    $visibleCards[] = $card;
+                                }
+                            }
+                        }
+
+                        // Jika list ini memiliki setidaknya satu kartu yang boleh dilihat
+                        // Maka kita sertakan list ini ke output, tapi HANYA dengan kartu yang visible
+                        if (count($visibleCards) > 0) {
+                            $list['cards'] = $visibleCards; // Timpa kartu dengan yang visible saja
+                            $visibleLists[] = $list;
+                            $hasVisibleContent = true;
+                        }
+                    }
+                }
+
+                // Jika divisi ini memiliki konten yang visible, masukkan ke finalDivisions
+                if ($hasVisibleContent) {
+                    $divisionData['lists'] = $visibleLists;
+                    $finalDivisions[] = $divisionData;
+                }
+            }
         }
 
         $responseData = [
@@ -111,7 +157,7 @@ class BoardController extends Controller
             'name' => $board->name,
             'created_by' => $board->created_by,
             'data' => [
-                'divisions' => array_values($filteredDivisions ?? []),
+                'divisions' => array_values($finalDivisions ?? []), // Re-index array
                 'labels' => $boardData['labels'] ?? [],
                 'units' => $boardData['units'] ?? [],
             ],
@@ -146,34 +192,41 @@ class BoardController extends Controller
 
         // [MODIFIKASI] Manajer bisa update semua divisi, user biasa hanya divisi mereka
         if ($user->role === 'Manajer') {
-            // Manajer dapat mengupdate seluruh struktur board (misal memindahkan card antar divisi)
+            // Manajer dapat mengupdate seluruh struktur board
             if (isset($clientData['divisions'])) {
                 $serverData['divisions'] = $clientData['divisions'];
             }
         } else {
-            // User biasa hanya bisa mengupdate list di dalam divisinya sendiri
-            if (isset($clientData['divisions']) && count($clientData['divisions']) > 0) {
-                $clientDivisionData = $clientData['divisions'][0];
-                $userDivisionName = $clientDivisionData['division'];
+            // [PERBAIKAN LOGIKA] User biasa: Cari divisi miliknya di payload client, lalu update ke server
+            if (isset($clientData['divisions']) && is_array($clientData['divisions'])) {
+                $userDivisionName = $user->division;
 
-                if ($user->division === $userDivisionName) {
-                    $divisionIndex = -1;
-                    foreach ($serverData['divisions'] as $key => $division) {
-                        if ($division['division'] === $userDivisionName) {
-                            $divisionIndex = $key;
+                // 1. Cari data divisi milik user dari input yang dikirim Client
+                $clientDivData = null;
+                foreach ($clientData['divisions'] as $cDiv) {
+                    if (isset($cDiv['division']) && $cDiv['division'] === $userDivisionName) {
+                        $clientDivData = $cDiv;
+                        break;
+                    }
+                }
+
+                // 2. Jika ketemu, cari posisi divisi tersebut di data Server dan update
+                if ($clientDivData) {
+                    foreach ($serverData['divisions'] as $key => $sDiv) {
+                        if ($sDiv['division'] === $userDivisionName) {
+                            // Timpa data server dengan data baru dari client (hanya untuk divisi user)
+                            $serverData['divisions'][$key] = $clientDivData;
                             break;
                         }
                     }
-                    if ($divisionIndex !== -1) {
-                        // Ganti data divisi yang spesifik
-                        $serverData['divisions'][$divisionIndex] = $clientDivisionData;
-                    }
                 } else {
-                    return response()->json(['message' => 'Unauthorized action.'], 403);
+                    // Opsional: Jika user mencoba mengupdate tapi tidak menyertakan data divisinya sendiri,
+                    // atau mencoba mengupdate divisi orang lain saja, kita bisa return 403 atau ignore.
+                    // Untuk UX yang mulus (misal dia cuma geser kartu di divisi kolaborasi yg harusnya gak bisa),
+                    // kita bisa biarkan saja (perubahan tidak disimpan).
                 }
             }
         }
-
 
         if (isset($clientData['labels'])) {
             $serverData['labels'] = $clientData['labels'];
@@ -205,10 +258,11 @@ class BoardController extends Controller
             'description' => 'nullable|string',
             'members' => 'nullable|array',
             'labels' => 'nullable|array',
+            'collaborating_divisions' => 'nullable|array', // [BARU] Validasi Collaborating Divisions
             'start_date' => 'nullable|date_format:Y-m-d',
             'due_date' => 'nullable|date_format:Y-m-d|after_or_equal:start_date',
             'progress' => 'nullable|integer|min:0|max:100',
-            'priority' => 'nullable|string|in:urgent,high,normal,low', // [BARU] Validasi priority
+            'priority' => 'nullable|string|in:urgent,high,normal,low',
         ]);
 
         $data = $board->data;
@@ -224,18 +278,19 @@ class BoardController extends Controller
             'unit' => $validated['unit'] ?? null,
             'members' => $validated['members'] ?? [],
             'labels' => $validated['labels'] ?? [],
+            'collaborating_divisions' => $validated['collaborating_divisions'] ?? [], // [BARU] Simpan array divisi kolaborator
             'start_date' => $validated['start_date'] ?? null,
             'due_date' => $validated['due_date'] ?? null,
             'progress' => $validated['progress'] ?? 0,
-            'priority' => $validated['priority'] ?? null, // [BARU] Tambahkan priority
+            'priority' => $validated['priority'] ?? null,
             'is_completed' => false,
             'comments' => [], // Komentar ditambahkan terpisah
-            'checklist' => [], // [BARU] Tambahkan array checklist kosong
+            'checklist' => [], // Checklist array kosong
             'activities' => [
                 [
                     'user' => Auth::user()->name,
                     'text' => 'created this card.',
-                    'timestamp' => now()->toIso8601String(), // [PERBAIKAN] Typo: 801 -> 8601
+                    'timestamp' => now()->toIso8601String(),
                 ]
             ],
         ];
@@ -299,6 +354,7 @@ class BoardController extends Controller
                             } elseif ($key === 'progress' || $key === 'qty') {
                                 $card[$key] = is_numeric($value) ? $value : null;
                             } else {
+                                // [NOTE] collaborating_divisions otomatis tersimpan di sini karena ada dalam $request->all()
                                 $card[$key] = $value;
                             }
                         }
@@ -344,13 +400,14 @@ class BoardController extends Controller
     public function storeComment(Request $request, Board $board, $cardId)
     {
         $validated = $request->validate(['text' => 'required|string']);
+        $user = Auth::user(); // Ambil user aktif
 
         $data = $board->data;
         $cardFound = false;
 
         $newComment = [
             'id' => (string) Str::uuid(),
-            'user' => Auth::user()->name,
+            'user' => $user->name,
             'text' => $validated['text'],
             'timestamp' => now()->toIso8601String(),
         ];
@@ -360,6 +417,20 @@ class BoardController extends Controller
                 foreach ($list['cards'] as &$card) {
                     if ($card['id'] == $cardId) {
                         $cardFound = true;
+
+                        // [MODIFIKASI] Cek Otorisasi Komentar
+                        // 1. Manajer boleh
+                        // 2. Anggota divisi pemilik kartu boleh
+                        // 3. [BARU] Anggota divisi yang ada di list 'collaborating_divisions' boleh
+
+                        $isManager = $user->role === 'Manajer';
+                        $isOwnerDivision = $user->division === $division['division'];
+                        $isCollaborator = isset($card['collaborating_divisions']) && in_array($user->division, $card['collaborating_divisions']);
+
+                        if (!$isManager && !$isOwnerDivision && !$isCollaborator) {
+                            return response()->json(['message' => 'Unauthorized to comment on this card.'], 403);
+                        }
+
                         if (!isset($card['comments'])) {
                             $card['comments'] = [];
                         }

@@ -44,18 +44,45 @@ class ProjectInfraController extends Controller
 
         DB::beginTransaction();
         try {
-            // 2. Cari atau buat project berdasarkan kode_lokasi
+            // 2. Cari atau buat project
             $project = Project::firstOrCreate(
                 ['project_code' => $validated['kode_lokasi']],
                 [
                     'project_name' => $validated['nama_lokasi'],
-                    // 'model_parkir' => 'Semi Manless',
                     'project_type' => $validated['project_type'],
                     'status' => 'New Project'
                 ]
             );
 
-            // 3. Buat task baru
+            // --- [MODIFIKASI DIMULAI DARI SINI] ---
+
+            // 3. Cek apakah Group/Kantong dengan nama ini SUDAH ADA di project ini?
+            $existingTask = TaskV2::where('project_code', $project->project_code)
+                ->where('tipe_gate', 'INFRA')
+                ->where('nama_gate', $validated['task_name'])
+                ->where('task', null) // Pastikan ini adalah Header/Group
+                ->first();
+
+            if ($existingTask) {
+                // SKENARIO A: Jika sudah ada, jangan buat baru. Gunakan yang lama.
+                // Ini mencegah duplikasi di tampilan kartu.
+                DB::commit(); // Commit project creation jika ada
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Task already exists',
+                    'data' => [
+                        'project_code' => $project->project_code,
+                        'project_type' => $project->project_type,
+                        'id_task' => $existingTask->id_task,
+                        'nama_gate' => $existingTask->nama_gate,
+                        'tipe_gate' => $existingTask->tipe_gate,
+                        'is_existing' => true // Flag untuk memberitahu frontend
+                    ]
+                ], 200);
+            }
+
+            // 4. Jika belum ada, baru Buat task (Group) baru
             $task = TaskV2::create([
                 'project_code' => $project->project_code,
                 'nama_kantong' => null,
@@ -72,6 +99,8 @@ class ProjectInfraController extends Controller
                 'end_date' => null,
             ]);
 
+            // --- [MODIFIKASI BERAKHIR DI SINI] ---
+
             DB::commit();
 
             return response()->json([
@@ -83,26 +112,16 @@ class ProjectInfraController extends Controller
                     'id_task' => $task->id_task,
                     'nama_gate' => $task->nama_gate,
                     'tipe_gate' => $task->tipe_gate,
+                    'is_existing' => false
                 ]
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-
-
             Log::error('Error in createOrUseProjectAndTask: ' . $e->getMessage());
-
-
-            if (str_contains($e->getMessage(), 'Duplicate entry')) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Nama lokasi sudah digunakan, silakan gunakan nama lain.',
-                ], 409);
-            }
-
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat memproses permintaan.',
+                'message' => 'Terjadi kesalahan saat memproses permintaan: ' . $e->getMessage(),
             ], 500);
         }
     }
