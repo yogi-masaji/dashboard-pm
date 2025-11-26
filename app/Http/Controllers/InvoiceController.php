@@ -138,6 +138,8 @@ class InvoiceController extends Controller
             $html = view('invoice', $data)->render();
 
             $pdfContent = Browsershot::html($html)
+                ->setNodeBinary('/usr/local/bin/node')
+                ->setNpmBinary('/usr/local/bin/npm')
                 ->format('A4')
                 ->landscape()
                 ->margins(5, 5, 5, 5)
