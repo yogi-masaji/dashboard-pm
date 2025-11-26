@@ -9,51 +9,43 @@ use App\Models\ItemEntry;
 use App\Models\ItemExit;
 use App\Models\ItemAdmin;
 use App\Models\ItemAsset;
-use Barryvdh\DomPDF\Facade\Pdf;
+use Spatie\Browsershot\Browsershot;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB; // [BARU] Import DB facade untuk transaction
+use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class InvoiceController extends Controller
 {
     /**
-     * Mengambil data yang diperlukan untuk invoice berdasarkan project_code dan tipe (IR/POR).
-     *
-     * @param string $project_code
-     * @param string $type
-     * @param int|null $submission_version
-     * @return array
+     * Mengambil data invoice.
      */
     private function getInvoiceData($project_code, $type, $submission_version = null)
     {
         $project = Project::where('project_code', $project_code)->firstOrFail();
 
-        // [MODIFIKASI] Buat query dasar untuk setiap model
-        // [LOGIC TAMBAHAN] Pastikan HANYA 'IR' atau 'POR' yang ditarik untuk invoice, 'PARKEE' tidak.
+        // Filter data berdasarkan Tipe (IR/POR)
         $entryQuery = ItemEntry::where('project_code', $project_code)
-            ->whereIn('jenis_permintaan', ['IR', 'POR']) // <-- TAMBAHAN: Hanya IR/POR
+            ->whereIn('jenis_permintaan', ['IR', 'POR'])
             ->where('jenis_permintaan', $type);
 
         $exitQuery = ItemExit::where('project_code', $project_code)
-            ->whereIn('jenis_permintaan', ['IR', 'POR']) // <-- TAMBAHAN: Hanya IR/POR
+            ->whereIn('jenis_permintaan', ['IR', 'POR'])
             ->where('jenis_permintaan', $type);
 
-        // [MODIFIKASI] Cek jika ItemAdmin punya 'jenis_permintaan'
         $adminQuery = ItemAdmin::where('project_code', $project_code);
         if (in_array('jenis_permintaan', (new ItemAdmin)->getFillable())) {
-            $adminQuery->whereIn('jenis_permintaan', ['IR', 'POR']) // <-- TAMBAHAN: Hanya IR/POR
+            $adminQuery->whereIn('jenis_permintaan', ['IR', 'POR'])
                 ->where('jenis_permintaan', $type);
         } elseif ($type === 'POR') {
-            // Jika tidak ada kolom 'jenis_permintaan' dan tipe POR, jangan tampilkan item admin
-            $adminQuery->whereRaw('1 = 0');
+            $adminQuery->whereRaw('1 = 0'); // POR tidak ada admin items
         }
-        // Jika tidak ada kolom 'jenis_permintaan' dan tipe IR, $adminQuery tetap mengambil semua (default)
 
         $assetQuery = ItemAsset::where('project_code', $project_code)
-            ->whereIn('jenis_permintaan', ['IR', 'POR']) // <-- TAMBAHAN: Hanya IR/POR
+            ->whereIn('jenis_permintaan', ['IR', 'POR'])
             ->where('jenis_permintaan', $type);
 
-        // [MODIFIKASI] Terapkan filter versi jika disediakan
+        // Filter Versi jika ada
         if ($submission_version !== null) {
             $entryQuery->where('submission_version', $submission_version);
             $exitQuery->where('submission_version', $submission_version);
@@ -61,21 +53,15 @@ class InvoiceController extends Controller
             $assetQuery->where('submission_version', $submission_version);
         }
 
-        // [MODIFIKASI] Ambil semua data collection
         $itemEntries = $entryQuery->get();
         $itemExits = $exitQuery->get();
         $itemAdmins = $adminQuery->get();
         $itemAssets = $assetQuery->get();
 
-        // [MODIFIKASI] Cari nomor IR/POR yang sudah tersimpan, seperti di edititem.blade.php
-        $allItemsForSearch = $itemEntries->concat($itemExits)->concat($itemAdmins)->concat($itemAssets);
-
-        // Cari nomor IR yang sudah ada
-        $current_ir = $allItemsForSearch->firstWhere('nomor_ir', '!=', null)?->nomor_ir;
-
-        // Cari nomor POR yang sudah ada
-        $current_por = $allItemsForSearch->firstWhere('nomor_por', '!=', null)?->nomor_por;
-        // [AKHIR MODIFIKASI]
+        // Cari nomor dokumen
+        $allItems = $itemEntries->concat($itemExits)->concat($itemAdmins)->concat($itemAssets);
+        $current_ir = $allItems->firstWhere('nomor_ir', '!=', null)?->nomor_ir;
+        $current_por = $allItems->firstWhere('nomor_por', '!=', null)?->nomor_por;
 
         return [
             'project' => $project,
@@ -83,139 +69,114 @@ class InvoiceController extends Controller
             'project_code' => $project->project_code,
             'kantongs' => Kantong::where('project_code', $project->project_code)->get(),
             'accessData' => AccessKantong::where('project_code', $project->project_code)->get(),
-            // [MODIFIKASI] Kirim collection yang sudah di-fetch
             'itemEntries' => $itemEntries,
             'itemExits' => $itemExits,
             'itemAdmins' => $itemAdmins,
-            'itemAssets' => $itemAssets, // Kirim sebagai collection
-            'nomor_ir_found' => $current_ir, // [MODIFIKASI] Kirim nomor IR
-            'nomor_por_found' => $current_por, // [MODIFIKASI] Kirim nomor POR
+            'itemAssets' => $itemAssets,
+            'nomor_ir_found' => $current_ir,
+            'nomor_por_found' => $current_por,
         ];
     }
 
-    /**
-     * [FIXED] Method ini HANYA untuk MENAMPILKAN halaman invoice di browser.
-     * Seharusnya tidak mengunduh file apa pun.
-     *
-     * @param Request $request
-     * @param string $project_code
-     * @param int|null $submission_version
-     * @return \Illuminate\View\View
-     */
     public function show(Request $request, $project_code, $submission_version = null)
     {
         try {
-            // Ambil 'type' dari parameter query URL, default ke 'IR' jika tidak ada.
             $type = $request->query('type', 'IR');
-
-            // [MODIFIKASI] Kirim submission_version ke getInvoiceData
             $data = $this->getInvoiceData($project_code, $type, $submission_version);
-            $data['type'] = $type; // Kirim variabel $type ke view
-            $data['submission_version'] = $submission_version; // Kirim versi ke view
 
-            // [MODIFIKASI] Ubah itemAssets menjadi Collection (jika belum) dan groupBy
+            $data['type'] = $type;
+            $data['submission_version'] = $submission_version;
             $data['itemAssets'] = collect($data['itemAssets'])->groupBy('nama_kantong');
+            $data['custom_data'] = null;
 
-
-            // Mengembalikan view 'invoice' dengan data yang relevan.
-            // Ini akan merender halaman HTML di browser.
             return view('invoice', $data);
         } catch (\Exception $e) {
-            Log::error('Error in InvoiceController@show: ' . $e->getMessage());
-            return redirect()->route('home')->with('error', 'Terjadi kesalahan saat memuat data invoice.');
+            Log::error('Error Show Invoice: ' . $e->getMessage());
+            return redirect()->route('home')->with('error', 'Gagal memuat invoice.');
         }
     }
 
-    /**
-     * Method ini HANYA untuk MENGUNDUH invoice dalam format PDF.
-     *
-     * @param string $project_code
-     * @param string $type
-     * @param int|null $submission_version
-     * @return \Illuminate\Http\Response
-     */
-
-    public function generatePDF($project_code, $type, $submission_version = null)
+    // [FIX PENTING] Tambahkan kembali $type di parameter agar URL terbaca
+    public function generatePDF(Request $request, $project_code, $type, $submission_version = null)
     {
         try {
-            // [MODIFIKASI] Kirim submission_version ke getInvoiceData
+            // 1. Ambil Data (Parameter $type menjamin data IR/POR benar)
             $data = $this->getInvoiceData($project_code, $type, $submission_version);
-            $data['type'] = $type; // Kirim variabel $type ke view
-            $data['submission_version'] = $submission_version; // Kirim versi ke view
 
-            // [MODIFIKASI] Ubah itemAssets menjadi Collection (jika belum) dan groupBy
+            $data['type'] = $type;
+            $data['submission_version'] = $submission_version;
             $data['itemAssets'] = collect($data['itemAssets'])->groupBy('nama_kantong');
 
-            $pdf = Pdf::loadView('invoice', $data);
+            // 2. Tangkap Tanda Tangan (Custom Data)
+            $customDataJson = $request->query('custom_data');
+            $data['custom_data'] = $customDataJson ? json_decode(urldecode($customDataJson), true) : null;
 
-            // [MODIFIKASI] Tambahkan versi ke nama file jika ada
-            $versionString = $submission_version ? '-v' . $submission_version : '';
-            $filename = 'invoice-' . strtolower($type) . '-' . $project_code . $versionString . '.pdf';
+            // 3. Nama File
+            $project = $data['project'];
+            $legal_short = match ($project->legal) {
+                'PT. Centrepark Citra Corpora' => 'CP',
+                'Inovasi Parkir Mandiri' => 'IPM',
+                'Parkirindo Solusi Gemilang' => 'PARKIRINDO',
+                default => 'LEGAL'
+            };
 
-            // Menggunakan ->download() untuk memaksa browser mengunduh file PDF.
-            return $pdf->download($filename);
+            // Logic Tanggal & Nomor Dokumen
+            $submission_date = $project->created_at;
+            if (($submission_version ?? 1) > 1) {
+                $firstItem = $data['itemEntries']->concat($data['itemExits'])->concat($data['itemAdmins'])->concat($data['itemAssets']->flatten())->first();
+                if ($firstItem) $submission_date = $firstItem->created_at;
+            }
+
+            $dateStr = $submission_date instanceof Carbon ? $submission_date->format('Y.m.d') : Carbon::parse($submission_date)->format('Y.m.d');
+            $defaultDoc = 'IT.' . $dateStr . '.' . $project->id_por_ir;
+            $docNum = ($type == 'IR' ? $data['nomor_ir_found'] : $data['nomor_por_found']) ?? $defaultDoc;
+
+            $filename = sprintf('IT-%s-%s-%s-%s-%s.pdf', $legal_short, $docNum, $project->project_code, $project->project_name, ($type == 'IR' ? 'Logistik' : 'ISMA'));
+            $filename = preg_replace('/[^A-Za-z0-9\-\.]/', '_', $filename);
+
+            // 4. Generate PDF dengan Browsershot (Support CSS Grid/Flexbox)
+            $html = view('invoice', $data)->render();
+
+            $pdfContent = Browsershot::html($html)
+                ->format('A4')
+                ->landscape()
+                ->margins(5, 5, 5, 5)
+                ->showBackground()
+                ->noSandbox()
+                ->dismissDialogs() // Penting: Abaikan alert/confirm saat print
+                ->setOption('args', ['--disable-web-security'])
+                ->pdf();
+
+            return response($pdfContent)
+                ->header('Content-Type', 'application/pdf')
+                ->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
         } catch (\Exception $e) {
-            Log::error('Error generating PDF: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Gagal membuat PDF.');
+            Log::error('Error PDF: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Gagal download PDF: ' . $e->getMessage());
         }
     }
 
-    /**
-     * [BARU] Method untuk update specification dan notes dari invoice.
-     *
-     * @param Request $request
-     * @param string $project_code
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function updateItems(Request $request, $project_code)
     {
-        $itemsToUpdate = $request->json()->all();
-
-        if (empty($itemsToUpdate)) {
-            return response()->json(['success' => false, 'message' => 'Tidak ada data untuk disimpan.'], 400);
-        }
-
-        // Validasi sederhana
-        $project = Project::where('project_code', $project_code)->first();
-        if (!$project) {
-            return response()->json(['success' => false, 'message' => 'Project tidak ditemukan.'], 404);
-        }
+        $items = $request->json()->all();
+        if (empty($items)) return response()->json(['success' => false], 400);
 
         DB::beginTransaction();
         try {
-            foreach ($itemsToUpdate as $item) {
-                $nama_item = $item['nama_item'] ?? null;
-                if (!$nama_item) continue;
+            foreach ($items as $item) {
+                if (empty($item['nama_item'])) continue;
+                $upd = ['specification' => $item['specification'] ?? null, 'notes' => $item['notes'] ?? null];
 
-                $updateData = [
-                    'specification' => $item['specification'] ?? null,
-                    'notes' => $item['notes'] ?? null,
-                ];
-
-                // Update serentak di semua tabel item
-                ItemEntry::where('project_code', $project_code)
-                    ->where('nama_item', $nama_item)
-                    ->update($updateData);
-
-                ItemExit::where('project_code', $project_code)
-                    ->where('nama_item', $nama_item)
-                    ->update($updateData);
-
-                ItemAdmin::where('project_code', $project_code)
-                    ->where('nama_item', $nama_item)
-                    ->update($updateData);
-
-                ItemAsset::where('project_code', $project_code)
-                    ->where('nama_item', $nama_item)
-                    ->update($updateData);
+                ItemEntry::where('project_code', $project_code)->where('nama_item', $item['nama_item'])->update($upd);
+                ItemExit::where('project_code', $project_code)->where('nama_item', $item['nama_item'])->update($upd);
+                ItemAdmin::where('project_code', $project_code)->where('nama_item', $item['nama_item'])->update($upd);
+                ItemAsset::where('project_code', $project_code)->where('nama_item', $item['nama_item'])->update($upd);
             }
-
             DB::commit();
-            return response()->json(['success' => true, 'message' => 'Perubahan berhasil disimpan.']);
+            return response()->json(['success' => true]);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error("Gagal update item invoice: {$e->getMessage()}");
-            return response()->json(['success' => false, 'message' => 'Terjadi error di server.'], 500);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
 }

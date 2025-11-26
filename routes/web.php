@@ -130,6 +130,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/invoice/{project_code}/update-items', [InvoiceController::class, 'updateItems'])->name('invoice.update_items');
     Route::get('/invoice/{project_code}/pdf/{type}/{submission_version?}', [InvoiceController::class, 'generatePDF'])->name('invoice.pdf');
 
+    Route::get('/invoice/{project_code}/download-pdf/{type}/{submission_version?}', [InvoiceController::class, 'generatePDF'])->name('invoice.download_pdf');
 
     Route::get('/location/{project_name}', [ItemController::class, 'showCurrentProject'])
         ->name('location.page');
