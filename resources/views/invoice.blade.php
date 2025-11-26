@@ -7,6 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @php
+
         $legal_short = '';
         if ($project->legal == 'PT. Centrepark Citra Corpora') {
             $legal_short = 'CP';
@@ -17,23 +18,15 @@
         } else {
             $legal_short = 'LEGAL';
         }
-        
-        // [FIX DEADLOCK] Ubah gambar jadi Base64 agar server tidak timeout
-        $logo_filename = 'logocpp.jpg';
-        if ($legal_short == 'IPM') {
-            $logo_filename = 'logoipm.png';
-        }
+        $logo_asset = 'logocpp.jpg';
 
-        $logo_path = public_path($logo_filename);
-        $logo_base64 = '';
-        
-        if (file_exists($logo_path)) {
-            $typeImg = pathinfo($logo_path, PATHINFO_EXTENSION);
-            $dataImg = file_get_contents($logo_path);
-            $logo_base64 = 'data:image/' . $typeImg . ';base64,' . base64_encode($dataImg);
+        if ($legal_short == 'CP') {
+            $logo_asset = 'logocpp.jpg';
+        } elseif ($legal_short == 'IPM') {
+            $logo_asset = 'logoipm.png';
         }
-
         $version_to_display_title = $submission_version ?? 1;
+
         $submission_date_title = $project->created_at;
 
         if ($version_to_display_title > 1) {
@@ -41,82 +34,258 @@
                 ->concat($itemExits)
                 ->concat($itemAdmins)
                 ->concat($itemAssets->flatten());
-            $first_item = $allItemsForDateTitle->first();
-            if ($first_item) {
-                $submission_date_title = $first_item->created_at;
+            $first_item_of_version_title = $allItemsForDateTitle->first();
+
+            if ($first_item_of_version_title) {
+                $submission_date_title = $first_item_of_version_title->created_at;
             }
         }
 
-        $default_doc = 'IT.' . $submission_date_title->format('Y.m.d') . '.' . $project->id_por_ir;
-        $doc_number_part = ($type == 'IR' ? $nomor_ir_found : $nomor_por_found) ?? $default_doc;
+        // Format default jika tidak ada inputan manual
+        $default_doc_from_breakdown = 'IT.' . $submission_date_title->format('Y.m.d') . '.' . $project->id_por_ir;
+
+        if ($type == 'IR') {
+            // Gunakan nomor IR yang ditemukan, jika null gunakan default IT
+            $doc_number_part = $nomor_ir_found ?? $default_doc_from_breakdown;
+        } else {
+            // Gunakan nomor POR yang ditemukan, jika null gunakan default IT
+            $doc_number_part = $nomor_por_found ?? $default_doc_from_breakdown;
+        }
+
         $page_type = $type == 'IR' ? 'Logistik' : 'ISMA';
 
-        $final_filename = 'IT-' . $legal_short . '-' . $doc_number_part . '-' . $project_code . '-' . $project_name . '-' . $page_type;
+        $final_filename =
+            'IT-' .
+            $legal_short .
+            '-' .
+            $doc_number_part .
+            '-' .
+            $project_code .
+            '-' .
+            $project_name .
+            '-' .
+            $page_type;
     @endphp
 
+
     <title>{{ $final_filename }}</title>
-    
-    <style>
-        @php
-            $cssPath = public_path('css/styles.css');
-            if (file_exists($cssPath)) {
-                echo file_get_contents($cssPath);
-            }
-        @endphp
-    </style>
-    
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link rel="icon" type="image/x-icon" href="{{ asset('logo-cp-ico.png') }}" />
+    <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        xintegrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
-        body.invoice { font-family: Arial, sans-serif; padding: 20px; background-color: #fff; }
+        body.invoice {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #fff;
+        }
+
+
         @media print {
-            .submitbutton, .back, .signature-controls, .invoice-type-buttons, #save-changes-btn, #save-status { display: none !important; }
-            td[contenteditable="true"], div[contenteditable="true"] { border: none !important; background: transparent !important; padding: 2px 5px !important; }
-            @page { size: A4 landscape; margin: 0mm; }
-            .table-bordered, .signature-container { margin-top: 15px !important; }
-            .table-bordered th, .table-bordered td { border: 1px solid #dee2e6 !important; }
-            .kantong-header td { padding-top: 15px !important; background-color: #f8f9fa !important; -webkit-print-color-adjust: exact; }
-            
-            /* [FIX] Styling Checkbox agar terlihat jelas saat print */
-            input[type="checkbox"] {
-                -webkit-appearance: none;
-                appearance: none;
-                width: 15px;
-                height: 15px;
-                border: 1px solid #000;
-                display: inline-block;
-                position: relative;
-                vertical-align: middle;
-                margin-right: 5px;
+
+            .submitbutton,
+            .back,
+            .signature-controls,
+            .invoice-type-buttons {
+
+                display: none !important;
             }
-            input[type="checkbox"]:checked {
-                background-color: #000; /* Opsional: hitam penuh jika dicentang */
+
+
+            td[contenteditable="true"],
+            div[contenteditable="true"] {
+
+                border: none !important;
+
+                background-color: transparent !important;
+
+                -webkit-user-modify: read-only;
+                padding: 2px 5px !important;
+
+                outline: none !important;
             }
-            input[type="checkbox"]:checked::after {
-                content: '✓';
-                font-size: 12px;
-                color: #fff;
-                position: absolute;
-                top: -2px;
-                left: 2px;
+
+            /* PERUBAHAN DI SINI: Mengubah size ke A4 landscape */
+            @page {
+                size: A4 landscape;
+                margin: 20mm;
+
+            }
+
+            /* **PERBAIKAN MARGIN HALAMAN BARU** */
+            /* Pastikan kontainer utama seperti tabel dan signature memiliki margin atas yang jelas */
+            /* Ini membantu mencegah konten menempel di tepi atas pada halaman kedua dan seterusnya. */
+            .table-bordered,
+            .signature-container {
+                margin-top: 15px !important;
+            }
+
+
+            head>title {
+                display: none;
+            }
+
+
+            .kantong-header td {
+                padding-top: 15px !important;
+                padding-bottom: 10px !important;
+                background-color: #f8f9fa !important;
+
+                -webkit-print-color-adjust: exact;
+
+                color-adjust: exact;
+
+            }
+
+            /* TAMBAHKAN INI:
+              Memaksa browser untuk mencetak border tabel saat di-print (Download PDF).
+            */
+            .table-bordered th,
+            .table-bordered td {
+                border: 1px solid #dee2e6 !important;
+                /* #dee2e6 adalah warna border default Bootstrap */
             }
         }
-        td[contenteditable="true"] { cursor: cell; }
-        td[contenteditable="true"]:focus { background-color: #ffffff; }
-        .invoicetitle { margin-bottom: 2rem; }
-        .invoiceheader { display: flex; justify-content: space-between; }
-        .signature-container { margin-top: 50px; font-size: 14px; page-break-inside: avoid; }
-        .signature-controls { margin-top: 30px; margin-left: 50px; display: flex; align-items: center; gap: 10px; }
-        .signature-date-location { display: flex; justify-content: flex-start; margin-bottom: 20px; margin-left: 50px; }
-        .signature-date-location input { border: none; border-bottom: 1px solid #ccc; text-align: left; margin-left: 5px; }
-        .signature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; padding: 0 10px; text-align: center; }
-        .signature-block { max-width: 100%; display: flex; flex-direction: column; align-items: center; }
-        .signature-block .signature-label { margin-bottom: 50px; border-bottom: none; width: 100%; }
-        .signature-block input { border: none; border-bottom: 1px solid #000; text-align: center; font-weight: bold; width: 90%; margin-bottom: 5px; background: transparent; }
-        .signature-block .title-input { font-weight: normal; border-bottom: none; }
-        .editable-kantong-title { outline: none; padding: 2px 5px; border: 1px dashed transparent; display: inline-block; width: 100%; }
-        .editable-kantong-title:focus { border: 1px dashed #0d6efd; background-color: #fff; }
-        .tier-box { background-color: #f0ec00 !important; border: 2px solid black; padding: 10px 50px; text-align: center; font-weight: bold; font-size: 16px; -webkit-print-color-adjust: exact; color-adjust: exact; }
+
+
+        td[contenteditable="true"] {
+
+            cursor: cell;
+
+        }
+
+        td[contenteditable="true"]:focus {
+            background-color: #ffffff;
+
+        }
+
+
+
+        .invoicetitle {
+            margin-bottom: 2rem;
+        }
+
+
+        .invoiceheader {
+            display: flex;
+            justify-content: space-between;
+            /* margin-bottom: 1.5rem; */
+        }
+
+
+        .signature-container {
+            margin-top: 50px;
+            font-size: 14px;
+            /* Pastikan kontainer tanda tangan tidak terbagi oleh pemisah halaman */
+            page-break-inside: avoid;
+        }
+
+        .signature-controls {
+            margin-top: 30px;
+            margin-left: 50px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: Arial, sans-serif;
+        }
+
+        .signature-date-location {
+            display: flex;
+            justify-content: flex-start;
+            margin-bottom: 20px;
+            margin-left: 50px;
+        }
+
+        .signature-date-location input {
+            border: none;
+            border-bottom: 1px solid #ccc;
+            text-align: left;
+            margin-left: 5px;
+        }
+
+        .signature-date-location input:focus {
+            outline: none;
+            border-bottom: 1px solid #000;
+        }
+
+        .signature-grid {
+            /* Perubahan: Menggunakan Grid untuk tata letak yang lebih responsif */
+            display: grid;
+            /* Auto-fit akan mencoba menampung sebanyak mungkin blok dalam 1 baris */
+            /* Mengubah minmax ke 150px agar muat 5 blok dalam satu baris A4 landscape */
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            padding: 0 10px;
+            text-align: center;
+        }
+
+        .signature-block {
+            /* max-width: 280px; <-- Disesuaikan agar lebih ringkas */
+            max-width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* Memastikan isinya di tengah */
+        }
+
+        .signature-block .signature-label {
+            /* Mengurangi margin bawah agar lebih ringkas, dari 60px ke 50px */
+            margin-bottom: 50px;
+            border-bottom: none;
+            width: 100%;
+        }
+
+        .signature-block input {
+            border: none;
+            border-bottom: 1px solid #000;
+            text-align: center;
+            font-weight: bold;
+            width: 90%;
+            /* Menggunakan 90% agar ada sedikit padding/margin */
+            margin-bottom: 5px;
+            background-color: transparent;
+        }
+
+        .signature-block .title-input {
+            font-weight: normal;
+            border-bottom: none;
+        }
+
+
+        .editable-kantong-title {
+            outline: none;
+            padding: 2px 5px;
+            border: 1px dashed transparent;
+            display: inline-block;
+
+            width: 100%;
+
+        }
+
+        .editable-kantong-title:focus {
+            border: 1px dashed #0d6efd;
+
+            background-color: #fff;
+        }
+
+        .tier-box {
+            background-color: #f0ec00 !important;
+            border: 2px solid black;
+            padding: 10px 50px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+
+            /* TAMBAHKAN INI:
+              Ini memaksa browser untuk mencetak warna background
+              saat di-print (Download PDF).
+            */
+            -webkit-print-color-adjust: exact;
+            color-adjust: exact;
+        }
     </style>
 </head>
 
@@ -125,54 +294,121 @@
         <i class="bi bi-arrow-left"></i> Kembali
     </a>
 
+
+
     <div class="text-center my-4 invoice-type-buttons">
-        <a href="{{ route('invoice', ['project_code' => $project_code, 'type' => 'IR', 'submission_version' => $submission_version]) }}" class="btn {{ $type == 'IR' ? 'btn-primary' : 'btn-outline-primary' }}">Internal Request (IR)</a>
-        <a href="{{ route('invoice', ['project_code' => $project_code, 'type' => 'POR', 'submission_version' => $submission_version]) }}" class="btn {{ $type == 'POR' ? 'btn-primary' : 'btn-outline-primary' }}">Purchase Order Request (POR)</a>
+        <a href="{{ route('invoice', ['project_code' => $project_code, 'type' => 'IR', 'submission_version' => $submission_version]) }}"
+            class="btn {{ $type == 'IR' ? 'btn-primary' : 'btn-outline-primary' }}">
+            Internal Request (IR)
+        </a>
+        <a href="{{ route('invoice', ['project_code' => $project_code, 'type' => 'POR', 'submission_version' => $submission_version]) }}"
+            class="btn {{ $type == 'POR' ? 'btn-primary' : 'btn-outline-primary' }}">
+            Purchase Order Request (POR)
+        </a>
     </div>
 
+
     <div class="invoicetitle d-flex align-items-center">
-        @if (!empty($logo_base64))
-            <img src="{{ $logo_base64 }}" style="width: 150px; height: 70px;" alt="Logo">
-        @else
-            <img src="https://placehold.co/150x70/cccccc/000000?text=Logo" style="width: 150px; height: 70px;" alt="Logo Placeholder">
-        @endif
+        <img src="{{ asset($logo_asset) }}" style="width: 150px; height: 70px;" alt="Logo"
+            onerror="this.onerror=null;this.src='https://placehold.co/150x70/cccccc/000000?text=Logo';">
+
 
         <div style="margin-left: 160px; font-size: 20px; font-weight: bold;">
-            {{ $type == 'IR' ? 'Internal Request' : 'Purchase Order Request' }}
+            @if ($type == 'IR')
+                Internal Request
+            @elseif ($type == 'POR')
+                Purchase Order Request
+            @else
+                Invoice
+            @endif
         </div>
 
         <div class="d-block ms-auto">
-            <div class="tier-box">Setup</div>
-            <div class=""><div class="tier-box">Tier {{ $project->project_category }}</div></div>
-            <div style="margin-top: 5px; text-align: right;"><h6 class="fw-bold">{{ $doc_number_part }}</h6></div>
+            <div class="tier-box">
+                Setup
+            </div>
+            <div class="">
+
+                <div class="tier-box">
+                    Tier {{ $project->project_category }}
+                </div>
+            </div>
+
+
+            @php
+
+                $version_to_display = $submission_version ?? 1;
+
+                $submission_date = $project->created_at;
+
+                if ($version_to_display > 1) {
+                    $allItemsForDate = $itemEntries
+                        ->concat($itemExits)
+                        ->concat($itemAdmins)
+                        ->concat($itemAssets->flatten());
+                    $first_item_of_version = $allItemsForDate->first();
+
+                    if ($first_item_of_version) {
+                        $submission_date = $first_item_of_version->created_at;
+                    }
+                }
+
+                $default_doc_from_breakdown = 'IT.' . $submission_date->format('Y.m.d') . '.' . $project->id_por_ir;
+
+                // [MODIFIKASI - PERBAIKAN BUG]
+                // Hapus logika yang memaksa overwrite jika string diawali 'IR.' atau 'POR.'
+                // Biarkan nilai dari DB ($nomor_ir_found / $nomor_por_found) tampil apa adanya.
+
+                $value_ir = $nomor_ir_found ?? $default_doc_from_breakdown;
+                // [DIHAPUS] if (str_starts_with($value_ir, 'IR.')) { $value_ir = ... }
+
+                $value_por = $nomor_por_found ?? $default_doc_from_breakdown;
+                // [DIHAPUS] if (str_starts_with($value_por, 'POR.')) { $value_por = ... }
+            @endphp
+            <div style="margin-top: 5px; text-align: right;">
+                <h6 class="fw-bold">
+                    @if ($type == 'IR')
+                        {{ $value_ir }}
+                    @elseif ($type == 'POR')
+                        {{ $value_por }}
+                    @else
+                        {{ $value_ir }}
+                    @endif
+                </h6>
+
+            </div>
         </div>
     </div>
 
-    <!-- [FIX CHECKBOX] Tambahkan ID dan Logic Checked -->
     <div class="invoiceheader">
         <div class="invoiceleft">
             <div class="invoicee">
-                <input type="checkbox" id="cb-new" {{ isset($custom_data['checkboxes']['new']) && $custom_data['checkboxes']['new'] ? 'checked' : '' }}>
-                <label for="cb-new">New Location Set Up</label>
+                <input type="checkbox">
+                <label for="new-location">New Location Set Up</label>
             </div>
             <div class="invoicee">
-                <input type="checkbox" id="cb-existing" {{ isset($custom_data['checkboxes']['existing']) && $custom_data['checkboxes']['existing'] ? 'checked' : '' }}>
-                <label for="cb-existing">Existing Location Set Up (Mandatory Approval BD)</label>
+                <input type="checkbox">
+                <label for="existing-location">Existing Location Set Up (Mandatory Approval BD)</label>
             </div>
             <div class="invoicee">
-                <input type="checkbox" id="cb-repair" {{ isset($custom_data['checkboxes']['repair']) && $custom_data['checkboxes']['repair'] ? 'checked' : '' }}>
-                <label for="cb-repair">Repair / Replacement Existing Location (BA Attachment)</label>
+                <input type="checkbox">
+                <label for="repair">Repair / Replacement Existing Location (BA Attachment)</label>
             </div><br>
             <div class="invoicee" style="display: flex; justify-content: space-between; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 6px;">
-                    <input type="checkbox" id="cb-location" {{ isset($custom_data['checkboxes']['location']) && $custom_data['checkboxes']['location'] ? 'checked' : '' }}>
-                    <label for="cb-location">Location: {{ $project_name }}</label>
+                    <input type="checkbox">
+                    <label>Location: {{ $project_name }}</label>
                 </div>
-                <div style="border: 3px solid #000; padding: 2px 8px; font-weight: bold;">{{ $project_code }}</div>
+                <div style="border: 3px solid #000; padding: 2px 8px; font-weight: bold;">
+                    {{ $project_code }}
+                </div>
             </div>
+
         </div>
+
         <div class="invoiceright">
-            <div>Submission Date : {{ $submission_date_title->format('d/m/Y') }}</div>
+
+            <div>Submission Date : {{ $submission_date->format('d/m/Y') }}</div>
             <div>Expected Date {{ $type }} :</div>
         </div>
     </div>
@@ -181,15 +417,26 @@
         <div class="col-md-12 d-flex justify-content-end">
             <h6 class="fw-bold d-flex gap-4">
                 <span>Sistem: {{ $project->sistem_operasional }}</span>
-                <span>Live: {{ \Carbon\Carbon::parse($project->target_live_project)->translatedFormat('d F Y') }}</span>
+                <span>Live:
+                    {{ \Carbon\Carbon::parse($project->target_live_project)->translatedFormat('d F Y') }}</span>
             </h6>
         </div>
+
     </div>
+
+
 
     <br>
     <table class="table table-bordered table-hover">
         <thead>
-            <tr><th>No</th><th>Item</th><th>Specification</th><th>Qty</th><th>Unit</th><th>Notes</th></tr>
+            <tr>
+                <th>No</th>
+                <th>Item</th>
+                <th>Specification</th>
+                <th>Qty</th>
+                <th>Unit</th>
+                <th>Notes</th>
+            </tr>
         </thead>
         <tbody>
 
@@ -333,119 +580,165 @@
             @endif
 
         </tbody>
+
     </table>
 
-    <div class="d-flex justify-content-end align-items-center">
+
+    <div classd="d-flex justify-content-end align-items-center">
         <span id="save-status" class="me-3"></span>
         <button id="save-changes-btn" class="btn btn-success submitbutton mb-3">
             <i class="bi bi-save"></i> Simpan Perubahan (Spec & Notes)
         </button>
     </div>
 
+
+
     <div class="signature-controls">
         <label for="signer-count">Jumlah Penanda Tangan:</label>
         <select id="signer-count" class="form-select" style="width: auto;">
-            <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
         </select>
     </div>
 
     <div class="signature-container">
         <div class="signature-date-location">
-            <input type="text" id="sign-city" placeholder="Jakarta" style="width: 100px;" value="{{ $custom_data['city'] ?? '' }}">,
-            <input type="text" id="sign-date" placeholder="Jumat, 30 Juni 2025" style="width: 150px;" value="{{ $custom_data['date'] ?? '' }}">
+            <input type="text" placeholder="Jakarta" style="width: 100px;">,
+            <input type="text" placeholder="Jumat, 30 Juni 2025" style="width: 150px;">
         </div>
-        <div class="signature-grid" id="signature-grid"></div>
+
+        <div class="signature-grid" id="signature-grid">
+        </div>
     </div>
 
-    <a id="btn-download-pdf" href="{{ route('invoice.pdf', ['project_code' => $project_code, 'type' => $type, 'submission_version' => $submission_version]) }}" class="submitbutton btn btn-primary mt-4">
-        Download PDF
-    </a>
+    <button class="submitbutton btn btn-primary mt-4" onclick="window.print()">Download PDF</button>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const signerCountSelect = document.getElementById('signer-count');
             const signatureGrid = document.getElementById('signature-grid');
-            const serverSignatures = @json($custom_data['signatures'] ?? null);
 
-            function generateSignatures(countOrData) {
+            function generateSignatures(count) {
                 signatureGrid.innerHTML = '';
-                let data = Array.isArray(countOrData) ? countOrData : Array(countOrData).fill({ label: 'Mengetahui', name: '', title: '' });
-                data.forEach(sig => {
-                    const block = document.createElement('div');
-                    block.className = 'signature-block';
-                    block.innerHTML = `
-                        <input type="text" class="signature-label" value="${sig.label || 'Mengetahui'}" />
-                        <input type="text" placeholder="Nama" value="${sig.name || ''}" />
-                        <input type="text" class="title-input" placeholder="Jabatan" value="${sig.title || ''}" />
+
+                // Logika flex/justifyContent dihapus karena diganti dengan CSS Grid
+                // untuk tata letak yang lebih fleksibel.
+
+                for (let i = 0; i < count; i++) {
+                    const signatureBlock = document.createElement('div');
+                    signatureBlock.className = 'signature-block';
+
+                    signatureBlock.innerHTML = `
+                        <input type="text" class="signature-label" value="Mengetahui" />
+                        <input type="text" placeholder="Nama" />
+                        <input type="text" class="title-input" placeholder="Jabatan" />
                     `;
-                    signatureGrid.appendChild(block);
-                });
+                    signatureGrid.appendChild(signatureBlock);
+                }
             }
 
-            signerCountSelect.addEventListener('change', function() { generateSignatures(parseInt(this.value, 10)); });
-            if (serverSignatures) generateSignatures(serverSignatures);
-            else generateSignatures(parseInt(signerCountSelect.value, 10));
 
-            const downloadBtn = document.getElementById('btn-download-pdf');
-            if(downloadBtn) {
-                downloadBtn.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    
-                    // 1. Ambil Data Tanda Tangan
-                    const city = document.getElementById('sign-city').value;
-                    const date = document.getElementById('sign-date').value;
-                    const signatures = [];
-                    document.querySelectorAll('.signature-block').forEach(block => {
-                        signatures.push({
-                            label: block.querySelector('.signature-label').value,
-                            name: block.querySelector('input[placeholder="Nama"]').value,
-                            title: block.querySelector('.title-input').value
-                        });
-                    });
+            signerCountSelect.addEventListener('change', function() {
+                const count = parseInt(this.value, 10);
+                generateSignatures(count);
+            });
 
-                    // 2. [FIX CHECKBOX] Ambil Status Checkbox
-                    const checkboxes = {
-                        new: document.getElementById('cb-new').checked,
-                        existing: document.getElementById('cb-existing').checked,
-                        repair: document.getElementById('cb-repair').checked,
-                        location: document.getElementById('cb-location').checked
-                    };
 
-                    // 3. Gabung ke Payload
-                    const payload = { city, date, signatures, checkboxes };
-                    
-                    const encodedData = encodeURIComponent(JSON.stringify(payload));
-                    const sep = this.href.includes('?') ? '&' : '?';
-                    window.location.href = `${this.href}${sep}custom_data=${encodedData}`;
-                });
-            }
+            generateSignatures(parseInt(signerCountSelect.value, 10));
+
+
 
             const saveBtn = document.getElementById('save-changes-btn');
             const saveStatus = document.getElementById('save-status');
+
             if (saveBtn) {
                 saveBtn.addEventListener('click', function() {
+                    const tableRows = document.querySelectorAll('tbody tr');
                     const dataToSave = [];
-                    document.querySelectorAll('tbody tr').forEach(row => {
-                        if (row.classList.contains('kantong-header')) return;
-                        const nama = row.querySelector('td:nth-child(2)');
-                        const spec = row.querySelector('td[data-field="specification"]');
-                        const notes = row.querySelector('td[data-field="notes"]');
-                        if (spec && notes && nama) dataToSave.push({ nama_item: nama.textContent.trim(), specification: spec.textContent.trim(), notes: notes.textContent.trim() });
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute(
+                        'content');
+                    const saveBtnOriginalHtml = this.innerHTML;
+                    saveStatus.textContent = '';
+
+                    tableRows.forEach(row => {
+
+                        if (row.classList.contains('kantong-header')) {
+                            return;
+                        }
+
+                        const namaItemCell = row.querySelector('td:nth-child(2)');
+                        const specCell = row.querySelector('td[data-field="specification"]');
+                        const notesCell = row.querySelector('td[data-field="notes"]');
+
+                        if (specCell && notesCell && namaItemCell) {
+                            dataToSave.push({
+                                nama_item: namaItemCell.textContent.trim(),
+                                specification: specCell.textContent.trim(),
+                                notes: notesCell.textContent.trim()
+                            });
+                        }
                     });
 
                     if (dataToSave.length > 0) {
-                        this.disabled = true; this.innerHTML = 'Menyimpan...';
+
+                        this.disabled = true;
+                        this.innerHTML =
+                            '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Menyimpan...';
+
                         fetch('{{ route('invoice.update_items', ['project_code' => $project_code]) }}', {
-                            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') },
-                            body: JSON.stringify(dataToSave)
-                        }).then(r => r.json()).then(res => {
-                            saveStatus.textContent = res.success ? 'Berhasil disimpan!' : 'Gagal: ' + res.message;
-                            saveStatus.className = res.success ? 'badge bg-success me-3' : 'badge bg-danger me-3';
-                        }).finally(() => { this.disabled = false; this.innerHTML = '<i class="bi bi-save"></i> Simpan Perubahan (Spec & Notes)'; setTimeout(() => saveStatus.textContent='', 3000); });
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': csrfToken
+                                },
+                                body: JSON.stringify(dataToSave)
+                            })
+                            .then(response => response.json())
+                            .then(result => {
+                                if (result.success) {
+
+                                    saveStatus.className = 'badge bg-success me-3';
+                                    saveStatus.textContent = 'Berhasil disimpan!';
+                                } else {
+
+                                    saveStatus.className = 'badge bg-danger me-3';
+                                    saveStatus.textContent = 'Gagal: ' + (result.message || 'Error');
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+
+                                saveStatus.className = 'text-danger me-3';
+                                saveStatus.textContent = 'Error koneksi server.';
+                            })
+                            .finally(() => {
+
+                                this.disabled = false;
+                                this.innerHTML = saveBtnOriginalHtml;
+
+
+                                setTimeout(() => {
+                                    saveStatus.textContent = '';
+                                }, 3000);
+                            });
+                    } else {
+
+                        saveStatus.className = 'text-warning me-3';
+                        saveStatus.textContent = 'Tidak ada data untuk disimpan.';
+                        setTimeout(() => {
+                            saveStatus.textContent = '';
+                        }, 3000);
                     }
                 });
             }
+
         });
     </script>
 </body>
+
 </html>

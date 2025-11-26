@@ -76,12 +76,36 @@
             .table-bordered, .signature-container { margin-top: 15px !important; }
             .table-bordered th, .table-bordered td { border: 1px solid #dee2e6 !important; }
             .kantong-header td { padding-top: 15px !important; background-color: #f8f9fa !important; -webkit-print-color-adjust: exact; }
+            
+            /* [FIX] Styling Checkbox agar terlihat jelas saat print */
+            input[type="checkbox"] {
+                -webkit-appearance: none;
+                appearance: none;
+                width: 15px;
+                height: 15px;
+                border: 1px solid #000;
+                display: inline-block;
+                position: relative;
+                vertical-align: middle;
+                margin-right: 5px;
+            }
+            input[type="checkbox"]:checked {
+                background-color: #000; /* Opsional: hitam penuh jika dicentang */
+            }
+            input[type="checkbox"]:checked::after {
+                content: '✓';
+                font-size: 12px;
+                color: #fff;
+                position: absolute;
+                top: -2px;
+                left: 2px;
+            }
         }
         td[contenteditable="true"] { cursor: cell; }
         td[contenteditable="true"]:focus { background-color: #ffffff; }
-        .invoicetitle { margin-bottom: 10px; }
+        .invoicetitle { margin-bottom: 2rem; }
         .invoiceheader { display: flex; justify-content: space-between; }
-        .signature-container { margin-top: 10px; font-size: 14px; page-break-inside: avoid; }
+        .signature-container { margin-top: 50px; font-size: 14px; page-break-inside: avoid; }
         .signature-controls { margin-top: 30px; margin-left: 50px; display: flex; align-items: center; gap: 10px; }
         .signature-date-location { display: flex; justify-content: flex-start; margin-bottom: 20px; margin-left: 50px; }
         .signature-date-location input { border: none; border-bottom: 1px solid #ccc; text-align: left; margin-left: 5px; }
@@ -124,13 +148,26 @@
         </div>
     </div>
 
+    <!-- [FIX CHECKBOX] Tambahkan ID dan Logic Checked -->
     <div class="invoiceheader">
         <div class="invoiceleft">
-            <div class="invoicee"><input type="checkbox"><label>New Location Set Up</label></div>
-            <div class="invoicee"><input type="checkbox"><label>Existing Location Set Up (Mandatory Approval BD)</label></div>
-            <div class="invoicee"><input type="checkbox"><label>Repair / Replacement Existing Location (BA Attachment)</label></div><br>
+            <div class="invoicee">
+                <input type="checkbox" id="cb-new" {{ isset($custom_data['checkboxes']['new']) && $custom_data['checkboxes']['new'] ? 'checked' : '' }}>
+                <label for="cb-new">New Location Set Up</label>
+            </div>
+            <div class="invoicee">
+                <input type="checkbox" id="cb-existing" {{ isset($custom_data['checkboxes']['existing']) && $custom_data['checkboxes']['existing'] ? 'checked' : '' }}>
+                <label for="cb-existing">Existing Location Set Up (Mandatory Approval BD)</label>
+            </div>
+            <div class="invoicee">
+                <input type="checkbox" id="cb-repair" {{ isset($custom_data['checkboxes']['repair']) && $custom_data['checkboxes']['repair'] ? 'checked' : '' }}>
+                <label for="cb-repair">Repair / Replacement Existing Location (BA Attachment)</label>
+            </div><br>
             <div class="invoicee" style="display: flex; justify-content: space-between; align-items: center;">
-                <div style="display: flex; align-items: center; gap: 6px;"><input type="checkbox"><label>Location: {{ $project_name }}</label></div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <input type="checkbox" id="cb-location" {{ isset($custom_data['checkboxes']['location']) && $custom_data['checkboxes']['location'] ? 'checked' : '' }}>
+                    <label for="cb-location">Location: {{ $project_name }}</label>
+                </div>
                 <div style="border: 3px solid #000; padding: 2px 8px; font-weight: bold;">{{ $project_code }}</div>
             </div>
         </div>
@@ -308,7 +345,7 @@
     <div class="signature-controls">
         <label for="signer-count">Jumlah Penanda Tangan:</label>
         <select id="signer-count" class="form-select" style="width: auto;">
-            <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option>
+            <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
         </select>
     </div>
 
@@ -353,6 +390,8 @@
             if(downloadBtn) {
                 downloadBtn.addEventListener('click', function(e) {
                     e.preventDefault();
+                    
+                    // 1. Ambil Data Tanda Tangan
                     const city = document.getElementById('sign-city').value;
                     const date = document.getElementById('sign-date').value;
                     const signatures = [];
@@ -363,7 +402,18 @@
                             title: block.querySelector('.title-input').value
                         });
                     });
-                    const payload = { city, date, signatures };
+
+                    // 2. [FIX CHECKBOX] Ambil Status Checkbox
+                    const checkboxes = {
+                        new: document.getElementById('cb-new').checked,
+                        existing: document.getElementById('cb-existing').checked,
+                        repair: document.getElementById('cb-repair').checked,
+                        location: document.getElementById('cb-location').checked
+                    };
+
+                    // 3. Gabung ke Payload
+                    const payload = { city, date, signatures, checkboxes };
+                    
                     const encodedData = encodeURIComponent(JSON.stringify(payload));
                     const sep = this.href.includes('?') ? '&' : '?';
                     window.location.href = `${this.href}${sep}custom_data=${encodedData}`;
