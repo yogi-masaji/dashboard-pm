@@ -140,6 +140,7 @@ class InvoiceController extends Controller
             $pdfContent = Browsershot::html($html)
                 ->setNodeBinary('/usr/local/bin/node')
                 ->setNpmBinary('/usr/local/bin/npm')
+                ->setChromePath('/var/www/html/Dashboard-Project-Management/storage/bin/chrome-headless-shell/linux-142.0.7444.175/chrome-headless-shell-linux64/chrome-headless-shell')
                 ->format('A4')
                 ->landscape()
                 ->margins(5, 5, 5, 5)
