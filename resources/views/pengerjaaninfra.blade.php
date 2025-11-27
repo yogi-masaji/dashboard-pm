@@ -382,19 +382,26 @@
                             <strong>PIC OPS:</strong> <span class="text-muted">{{ $pic_ops }}</span>
                         </div>
                         <div class="mb-3">
-                            <strong>PIC IT:</strong>
+                            {{-- CEK DATABASE: Siapa divisi pembuat project ini? --}}
+                            @if (($project->created_by_division ?? '') === 'Infrastructure')
+                                <strong>PIC INFRA:</strong>
+                            @else
+                                <strong>PIC IT:</strong>
+                            @endif
+
                             <span class="text-muted">
                                 @php
-                                    $picItId = $project->pic_it[0] ?? null; // Ambil ID pertama dari array
-                                    $picItName = '-'; // Default jika tidak ada
-                                    if ($picItId) {
-                                        $picItUser = \App\Models\User::find($picItId);
-                                        if ($picItUser) {
-                                            $picItName = $picItUser->name;
+                                    // Data orangnya tetap diambil dari kolom pic_it
+                                    $picId = $project->pic_it[0] ?? null;
+                                    $picName = '-';
+                                    if ($picId) {
+                                        $picUser = \App\Models\User::find($picId);
+                                        if ($picUser) {
+                                            $picName = $picUser->name;
                                         }
                                     }
                                 @endphp
-                                {{ $picItName }}
+                                {{ $picName }}
                             </span>
                         </div>
                         @php
