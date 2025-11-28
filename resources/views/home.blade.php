@@ -65,16 +65,16 @@
             }
 
             /*
-                                  CATATAN: CSS untuk .progress-circle tidak ada di file ini.
-                                  Jika lingkaran progress (progress-circle) Anda masih terlalu besar,
-                                  Anda perlu mengecilkan 'width' dan 'height'-nya di file CSS utama Anda
-                                  (mungkin di app.css atau yang di-load oleh Layouts.app).
-                                  Contoh:
-                                  .progress-circle {
-                                    width: 60px !important;
-                                    height: 60px !important;
-                                  }
-                                */
+                                          CATATAN: CSS untuk .progress-circle tidak ada di file ini.
+                                          Jika lingkaran progress (progress-circle) Anda masih terlalu besar,
+                                          Anda perlu mengecilkan 'width' dan 'height'-nya di file CSS utama Anda
+                                          (mungkin di app.css atau yang di-load oleh Layouts.app).
+                                          Contoh:
+                                          .progress-circle {
+                                            width: 60px !important;
+                                            height: 60px !important;
+                                          }
+                                        */
         </style>
         <!-- Akhir CSS Tambahan -->
 
@@ -313,6 +313,11 @@
                                     ? ($p->doneInfraTasksCount / $p->totalInfraTasksCount) * 100
                                     : 0;
                             $infraProgressDisplay = number_format($infraProgressPercent, 0, ',', '');
+                            $isInfra = auth()->user()->division === 'Infrastructure';
+
+                            $targetRoute = $isInfra
+                                ? route('pengerjaan.infra', ['project_name' => $p->project_name])
+                                : route('location.page', ['project_name' => $p->project_name]);
                         @endphp
 
 
@@ -320,8 +325,7 @@
                         <div class="col project-col" data-project-name="{{ $p->project_name }}"
                             data-project-status="{{ $p->status }}">
 
-                            <div class="card h-100 project-card"
-                                onclick="window.location='{{ route('location.page', ['project_name' => $p->project_name]) }}'">
+                            <div class="card h-100 project-card" onclick="window.location='{{ $targetRoute }}'">
 
 
                                 <div class="card-body d-flex flex-column">
@@ -434,7 +438,7 @@
                             // Cek kecocokan
                             const nameMatch = projectName.includes(searchText);
                             const statusMatch = (selectedStatus === 'all') || (projectStatus ===
-                            selectedStatus);
+                                selectedStatus);
 
                             // Tampilkan atau sembunyikan card
                             if (nameMatch && statusMatch) {

@@ -97,8 +97,15 @@
                             </thead>
                             <tbody>
                                 @forelse($projects as $p)
+                                    @php
+                                        $isInfra = auth()->user()->division === 'Infrastructure';
+
+                                        $targetRoute = $isInfra
+                                            ? route('pengerjaan.infra', ['project_name' => $p->project_name])
+                                            : route('location.page', ['project_name' => $p->project_name]);
+                                    @endphp
                                     <tr class="table-row" style="cursor: pointer;"
-                                        onclick="window.location='{{ route('location.page', ['project_name' => $p->project_name]) }}'">
+                                        onclick="window.location='{{ $targetRoute }}'">
                                         {{-- Menampilkan nomor iterasi --}}
                                         <td>{{ $loop->iteration }}</td>
                                         {{-- MODIFIKASI: Menambahkan class & tooltip --}}
