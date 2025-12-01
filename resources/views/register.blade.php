@@ -223,6 +223,7 @@
                                 <option value="IT">IT</option>
                                 <option value="Infrastructure">Infrastructure</option>
                                 <option value="Design">Design</option>
+                                <option value="Purchasing">Purchasing</option>
                             </select>
                         </div>
                     </div>
@@ -288,6 +289,7 @@
                                 <option value="IT">IT</option>
                                 <option value="Infrastructure">Infrastructure</option>
                                 <option value="Design">Design</option>
+                                <option value="Purchasing">Purchasing</option>
                             </select>
                         </div>
                         <div>

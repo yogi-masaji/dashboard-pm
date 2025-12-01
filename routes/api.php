@@ -20,4 +20,5 @@ Route::middleware(ApiKeyMiddleware::class)->group(function () {
 
     Route::post('/infra/pengerjaan-infra', [ProjectInfraController::class, 'createOrUseProjectAndTask'])
         ->name('project.infra.create_or_use');
+    Route::get('/infra/sync-kanban', [ProjectInfraController::class, 'syncNonNewProjectsToKanban'])->name('api.infra.sync_kanban');
 });

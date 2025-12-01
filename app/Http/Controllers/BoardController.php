@@ -94,7 +94,40 @@ class BoardController extends Controller
     {
         $board = Board::findOrFail($id);
         $user = Auth::user();
+
+        // --- [LOGIKA BARU: SYNC DIVISI] ---
+        // Cek apakah ada divisi baru di Master Data yang belum ada di Board ini
+        $allDivisions = Division::all();
         $boardData = $board->data;
+        $existingDivisionsInBoard = array_column($boardData['divisions'], 'division'); // Ambil nama-nama divisi yg sudah ada di board
+        $isUpdated = false;
+
+        foreach ($allDivisions as $masterDiv) {
+            // Jika divisi master tidak ditemukan di data board saat ini
+            if (!in_array($masterDiv->division, $existingDivisionsInBoard)) {
+                // Suntikkan divisi baru tersebut ke struktur JSON board
+                $boardData['divisions'][] = [
+                    'id_division' => $masterDiv->id_division,
+                    'division' => $masterDiv->division,
+                    'lists' => [
+                        ['id' => "list-" . Str::uuid(), 'title' => 'To Do', 'cards' => []],
+                        ['id' => "list-" . Str::uuid(), 'title' => 'In Progress', 'cards' => []],
+                        ['id' => "list-" . Str::uuid(), 'title' => 'Done', 'cards' => []],
+                    ],
+                ];
+                $isUpdated = true;
+            }
+        }
+
+        // Jika ada penambahan, simpan balik ke database agar permanen
+        if ($isUpdated) {
+            $board->data = $boardData;
+            $board->save();
+        }
+        // --- [AKHIR LOGIKA SYNC] ---
+
+
+        // Lanjutkan dengan logika filtering view seperti biasa...
 
         // Jika Manajer, kembalikan semua data tanpa filter
         if ($user->role === 'Manajer') {
@@ -106,14 +139,12 @@ class BoardController extends Controller
 
             foreach ($boardData['divisions'] as $divisionData) {
                 // KASUS 1: Ini adalah divisi milik user sendiri
-                // Masukkan seluruh isinya (semua list dan card)
                 if ($divisionData['division'] === $userDivision) {
                     $finalDivisions[] = $divisionData;
-                    continue; // Lanjut ke divisi berikutnya
+                    continue;
                 }
 
-                // KASUS 2: Ini adalah divisi orang lain
-                // Kita harus cek apakah ada kartu yang mengundang user ini (Collaborating)
+                // KASUS 2: Ini adalah divisi orang lain (Cek Collaborating)
                 $visibleLists = [];
                 $hasVisibleContent = false;
 
@@ -134,17 +165,14 @@ class BoardController extends Controller
                             }
                         }
 
-                        // Jika list ini memiliki setidaknya satu kartu yang boleh dilihat
-                        // Maka kita sertakan list ini ke output, tapi HANYA dengan kartu yang visible
                         if (count($visibleCards) > 0) {
-                            $list['cards'] = $visibleCards; // Timpa kartu dengan yang visible saja
+                            $list['cards'] = $visibleCards;
                             $visibleLists[] = $list;
                             $hasVisibleContent = true;
                         }
                     }
                 }
 
-                // Jika divisi ini memiliki konten yang visible, masukkan ke finalDivisions
                 if ($hasVisibleContent) {
                     $divisionData['lists'] = $visibleLists;
                     $finalDivisions[] = $divisionData;

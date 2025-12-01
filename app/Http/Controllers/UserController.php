@@ -25,7 +25,7 @@ class UserController extends Controller
         $credentials = $request->only('email', 'password');
 
         if (Auth::attempt($credentials)) {
-            return redirect()->intended('home');
+            return redirect()->intended(route('home'));
         }
 
         return back()->withErrors(['password' => 'Email and Password does not match']);
