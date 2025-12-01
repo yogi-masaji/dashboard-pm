@@ -1044,13 +1044,14 @@
                                         <button class="accordion-button collapsed" type="button"
                                             data-bs-toggle="collapse" data-bs-target="#collapse-{{ $kantongSlugInfra }}"
                                             aria-expanded="false" aria-controls="collapse-{{ $kantongSlugInfra }}">
+
                                             <div class="button-content-wrapper">
-                                                <!-- Konten header -->
                                                 <div>
                                                     <h5>{{ $nama_kantong }}</h5>
                                                     <span class_location="asset-count">{{ $plotingsInKantong->count() }}
                                                         Akses</span>
                                                 </div>
+
                                                 <div class="flex-grow-1 d-flex align-items-center gap-2"
                                                     style="min-width: 200px;">
                                                     <div class="progress" style="height: 10px; flex-grow: 1;">
@@ -1061,7 +1062,28 @@
                                                     </div>
                                                     <span class="fw-bold small">{{ round($kantongProgress) }}%</span>
                                                 </div>
-                                                <!-- Akhir konten header -->
+
+                                                @if ($isAuthorized)
+                                                    <div class="d-flex align-items-center gap-2 ms-2">
+                                                        <a href="#"
+                                                            class="btn btn-warning btn-sm py-0 px-2 d-flex align-items-center"
+                                                            style="height: 30px;" data-bs-toggle="modal"
+                                                            data-bs-target="#EditGroupModal"
+                                                            data-group-name="{{ $nama_kantong }}" data-group-type="PM"
+                                                            onclick="event.stopPropagation();">
+                                                            <i class="bi bi-pencil-square"></i>
+                                                        </a>
+
+                                                        <a href="#"
+                                                            class="btn btn-danger btn-sm py-0 px-2 d-flex align-items-center"
+                                                            style="height: 30px;" data-bs-toggle="modal"
+                                                            data-bs-target="#DeleteGroupModal"
+                                                            data-group-name="{{ $nama_kantong }}" data-group-type="PM"
+                                                            onclick="event.stopPropagation();">
+                                                            <i class="bi bi-trash-fill"></i>
+                                                        </a>
+                                                    </div>
+                                                @endif
                                             </div>
                                         </button>
                                     </h2>
@@ -1355,13 +1377,14 @@
                                         <button class="accordion-button collapsed" type="button"
                                             data-bs-toggle="collapse" data-bs-target="#collapse-{{ $kantongSlugInfra }}"
                                             aria-expanded="false" aria-controls="collapse-{{ $kantongSlugInfra }}">
+
                                             <div class="button-content-wrapper">
-                                                <!-- Konten header -->
                                                 <div>
                                                     <h5>{{ $nama_kantong }}</h5>
                                                     <span class_location="asset-count">{{ $plotingsInKantong->count() }}
                                                         Akses</span>
                                                 </div>
+
                                                 <div class="flex-grow-1 d-flex align-items-center gap-2"
                                                     style="min-width: 200px;">
                                                     <div class="progress" style="height: 10px; flex-grow: 1;">
@@ -1372,7 +1395,28 @@
                                                     </div>
                                                     <span class="fw-bold small">{{ round($kantongProgress) }}%</span>
                                                 </div>
-                                                <!-- Akhir konten header -->
+
+                                                @if ($isAuthorized)
+                                                    <div class="d-flex align-items-center gap-2 ms-2">
+                                                        <a href="#"
+                                                            class="btn btn-warning btn-sm py-0 px-2 d-flex align-items-center"
+                                                            style="height: 30px;" data-bs-toggle="modal"
+                                                            data-bs-target="#EditGroupModal"
+                                                            data-group-name="{{ $nama_kantong }}" data-group-type="PK"
+                                                            onclick="event.stopPropagation();">
+                                                            <i class="bi bi-pencil-square"></i>
+                                                        </a>
+
+                                                        <a href="#"
+                                                            class="btn btn-danger btn-sm py-0 px-2 d-flex align-items-center"
+                                                            style="height: 30px;" data-bs-toggle="modal"
+                                                            data-bs-target="#DeleteGroupModal"
+                                                            data-group-name="{{ $nama_kantong }}" data-group-type="PK"
+                                                            onclick="event.stopPropagation();">
+                                                            <i class="bi bi-trash-fill"></i>
+                                                        </a>
+                                                    </div>
+                                                @endif
                                             </div>
                                         </button>
                                     </h2>
@@ -1664,13 +1708,14 @@
                                         <button class="accordion-button collapsed" type="button"
                                             data-bs-toggle="collapse" data-bs-target="#collapse-{{ $kantongSlugInfra }}"
                                             aria-expanded="false" aria-controls="collapse-{{ $kantongSlugInfra }}">
+
                                             <div class="button-content-wrapper">
-                                                <!-- Konten header -->
                                                 <div>
                                                     <h5>{{ $nama_kantong }}</h5>
                                                     <span class_location="asset-count">{{ $plotingsInKantong->count() }}
                                                         Akses</span>
                                                 </div>
+
                                                 <div class="flex-grow-1 d-flex align-items-center gap-2"
                                                     style="min-width: 200px;">
                                                     <div class="progress" style="height: 10px; flex-grow: 1;">
@@ -1681,7 +1726,28 @@
                                                     </div>
                                                     <span class="fw-bold small">{{ round($kantongProgress) }}%</span>
                                                 </div>
-                                                <!-- Akhir konten header -->
+
+                                                @if ($isAuthorized)
+                                                    <div class="d-flex align-items-center gap-2 ms-2">
+                                                        <a href="#"
+                                                            class="btn btn-warning btn-sm py-0 px-2 d-flex align-items-center"
+                                                            style="height: 30px;" data-bs-toggle="modal"
+                                                            data-bs-target="#EditGroupModal"
+                                                            data-group-name="{{ $nama_kantong }}"
+                                                            data-group-type="OFFICE" onclick="event.stopPropagation();">
+                                                            <i class="bi bi-pencil-square"></i>
+                                                        </a>
+
+                                                        <a href="#"
+                                                            class="btn btn-danger btn-sm py-0 px-2 d-flex align-items-center"
+                                                            style="height: 30px;" data-bs-toggle="modal"
+                                                            data-bs-target="#DeleteGroupModal"
+                                                            data-group-name="{{ $nama_kantong }}"
+                                                            data-group-type="OFFICE" onclick="event.stopPropagation();">
+                                                            <i class="bi bi-trash-fill"></i>
+                                                        </a>
+                                                    </div>
+                                                @endif
                                             </div>
                                         </button>
                                     </h2>
@@ -2529,7 +2595,8 @@
 
                             <div class="mb-3">
                                 <label for="modal_executor" class="form-label">Executor:</label>
-                                <input type="text" class="form-control" id="modal_executor" name="executor" required>
+                                <input type="text" class="form-control" id="modal_executor" name="executor"
+                                    required>
                             </div>
 
                             <div class="mb-3">
@@ -2551,7 +2618,8 @@
                             <div id="view-bukti-container" class_location="mb-3" style="display: none;">
                                 <label class="form-label">Bukti Pekerjaan Saat Ini:</label>
                                 <div>
-                                    <a id="view-bukti-link" href="#" target="_blank" class="btn btn-info btn-sm">
+                                    <a id="view-bukti-link" href="#" target="_blank"
+                                        class="btn btn-info btn-sm">
                                         <i class="bi bi-images me-1"></i> Lihat Bukti
                                     </a>
                                 </div>

@@ -755,20 +755,29 @@ class ProjectInfraController extends Controller
 
     public function destroyGroup(Request $request, $project_code)
     {
+        // [PERUBAHAN 1] Tambahkan PM, PK, OFFICE ke validasi
         $validated = $request->validate([
             'group_name' => 'required|string|max:255',
-            'group_type'     => 'required|string|in:PANEL,BACKBONE,ASPAL,BONGKAR,EXISTING',
+            'group_type' => 'required|string|in:PANEL,BACKBONE,ASPAL,BONGKAR,EXISTING,PM,PK,OFFICE',
         ]);
 
         try {
             $query = TaskV2::where('project_code', $project_code)
-                ->where('tipe_gate', 'INFRA')
-                ->where('nama_gate', $validated['group_name']);
+                ->where('tipe_gate', 'INFRA');
 
-            if ($validated['group_type'] !== 'EXISTING') {
-                $query->where('nama', $validated['group_type']);
+            // [PERUBAHAN 2] Logika Percabangan
+            if (in_array($validated['group_type'], ['PM', 'PK', 'OFFICE'])) {
+                // Untuk PM/PK/OFFICE, grup didefinisikan oleh 'nama_kantong'
+                $query->where('nama', $validated['group_type'])
+                    ->where('nama_kantong', $validated['group_name']);
+            } elseif ($validated['group_type'] === 'EXISTING') {
+                // Existing tidak punya 'nama' (null), grup di 'nama_gate'
+                $query->whereNull('nama')
+                    ->where('nama_gate', $validated['group_name']);
             } else {
-                $query->whereNull('nama');
+                // Panel, Backbone, Aspal, Bongkar -> grup di 'nama_gate'
+                $query->where('nama', $validated['group_type'])
+                    ->where('nama_gate', $validated['group_name']);
             }
 
             $query->delete();
@@ -782,34 +791,61 @@ class ProjectInfraController extends Controller
 
     public function updateGroupName(Request $request, $project_code)
     {
+        // [PERUBAHAN 1] Tambahkan PM, PK, OFFICE ke validasi
         $validated = $request->validate([
             'old_group_name' => 'required|string',
             'new_group_name' => 'required|string|max:255',
-            'group_type'     => 'required|string|in:PANEL,BACKBONE,ASPAL,BONGKAR,EXISTING',
+            'group_type'     => 'required|string|in:PANEL,BACKBONE,ASPAL,BONGKAR,EXISTING,PM,PK,OFFICE',
         ]);
 
-        $isExist = TaskV2::where('project_code', $project_code)
-            ->where('tipe_gate', 'INFRA')
-            ->where('nama', $validated['group_type'] === 'EXISTING' ? null : $validated['group_type'])
-            ->where('nama_gate', $validated['new_group_name'])
-            ->exists();
-
-        if ($isExist) {
-            return redirect()->back()->withErrors(['msg' => 'Nama grup "' . $validated['new_group_name'] . '" sudah ada.']);
-        }
-
         try {
-            $query = TaskV2::where('project_code', $project_code)
-                ->where('tipe_gate', 'INFRA')
-                ->where('nama_gate', $validated['old_group_name']);
+            // Setup Query Dasar
+            $baseQuery = TaskV2::where('project_code', $project_code)
+                ->where('tipe_gate', 'INFRA');
 
-            if ($validated['group_type'] !== 'EXISTING') {
-                $query->where('nama', $validated['group_type']);
+            // [PERUBAHAN 2] Logika Percabangan untuk Cek Duplikat & Update
+            if (in_array($validated['group_type'], ['PM', 'PK', 'OFFICE'])) {
+                // --- LOGIKA UNTUK PM, PK, OFFICE (Update nama_kantong) ---
+
+                // 1. Cek apakah nama baru sudah dipakai di tipe yang sama
+                $isExist = (clone $baseQuery)
+                    ->where('nama', $validated['group_type'])
+                    ->where('nama_kantong', $validated['new_group_name'])
+                    ->exists();
+
+                if ($isExist) {
+                    return redirect()->back()->withErrors(['msg' => 'Nama kantong "' . $validated['new_group_name'] . '" sudah ada.']);
+                }
+
+                // 2. Lakukan Update
+                (clone $baseQuery)
+                    ->where('nama', $validated['group_type'])
+                    ->where('nama_kantong', $validated['old_group_name'])
+                    ->update(['nama_kantong' => $validated['new_group_name']]);
             } else {
-                $query->whereNull('nama');
-            }
+                // --- LOGIKA UNTUK PANEL, BACKBONE, DLL (Update nama_gate) ---
 
-            $query->update(['nama_gate' => $validated['new_group_name']]);
+                // Filter tambahan untuk tipe 'nama'
+                if ($validated['group_type'] !== 'EXISTING') {
+                    $baseQuery->where('nama', $validated['group_type']);
+                } else {
+                    $baseQuery->whereNull('nama');
+                }
+
+                // 1. Cek Duplikat
+                $isExist = (clone $baseQuery)
+                    ->where('nama_gate', $validated['new_group_name'])
+                    ->exists();
+
+                if ($isExist) {
+                    return redirect()->back()->withErrors(['msg' => 'Nama grup "' . $validated['new_group_name'] . '" sudah ada.']);
+                }
+
+                // 2. Lakukan Update
+                (clone $baseQuery)
+                    ->where('nama_gate', $validated['old_group_name'])
+                    ->update(['nama_gate' => $validated['new_group_name']]);
+            }
 
             return redirect()->back()->with('success', 'Nama grup berhasil diubah menjadi "' . $validated['new_group_name'] . '".');
         } catch (\Exception $e) {
