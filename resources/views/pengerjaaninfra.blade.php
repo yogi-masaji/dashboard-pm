@@ -1283,6 +1283,14 @@
                                                         @endif
 
                                                         @if ($isAuthorized)
+                                                            <button type="button" class="btn btn-outline-warning btn-sm"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#EditPlotingInfoModal"
+                                                                data-nama-ploting="{{ $nama_ploting }}"
+                                                                data-nama-kantong="{{ $nama_kantong }}"
+                                                                title="Edit Ploting">
+                                                                <i class="bi bi-pencil-square"></i>
+                                                            </button>
                                                             <button type="button" class="btn btn-outline-danger btn-sm"
                                                                 data-bs-toggle="modal"
                                                                 data-bs-target="#DeletePlotingModal"
@@ -1616,6 +1624,14 @@
                                                         @endif
 
                                                         @if ($isAuthorized)
+                                                            <button type="button" class="btn btn-outline-warning btn-sm"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#EditPlotingInfoModal"
+                                                                data-nama-ploting="{{ $nama_ploting }}"
+                                                                data-nama-kantong="{{ $nama_kantong }}"
+                                                                title="Edit Ploting">
+                                                                <i class="bi bi-pencil-square"></i>
+                                                            </button>
                                                             <button type="button" class="btn btn-outline-danger btn-sm"
                                                                 data-bs-toggle="modal"
                                                                 data-bs-target="#DeletePlotingModal"
@@ -1946,6 +1962,14 @@
                                                         @endif
 
                                                         @if ($isAuthorized)
+                                                            <button type="button" class="btn btn-outline-warning btn-sm"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#EditPlotingInfoModal"
+                                                                data-nama-ploting="{{ $nama_ploting }}"
+                                                                data-nama-kantong="{{ $nama_kantong }}"
+                                                                title="Edit Ploting">
+                                                                <i class="bi bi-pencil-square"></i>
+                                                            </button>
                                                             <button type="button" class="btn btn-outline-danger btn-sm"
                                                                 data-bs-toggle="modal"
                                                                 data-bs-target="#DeletePlotingModal"
@@ -2565,7 +2589,8 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" id="updateTaskModalTitle">Update Task Progress</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            aria-label="Close"></button>
                     </div>
                     <form method="POST" action="{{ route('tasks.v2.update') }}" enctype="multipart/form-data">
                         @csrf
