@@ -274,10 +274,17 @@ class ProjectController extends Controller
     {
         $projects = Project::all();
 
-        // 1. Ambil tanggal pembuatan project, di-key berdasarkan project_code
+
+        $projectTypes = Project::select('project_type')
+            ->distinct()
+            ->whereNotNull('project_type')
+            ->where('project_type', '!=', '')
+            ->orderBy('project_type', 'asc')
+            ->pluck('project_type');
+
         $projectDates = Project::pluck('created_at', 'project_code');
 
-        // 2. Ambil tanggal item paling awal untuk setiap versi > 1
+
         $itemDates = collect()
             ->merge(ItemEntry::select('project_code', 'submission_version', DB::raw('MIN(created_at) as first_date'))->where('submission_version', '>', 1)->groupBy('project_code', 'submission_version')->get())
             ->merge(ItemExit::select('project_code', 'submission_version', DB::raw('MIN(created_at) as first_date'))->where('submission_version', '>', 1)->groupBy('project_code', 'submission_version')->get())
@@ -288,11 +295,11 @@ class ProjectController extends Controller
             })
             ->filter()
             ->keyBy(function ($item) {
-                // Buat key unik: "KODEPROYEK_VERSI"
+
                 return $item->project_code . '_' . $item->submission_version;
             });
 
-        // 3. Ambil semua pasangan (project_code, submission_version) yang unik
+
         $versionsByProject = collect()
             ->merge(ItemEntry::select('project_code', 'submission_version')->distinct()->get())
             ->merge(ItemExit::select('project_code', 'submission_version')->distinct()->get())
@@ -340,7 +347,8 @@ class ProjectController extends Controller
             $project->submission_versions = $versionDetails; // Tetapkan data baru
         }
 
-        return view('projects', compact('projects'));
+
+        return view('projects', compact('projects', 'projectTypes'));
     }
 
     public function edit($project_code)

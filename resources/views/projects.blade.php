@@ -67,7 +67,18 @@
                         <h2 class="card-title mb-0">Project Database</h2>
                     </div>
 
-                    {{-- Form Pencarian telah dihapus, DataTables akan menanganinya --}}
+                    {{-- [BARU] Filter Section --}}
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label for="filterProjectType" class="form-label fw-bold">Filter Project Type:</label>
+                            <select id="filterProjectType" class="form-select form-select-sm">
+                                <option value="">All Types</option>
+                                @foreach ($projectTypes as $type)
+                                    <option value="{{ $type }}">{{ $type }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
 
                     {{-- Tabel Proyek --}}
                     <div class="table-responsive">
@@ -80,6 +91,10 @@
                                     {{-- MODIFIKASI: Menambahkan class untuk memotong teks --}}
                                     <th class="truncate-cell">Project Name</th>
                                     <th>Project Code</th>
+
+                                    {{-- [BARU] Kolom Hidden untuk Project Type --}}
+                                    <th class="d-none">Type</th>
+
                                     <th>Category</th>
                                     {{-- MODIFIKASI: Menambahkan class untuk memotong teks --}}
                                     {{-- <th class="truncate-cell">Company</th> --}}
@@ -114,6 +129,10 @@
                                             <strong>{{ $p->project_name }}</strong>
                                         </td>
                                         <td>{{ $p->project_code }}</td>
+
+                                        {{-- [BARU] Kolom Hidden Data untuk Project Type --}}
+                                        <td class="d-none">{{ $p->project_type }}</td>
+
                                         <td>{{ $p->project_category }}</td>
                                         {{-- MODIFIKASI: Menambahkan class & tooltip --}}
                                         {{-- <td class="truncate-cell" data-bs-toggle="tooltip" data-bs-placement="top"
@@ -206,8 +225,8 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        {{-- Colspan disesuaikan menjadi 10 untuk mengakomodasi kolom Action --}}
-                                        <td colspan="{{ auth()->check() && in_array(auth()->user()->role, ['Admin', 'Manajer']) ? '10' : '9' }}"
+                                        {{-- Colspan disesuaikan menjadi 11 untuk mengakomodasi kolom Action dan kolom hidden Type --}}
+                                        <td colspan="{{ auth()->check() && in_array(auth()->user()->role, ['Admin', 'Manajer']) ? '11' : '10' }}"
                                             class="text-center py-5">
                                             <i class="bi bi-exclamation-triangle-fill fs-1 text-warning"></i>
                                             <h5 class="mt-3">No Projects Found</h5>
@@ -223,8 +242,8 @@
         </main>
 
         {{-- Modal Konfirmasi Hapus --}}
-        <div class="modal fade" id="deleteConfirmationModal" tabindex="-1" aria-labelledby="deleteConfirmationModalLabel"
-            aria-hidden="true">
+        <div class="modal fade" id="deleteConfirmationModal" tabindex="-1"
+            aria-labelledby="deleteConfirmationModalLabel" aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
@@ -276,12 +295,26 @@
         <script>
             $(document).ready(function() {
                 // Inisialisasi DataTables
-                $('#projectsTable').DataTable();
+                var table = $('#projectsTable').DataTable();
 
                 // ADDED: Initialize Bootstrap Tooltips
                 // Ini sekarang akan mengaktifkan tooltip untuk Notes, Project Name, dan Company
                 const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
                 [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+
+                // [BARU] Filter Logic
+                $('#filterProjectType').on('change', function() {
+                    var selectedValue = $(this).val();
+
+                    // Cari kolom index 3 (Type - Hidden)
+                    if (selectedValue) {
+                        // Regex exact match: ^value$
+                        table.column(3).search('^' + selectedValue + '$', true, false).draw();
+                    } else {
+                        // Reset filter
+                        table.column(3).search('').draw();
+                    }
+                });
             });
 
             // Ambil elemen modal
