@@ -457,113 +457,103 @@ class ProjectController extends Controller
 
     public function Index()
     {
-
         $projects = Project::where('project_type', 'new project')->get();
         $tasks = TaskV2::whereIn('project_code', $projects->pluck('project_code'))->get();
 
         $itFinishedStatuses = ['Aktif', 'Terpasang', 'Tidak Pakai'];
         $infraDoneStatus = ['Terpasang', 'Aktif', 'Tidak Pakai', 'Terseting Belum Terpasang', 'Existing'];
 
-        foreach ($projects as $p) {
-            $TasksProject = $tasks->where('project_code', $p->project_code);
-            $countTasksProject = $TasksProject->count();
+        $penarikanTasks = ['UTP', 'FO', 'Power', 'Pasang Panel', 'Splising', 'Instalasi (UTP)', 'Instalasi (FO)', 'Instalasi (Power)'];
+        $pulauTasks = ['Pondasi', 'Plester', 'Looping', 'ACI', 'Dispenser', 'Boomgate', 'Tiang Kamera', 'Pedestal', 'Box Rambu Tarif', 'TV Rambu Tarif', 'Connect', 'Cat Pulau', 'Lampu Sorot', 'Camera Nopol', 'Rambu Sosialisasi', 'LED Palang'];
 
-            $countFinishedTasksProject = $TasksProject
-                ->whereIn('status', array_merge($itFinishedStatuses, $infraDoneStatus))
-                ->unique()
-                ->count();
-
-            $totalprogress = $countTasksProject > 0 ? ($countFinishedTasksProject / $countTasksProject) * 100 : 0;
-
-            $newDate = $p->created_at->addDays(7);
-            $today = now();
-
-            if ($countTasksProject > 0 && $totalprogress == 100) {
-                $p->status = 'Finished';
-            } else {
-                if ($today <= $newDate) {
-                    $p->status = 'New Project';
-                } else {
-                    $p->status = 'On-going';
-                }
-            }
-
-            $p->save();
-        }
-
-        $kantongs = Kantong::all();
-        $accessData = AccessKantong::all();
+        $staticPenarikanTasks = array_diff($penarikanTasks, ['UTP']);
+        $staticPulauTasks = $pulauTasks;
+        $allStaticTasks = array_merge($staticPenarikanTasks, $staticPulauTasks);
 
         $itemEntries = ItemEntry::whereIn('project_code', $projects->pluck('project_code'))->get();
         $itemExits = ItemExit::whereIn('project_code', $projects->pluck('project_code'))->get();
         $itemAdmins = ItemAdmin::whereIn('project_code', $projects->pluck('project_code'))->get();
         $itemAssets = ItemAsset::whereIn('project_code', $projects->pluck('project_code'))->get();
 
-        $activeProjects = $projects->whereIn('status', ['On-going', 'New Project']);
-        $defaultUsaha = ['Mall', 'Office', 'Pelabuhan', 'Hotel', 'Apartemen', 'Bandara', 'Others'];
-        $defaultCounts = collect($defaultUsaha)->mapWithKeys(fn($item) => [$item => 0]);
-        $dbCounts = $activeProjects
-            ->whereNotNull('bidang_usaha')
-            ->where('bidang_usaha', '!=', '')
-            ->groupBy('bidang_usaha')
-            ->map(function ($group) {
-                return $group->count();
-            });
-        $bidangUsahaCounts = $defaultCounts->merge($dbCounts);
-        $bidangUsahaCounts = $bidangUsahaCounts->sortDesc();
-
-
-        $finishedProject = $projects->where('status', 'Finished')->count();
-        $ongoingProject = $projects->where('status', 'On-going')->count();
-        $newProject = $projects->where('status', 'New Project')->count();
-        $totalProject = $projects->count();
-
-        $totalUnfinishedTasks = 0;
-        $currentTime = Carbon::now()->format('H:i:s');
-        $currentDate = Carbon::now()->format('d M Y');
-
-        $penarikanTasks = [
-            'UTP',
-            'FO',
-            'Power',
-            'Pasang Panel',
-            'Splising',
-            'Instalasi (UTP)',
-            'Instalasi (FO)',
-            'Instalasi (Power)'
-        ];
-        $pulauTasks = [
-            'Pondasi',
-            'Plester',
-            'Looping',
-            'ACI',
-            'Dispenser',
-            'Boomgate',
-            'Tiang Kamera',
-            'Pedestal',
-            'Box Rambu Tarif',
-            'TV Rambu Tarif',
-            'Connect',
-            'Cat Pulau',
-            'Lampu Sorot',
-            'Camera Nopol',
-            'Rambu Sosialisasi',
-            'LED Palang',
-        ];
-        $staticPenarikanTasks = array_diff($penarikanTasks, ['UTP']);
-        $staticPulauTasks = $pulauTasks;
-        $allStaticTasks = array_merge($staticPenarikanTasks, $staticPulauTasks);
-
-
         foreach ($projects as $p) {
             $TasksProject = $tasks->where('project_code', $p->project_code);
 
             $it_tasks_only = $TasksProject->whereIn('tipe_gate', ['PM', 'PK', 'OFFICE'])
                 ->where('task', '!=', 'K_PLACEHOLDER');
-            $p->countTasksProject = $it_tasks_only->count();
-            $p->countFinishedTasksProject = $it_tasks_only->whereIn('status', $itFinishedStatuses)->count();
-            $p->totalprogress = $p->countTasksProject > 0 ? ($p->countFinishedTasksProject / $p->countTasksProject) * 100 : 0;
 
+            $countTasksIT = $it_tasks_only->count();
+            $countFinishedIT = $it_tasks_only->whereIn('status', $itFinishedStatuses)->count();
+
+            $isITComplete = ($countTasksIT > 0) && ($countFinishedIT === $countTasksIT);
+            $it_progress = $countTasksIT > 0 ? ($countFinishedIT / $countTasksIT) * 100 : 0;
+
+            $infra_tasks = $TasksProject->where('tipe_gate', 'INFRA');
+            $countTasksInfra = 0;
+            $countFinishedInfra = 0;
+
+            $infraTaskGroups = $infra_tasks->where('task', '!=', 'K_PLACEHOLDER')->groupBy('nama_gate');
+
+            $utpTasksInPloting = [];
+            foreach ($infraTaskGroups as $nama_gate => $tasksInGroup) {
+                $utpTasks = $tasksInGroup->filter(fn($t) => \Illuminate\Support\Str::startsWith($t->task, 'UTP'))->keyBy('task');
+                if ($utpTasks->has('UTP')) $utpTasks->forget('UTP');
+                $utpTasksInPloting[$nama_gate] = $utpTasks;
+            }
+
+            foreach ($infraTaskGroups as $nama_gate => $plotingTasks) {
+                $tasksMap = $plotingTasks->keyBy('task');
+                $representativeTask = $plotingTasks->where('task', null)->first() ?? $plotingTasks->first();
+                $groupType = $representativeTask ? strtolower($representativeTask->nama) : null;
+                $currentPlotingUtpTasks = $utpTasksInPloting[$nama_gate] ?? collect();
+
+                if (in_array($groupType, ['pm', 'pk', 'office'])) {
+                    $customTasks = $tasksMap->filter(function ($task, $taskName) use ($allStaticTasks) {
+                        return !in_array($taskName, $allStaticTasks) &&
+                            !\Illuminate\Support\Str::startsWith($taskName, 'UTP') &&
+                            $taskName !== null && $taskName !== 'K_PLACEHOLDER';
+                    });
+
+                    foreach ($allStaticTasks as $tName) {
+                        $countTasksInfra++;
+                        if (($t = $tasksMap->get($tName)) && in_array($t->status, $infraDoneStatus)) $countFinishedInfra++;
+                    }
+                    foreach ($currentPlotingUtpTasks as $utpTask) {
+                        $countTasksInfra++;
+                        if (in_array($utpTask->status, $infraDoneStatus)) $countFinishedInfra++;
+                    }
+                    foreach ($customTasks as $customTask) {
+                        $countTasksInfra++;
+                        if (in_array($customTask->status, $infraDoneStatus)) $countFinishedInfra++;
+                    }
+                } else {
+                    foreach ($plotingTasks->where('task', '!=', null) as $task) {
+                        $countTasksInfra++;
+                        if (in_array($task->status, $infraDoneStatus)) $countFinishedInfra++;
+                    }
+                }
+            }
+
+            $isInfraComplete = ($countTasksInfra > 0) && ($countFinishedInfra === $countTasksInfra);
+            $infra_progress = $countTasksInfra > 0 ? ($countFinishedInfra / $countTasksInfra) * 100 : 0;
+
+            $status = 'On-going';
+            if ($isITComplete && $isInfraComplete) {
+                $status = 'Finished';
+            } else {
+                $newDate = $p->created_at->addDays(7);
+                $status = (now() <= $newDate) ? 'New Project' : 'On-going';
+            }
+
+            if ($p->status !== $status) {
+                Project::where('project_code', $p->project_code)->update(['status' => $status]);
+                $p->status = $status;
+            }
+
+            $p->countTasksProject = $countTasksIT;
+            $p->countFinishedTasksProject = $countFinishedIT;
+            $p->totalprogress = $it_progress;
+            $p->totalInfraTasksCount = $countTasksInfra;
+            $p->doneInfraTasksCount = $countFinishedInfra;
 
             $allProjectItems = collect()
                 ->merge($itemEntries->where('project_code', $p->project_code))
@@ -578,99 +568,34 @@ class ProjectController extends Controller
             if ($p->totalItemCount > 0) {
                 foreach ($groupedItems as $items) {
                     $isNotSesuai = $items->contains('status', 'Tidak Sesuai');
-                    $allSesuai = $items->every(function ($item) {
-                        return $item->status === 'Sesuai';
-                    });
-
-                    if (!$isNotSesuai && $allSesuai) {
-                        $totalItemSesuaiCount++;
-                    }
+                    $allSesuai = $items->every(fn($item) => $item->status === 'Sesuai');
+                    if (!$isNotSesuai && $allSesuai) $totalItemSesuaiCount++;
                 }
             }
             $p->totalItemCountSesuai = $totalItemSesuaiCount;
             $p->totalprogresItem = $p->totalItemCount > 0 ? ($p->totalItemCountSesuai / $p->totalItemCount) * 100 : 0;
-
-
-            $infra_tasks = $TasksProject->where('tipe_gate', 'INFRA');
-
-            $p->totalInfraTasksCount = 0;
-            $p->doneInfraTasksCount = 0;
-
-            $infraTaskGroups = $infra_tasks->where('task', '!=', 'K_PLACEHOLDER')->groupBy('nama_gate');
-
-            $utpTasksInPloting = [];
-            foreach ($infraTaskGroups as $nama_gate => $tasksInGroup) {
-                $utpTasks = $tasksInGroup
-                    ->filter(function ($task) {
-                        return \Illuminate\Support\Str::startsWith($task->task, 'UTP');
-                    })
-                    ->keyBy('task');
-
-                if ($utpTasks->has('UTP')) {
-                    $utpTasks->forget('UTP');
-                }
-                $utpTasksInPloting[$nama_gate] = $utpTasks;
-            }
-
-            foreach ($infraTaskGroups as $nama_gate => $plotingTasks) {
-                $tasksMap = $plotingTasks->keyBy('task');
-
-                $representativeTask = $plotingTasks->where('task', null)->first() ?? $plotingTasks->first();
-                $groupType = $representativeTask ? strtolower($representativeTask->nama) : null;
-
-                $currentPlotingUtpTasks = $utpTasksInPloting[$nama_gate] ?? collect();
-
-
-                if (in_array($groupType, ['pm', 'pk', 'office'])) {
-
-                    $customTasks = $tasksMap->filter(function ($task, $taskName) use ($allStaticTasks) {
-                        return !in_array($taskName, $allStaticTasks) &&
-                            !\Illuminate\Support\Str::startsWith($taskName, 'UTP') &&
-                            $taskName !== null &&
-                            $taskName !== 'K_PLACEHOLDER';
-                    });
-
-                    foreach ($staticPenarikanTasks as $taskName) {
-                        $p->totalInfraTasksCount++;
-                        $currentTask = $tasksMap->get($taskName);
-                        if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
-                            $p->doneInfraTasksCount++;
-                        }
-                    }
-
-                    foreach ($staticPulauTasks as $taskName) {
-                        $p->totalInfraTasksCount++;
-                        $currentTask = $tasksMap->get($taskName);
-                        if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
-                            $p->doneInfraTasksCount++;
-                        }
-                    }
-
-                    foreach ($currentPlotingUtpTasks as $utpTask) {
-                        $p->totalInfraTasksCount++;
-                        if (in_array($utpTask->status, $infraDoneStatus)) {
-                            $p->doneInfraTasksCount++;
-                        }
-                    }
-
-                    foreach ($customTasks as $customTask) {
-                        $p->totalInfraTasksCount++;
-                        if (in_array($customTask->status, $infraDoneStatus)) {
-                            $p->doneInfraTasksCount++;
-                        }
-                    }
-                } else {
-                    $childTasks = $plotingTasks->where('task', '!=', null);
-
-                    foreach ($childTasks as $task) {
-                        $p->totalInfraTasksCount++;
-                        if (in_array($task->status, $infraDoneStatus)) {
-                            $p->doneInfraTasksCount++;
-                        }
-                    }
-                }
-            }
         }
+
+        $kantongs = Kantong::all();
+        $accessData = AccessKantong::all();
+
+        $activeProjects = $projects->whereIn('status', ['On-going', 'New Project']);
+        $defaultUsaha = ['Mall', 'Office', 'Pelabuhan', 'Hotel', 'Apartemen', 'Bandara', 'Others'];
+        $defaultCounts = collect($defaultUsaha)->mapWithKeys(fn($item) => [$item => 0]);
+        $dbCounts = $activeProjects
+            ->whereNotNull('bidang_usaha')
+            ->where('bidang_usaha', '!=', '')
+            ->groupBy('bidang_usaha')
+            ->map(fn($group) => $group->count());
+        $bidangUsahaCounts = $defaultCounts->merge($dbCounts)->sortDesc();
+
+        $finishedProject = $projects->where('status', 'Finished')->count();
+        $ongoingProject = $projects->where('status', 'On-going')->count();
+        $newProject = $projects->where('status', 'New Project')->count();
+        $totalProject = $projects->count();
+
+        $currentTime = Carbon::now()->format('H:i:s');
+        $currentDate = Carbon::now()->format('d M Y');
 
         return view('home', compact(
             'projects',
@@ -855,113 +780,114 @@ class ProjectController extends Controller
 
     public function ProjectExisting()
     {
-
         $projects = Project::where('project_type', '!=', 'new project')->get();
         $tasks = TaskV2::whereIn('project_code', $projects->pluck('project_code'))->get();
 
         $itFinishedStatuses = ['Aktif', 'Terpasang', 'Tidak Pakai'];
         $infraDoneStatus = ['Terpasang', 'Aktif', 'Tidak Pakai', 'Terseting Belum Terpasang', 'Existing'];
 
-        foreach ($projects as $p) {
-            $TasksProject = $tasks->where('project_code', $p->project_code);
-            $countTasksProject = $TasksProject->count();
+        $penarikanTasks = ['UTP', 'FO', 'Power', 'Pasang Panel', 'Splising', 'Instalasi (UTP)', 'Instalasi (FO)', 'Instalasi (Power)'];
+        $pulauTasks = ['Pondasi', 'Plester', 'Looping', 'ACI', 'Dispenser', 'Boomgate', 'Tiang Kamera', 'Pedestal', 'Box Rambu Tarif', 'TV Rambu Tarif', 'Connect', 'Cat Pulau', 'Lampu Sorot', 'Camera Nopol', 'Rambu Sosialisasi', 'LED Palang'];
 
-            $countFinishedTasksProject = $TasksProject
-                ->whereIn('status', array_merge($itFinishedStatuses, $infraDoneStatus))
-                ->unique()
-                ->count();
-
-            $totalprogress = $countTasksProject > 0 ? ($countFinishedTasksProject / $countTasksProject) * 100 : 0;
-
-            $newDate = $p->created_at->addDays(7);
-            $today = now();
-
-            if ($countTasksProject > 0 && $totalprogress == 100) {
-                $p->status = 'Finished';
-            } else {
-                if ($today <= $newDate) {
-                    $p->status = 'New Project';
-                } else {
-                    $p->status = 'On-going';
-                }
-            }
-
-            $p->save();
-        }
-
-        $kantongs = Kantong::all();
-        $accessData = AccessKantong::all();
+        $staticPenarikanTasks = array_diff($penarikanTasks, ['UTP']);
+        $staticPulauTasks = $pulauTasks;
+        $allStaticTasks = array_merge($staticPenarikanTasks, $staticPulauTasks);
 
         $itemEntries = ItemEntry::whereIn('project_code', $projects->pluck('project_code'))->get();
         $itemExits = ItemExit::whereIn('project_code', $projects->pluck('project_code'))->get();
         $itemAdmins = ItemAdmin::whereIn('project_code', $projects->pluck('project_code'))->get();
         $itemAssets = ItemAsset::whereIn('project_code', $projects->pluck('project_code'))->get();
 
-        $activeProjects = $projects->whereIn('status', ['On-going', 'New Project']);
-        $defaultUsaha = ['Mall', 'Office', 'Pelabuhan', 'Hotel', 'Apartemen', 'Bandara', 'Others'];
-        $defaultCounts = collect($defaultUsaha)->mapWithKeys(fn($item) => [$item => 0]);
-        $dbCounts = $activeProjects
-            ->whereNotNull('bidang_usaha')
-            ->where('bidang_usaha', '!=', '')
-            ->groupBy('bidang_usaha')
-            ->map(function ($group) {
-                return $group->count();
-            });
-        $bidangUsahaCounts = $defaultCounts->merge($dbCounts);
-        $bidangUsahaCounts = $bidangUsahaCounts->sortDesc();
-
-
-        $finishedProject = $projects->where('status', 'Finished')->count();
-        $ongoingProject = $projects->where('status', 'On-going')->count();
-        $newProject = $projects->where('status', 'New Project')->count();
-        $totalProject = $projects->count();
-
-        $totalUnfinishedTasks = 0;
-        $currentTime = Carbon::now()->format('H:i:s');
-        $currentDate = Carbon::now()->format('d M Y');
-
-        $penarikanTasks = [
-            'UTP',
-            'FO',
-            'Power',
-            'Pasang Panel',
-            'Splising',
-            'Instalasi (UTP)',
-            'Instalasi (FO)',
-            'Instalasi (Power)'
-        ];
-        $pulauTasks = [
-            'Pondasi',
-            'Plester',
-            'Looping',
-            'ACI',
-            'Dispenser',
-            'Boomgate',
-            'Tiang Kamera',
-            'Pedestal',
-            'Box Rambu Tarif',
-            'TV Rambu Tarif',
-            'Connect',
-            'Cat Pulau',
-            'Lampu Sorot',
-            'Camera Nopol',
-            'Rambu Sosialisasi',
-            'LED Palang',
-        ];
-        $staticPenarikanTasks = array_diff($penarikanTasks, ['UTP']);
-        $staticPulauTasks = $pulauTasks;
-        $allStaticTasks = array_merge($staticPenarikanTasks, $staticPulauTasks);
-
-
         foreach ($projects as $p) {
             $TasksProject = $tasks->where('project_code', $p->project_code);
 
+            // --- 1. HITUNG IT ---
             $it_tasks_only = $TasksProject->whereIn('tipe_gate', ['PM', 'PK', 'OFFICE'])
                 ->where('task', '!=', 'K_PLACEHOLDER');
-            $p->countTasksProject = $it_tasks_only->count();
-            $p->countFinishedTasksProject = $it_tasks_only->whereIn('status', $itFinishedStatuses)->count();
-            $p->totalprogress = $p->countTasksProject > 0 ? ($p->countFinishedTasksProject / $p->countTasksProject) * 100 : 0;
 
+            $countTasksIT = $it_tasks_only->count();
+            $countFinishedIT = $it_tasks_only->whereIn('status', $itFinishedStatuses)->count();
+            $it_progress = $countTasksIT > 0 ? ($countFinishedIT / $countTasksIT) * 100 : 0;
+
+            // --- 2. HITUNG INFRA ---
+            $infra_tasks = $TasksProject->where('tipe_gate', 'INFRA');
+            $countTasksInfra = 0;
+            $countFinishedInfra = 0;
+
+            $infraTaskGroups = $infra_tasks->where('task', '!=', 'K_PLACEHOLDER')->groupBy('nama_gate');
+
+            $utpTasksInPloting = [];
+            foreach ($infraTaskGroups as $nama_gate => $tasksInGroup) {
+                $utpTasks = $tasksInGroup->filter(fn($t) => \Illuminate\Support\Str::startsWith($t->task, 'UTP'))->keyBy('task');
+                if ($utpTasks->has('UTP')) $utpTasks->forget('UTP');
+                $utpTasksInPloting[$nama_gate] = $utpTasks;
+            }
+
+            foreach ($infraTaskGroups as $nama_gate => $plotingTasks) {
+                $tasksMap = $plotingTasks->keyBy('task');
+                $representativeTask = $plotingTasks->where('task', null)->first() ?? $plotingTasks->first();
+                $groupType = $representativeTask ? strtolower($representativeTask->nama) : null;
+                $currentPlotingUtpTasks = $utpTasksInPloting[$nama_gate] ?? collect();
+
+                if (in_array($groupType, ['pm', 'pk', 'office'])) {
+                    $customTasks = $tasksMap->filter(function ($task, $taskName) use ($allStaticTasks) {
+                        return !in_array($taskName, $allStaticTasks) &&
+                            !\Illuminate\Support\Str::startsWith($taskName, 'UTP') &&
+                            $taskName !== null && $taskName !== 'K_PLACEHOLDER';
+                    });
+
+                    foreach ($allStaticTasks as $tName) {
+                        $countTasksInfra++;
+                        if (($t = $tasksMap->get($tName)) && in_array($t->status, $infraDoneStatus)) $countFinishedInfra++;
+                    }
+                    foreach ($currentPlotingUtpTasks as $utpTask) {
+                        $countTasksInfra++;
+                        if (in_array($utpTask->status, $infraDoneStatus)) $countFinishedInfra++;
+                    }
+                    foreach ($customTasks as $customTask) {
+                        $countTasksInfra++;
+                        if (in_array($customTask->status, $infraDoneStatus)) $countFinishedInfra++;
+                    }
+                } else {
+                    foreach ($plotingTasks->where('task', '!=', null) as $task) {
+                        $countTasksInfra++;
+                        if (in_array($task->status, $infraDoneStatus)) $countFinishedInfra++;
+                    }
+                }
+            }
+
+            $isInfraComplete = ($countTasksInfra > 0) && ($countFinishedInfra === $countTasksInfra);
+            $infra_progress = $countTasksInfra > 0 ? ($countFinishedInfra / $countTasksInfra) * 100 : 0;
+
+            // --- 3. LOGIC STATUS (Existing Project) ---
+            // Rules:
+            // Infra 100% && IT 0%   = Finished
+            // Infra 100% && IT 100% = Finished
+            // Infra 0%   && IT 100% = On-going
+
+            // Kesimpulan: Jika Infra Complete, maka Finished.
+
+            $status = 'On-going';
+
+            if ($isInfraComplete) {
+                $status = 'Finished';
+            } else {
+                $newDate = $p->created_at->addDays(7);
+                $status = (now() <= $newDate) ? 'New Project' : 'On-going';
+            }
+
+            // Update DB (Hanya kolom status)
+            if ($p->status !== $status) {
+                Project::where('project_code', $p->project_code)->update(['status' => $status]);
+                $p->status = $status;
+            }
+
+            // --- 4. DATA UNTUK VIEW ---
+            $p->countTasksProject = $countTasksIT;
+            $p->countFinishedTasksProject = $countFinishedIT;
+            $p->totalprogress = $it_progress;
+            $p->totalInfraTasksCount = $countTasksInfra;
+            $p->doneInfraTasksCount = $countFinishedInfra;
 
             $allProjectItems = collect()
                 ->merge($itemEntries->where('project_code', $p->project_code))
@@ -976,99 +902,34 @@ class ProjectController extends Controller
             if ($p->totalItemCount > 0) {
                 foreach ($groupedItems as $items) {
                     $isNotSesuai = $items->contains('status', 'Tidak Sesuai');
-                    $allSesuai = $items->every(function ($item) {
-                        return $item->status === 'Sesuai';
-                    });
-
-                    if (!$isNotSesuai && $allSesuai) {
-                        $totalItemSesuaiCount++;
-                    }
+                    $allSesuai = $items->every(fn($item) => $item->status === 'Sesuai');
+                    if (!$isNotSesuai && $allSesuai) $totalItemSesuaiCount++;
                 }
             }
             $p->totalItemCountSesuai = $totalItemSesuaiCount;
             $p->totalprogresItem = $p->totalItemCount > 0 ? ($p->totalItemCountSesuai / $p->totalItemCount) * 100 : 0;
-
-
-            $infra_tasks = $TasksProject->where('tipe_gate', 'INFRA');
-
-            $p->totalInfraTasksCount = 0;
-            $p->doneInfraTasksCount = 0;
-
-            $infraTaskGroups = $infra_tasks->where('task', '!=', 'K_PLACEHOLDER')->groupBy('nama_gate');
-
-            $utpTasksInPloting = [];
-            foreach ($infraTaskGroups as $nama_gate => $tasksInGroup) {
-                $utpTasks = $tasksInGroup
-                    ->filter(function ($task) {
-                        return \Illuminate\Support\Str::startsWith($task->task, 'UTP');
-                    })
-                    ->keyBy('task');
-
-                if ($utpTasks->has('UTP')) {
-                    $utpTasks->forget('UTP');
-                }
-                $utpTasksInPloting[$nama_gate] = $utpTasks;
-            }
-
-            foreach ($infraTaskGroups as $nama_gate => $plotingTasks) {
-                $tasksMap = $plotingTasks->keyBy('task');
-
-                $representativeTask = $plotingTasks->where('task', null)->first() ?? $plotingTasks->first();
-                $groupType = $representativeTask ? strtolower($representativeTask->nama) : null;
-
-                $currentPlotingUtpTasks = $utpTasksInPloting[$nama_gate] ?? collect();
-
-
-                if (in_array($groupType, ['pm', 'pk', 'office'])) {
-
-                    $customTasks = $tasksMap->filter(function ($task, $taskName) use ($allStaticTasks) {
-                        return !in_array($taskName, $allStaticTasks) &&
-                            !\Illuminate\Support\Str::startsWith($taskName, 'UTP') &&
-                            $taskName !== null &&
-                            $taskName !== 'K_PLACEHOLDER';
-                    });
-
-                    foreach ($staticPenarikanTasks as $taskName) {
-                        $p->totalInfraTasksCount++;
-                        $currentTask = $tasksMap->get($taskName);
-                        if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
-                            $p->doneInfraTasksCount++;
-                        }
-                    }
-
-                    foreach ($staticPulauTasks as $taskName) {
-                        $p->totalInfraTasksCount++;
-                        $currentTask = $tasksMap->get($taskName);
-                        if ($currentTask && in_array($currentTask->status, $infraDoneStatus)) {
-                            $p->doneInfraTasksCount++;
-                        }
-                    }
-
-                    foreach ($currentPlotingUtpTasks as $utpTask) {
-                        $p->totalInfraTasksCount++;
-                        if (in_array($utpTask->status, $infraDoneStatus)) {
-                            $p->doneInfraTasksCount++;
-                        }
-                    }
-
-                    foreach ($customTasks as $customTask) {
-                        $p->totalInfraTasksCount++;
-                        if (in_array($customTask->status, $infraDoneStatus)) {
-                            $p->doneInfraTasksCount++;
-                        }
-                    }
-                } else {
-                    $childTasks = $plotingTasks->where('task', '!=', null);
-
-                    foreach ($childTasks as $task) {
-                        $p->totalInfraTasksCount++;
-                        if (in_array($task->status, $infraDoneStatus)) {
-                            $p->doneInfraTasksCount++;
-                        }
-                    }
-                }
-            }
         }
+
+        $kantongs = Kantong::all();
+        $accessData = AccessKantong::all();
+
+        $activeProjects = $projects->whereIn('status', ['On-going', 'New Project']);
+        $defaultUsaha = ['Mall', 'Office', 'Pelabuhan', 'Hotel', 'Apartemen', 'Bandara', 'Others'];
+        $defaultCounts = collect($defaultUsaha)->mapWithKeys(fn($item) => [$item => 0]);
+        $dbCounts = $activeProjects
+            ->whereNotNull('bidang_usaha')
+            ->where('bidang_usaha', '!=', '')
+            ->groupBy('bidang_usaha')
+            ->map(fn($group) => $group->count());
+        $bidangUsahaCounts = $defaultCounts->merge($dbCounts)->sortDesc();
+
+        $finishedProject = $projects->where('status', 'Finished')->count();
+        $ongoingProject = $projects->where('status', 'On-going')->count();
+        $newProject = $projects->where('status', 'New Project')->count();
+        $totalProject = $projects->count();
+
+        $currentTime = Carbon::now()->format('H:i:s');
+        $currentDate = Carbon::now()->format('d M Y');
 
         return view('home_existing', compact(
             'projects',
