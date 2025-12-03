@@ -760,9 +760,9 @@
                                 @endphp
                                 <div class="location-group-card accordion-item">
                                     <h2 class="location-group-header accordion-header" id="header-{{ $kantongSlugPM }}">
-                                        <button class="accordion-button collapsed" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#collapse-{{ $kantongSlugPM }}"
-                                            aria-expanded="false" aria-controls="collapse-{{ $kantongSlugPM }}">
+                                        <div class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                            data-bs-target="#collapse-{{ $kantongSlugPM }}" aria-expanded="false"
+                                            aria-controls="collapse-{{ $kantongSlugPM }}">
                                             <div class="button-content-wrapper">
                                                 <!-- Konten header asli -->
                                                 <div>
@@ -779,9 +779,30 @@
                                                     </div>
                                                     <span class="fw-bold small">{{ round($kantongProgress) }}%</span>
                                                 </div>
+                                                @if ($isAuthorized)
+                                                    <div class="d-flex align-items-center gap-2 ms-2">
+                                                        <a href="#"
+                                                            class="btn btn-warning btn-sm py-0 px-2 d-flex align-items-center"
+                                                            style="height: 30px;" data-bs-toggle="modal"
+                                                            data-bs-target="#EditGroupModal"
+                                                            data-group-name="{{ $nama_kantong }}" data-group-type="PM"
+                                                            onclick="event.stopPropagation();">
+                                                            <i class="bi bi-pencil-square"></i>
+                                                        </a>
+
+                                                        <a href="#"
+                                                            class="btn btn-danger btn-sm py-0 px-2 d-flex align-items-center"
+                                                            style="height: 30px;" data-bs-toggle="modal"
+                                                            data-bs-target="#DeleteGroupModal"
+                                                            data-group-name="{{ $nama_kantong }}" data-group-type="PM"
+                                                            onclick="event.stopPropagation();">
+                                                            <i class="bi bi-trash-fill"></i>
+                                                        </a>
+                                                    </div>
+                                                @endif
                                                 <!-- Akhir konten header asli -->
                                             </div>
-                                        </button>
+                                        </div>
                                     </h2>
                                     <div id="collapse-{{ $kantongSlugPM }}" class="accordion-collapse collapse"
                                         aria-labelledby="header-{{ $kantongSlugPM }}" data-bs-parent="#accordionPM">
@@ -954,9 +975,9 @@
                                 @endphp
                                 <div class="location-group-card accordion-item">
                                     <h2 class="location-group-header accordion-header" id="header-{{ $kantongSlugPK }}">
-                                        <button class="accordion-button collapsed" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#collapse-{{ $kantongSlugPK }}"
-                                            aria-expanded="false" aria-controls="collapse-{{ $kantongSlugPK }}">
+                                        <div class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                            data-bs-target="#collapse-{{ $kantongSlugPK }}" aria-expanded="false"
+                                            aria-controls="collapse-{{ $kantongSlugPK }}">
                                             <div class="button-content-wrapper">
                                                 <!-- Konten header asli -->
                                                 <div>
@@ -974,9 +995,30 @@
                                                     </div>
                                                     <span class="fw-bold small">{{ round($kantongProgress) }}%</span>
                                                 </div>
+                                                @if ($isAuthorized)
+                                                    <div class="d-flex align-items-center gap-2 ms-2">
+                                                        <a href="#"
+                                                            class="btn btn-warning btn-sm py-0 px-2 d-flex align-items-center"
+                                                            style="height: 30px;" data-bs-toggle="modal"
+                                                            data-bs-target="#EditGroupModal"
+                                                            data-group-name="{{ $nama_kantong }}" data-group-type="PK"
+                                                            onclick="event.stopPropagation();">
+                                                            <i class="bi bi-pencil-square"></i>
+                                                        </a>
+
+                                                        <a href="#"
+                                                            class="btn btn-danger btn-sm py-0 px-2 d-flex align-items-center"
+                                                            style="height: 30px;" data-bs-toggle="modal"
+                                                            data-bs-target="#DeleteGroupModal"
+                                                            data-group-name="{{ $nama_kantong }}" data-group-type="PK"
+                                                            onclick="event.stopPropagation();">
+                                                            <i class="bi bi-trash-fill"></i>
+                                                        </a>
+                                                    </div>
+                                                @endif
                                                 <!-- Akhir konten header asli -->
                                             </div>
-                                        </button>
+                                        </div>
                                     </h2>
                                     <div id="collapse-{{ $kantongSlugPK }}" class="accordion-collapse collapse"
                                         aria-labelledby="header-{{ $kantongSlugPK }}" data-bs-parent="#accordionPK">
@@ -1264,16 +1306,16 @@
                                 <div id="detail_modal_component_list" class="px-2">
                                     <!-- Daftar komponen akan di-generate oleh JavaScript di sini -->
                                     <!-- Contoh item:
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <div class="component-list-item">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <span class="component-name">DISPENSER</span>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="d-flex align-items-center gap-2">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <button class="btn btn-primary btn-sm">Update</button>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        -->
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <div class="component-list-item">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <span class="component-name">DISPENSER</span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="d-flex align-items-center gap-2">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <button class="btn btn-primary btn-sm">Update</button>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        -->
                                 </div>
                             </div>
                         </div>
@@ -1877,7 +1919,8 @@
                             </div>
                             <div>
                                 <label for="bukti" class="form-label">Bukti Foto:</label>
-                                <input type="file" class="form-control" id="bukti" name="bukti_foto" required>
+                                <input type="file" class="form-control" id="bukti" name="bukti_foto"
+                                    required>
                             </div>
                             <div>
                                 <label for="status" class="form-label">Status:</label>
@@ -1930,6 +1973,69 @@
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                             <button type="submit" class="btn btn-primary">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="modal fade" id="EditGroupModal" tabindex="-1" aria-labelledby="EditGroupModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="EditGroupModalLabel">Edit Nama Kantong</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            aria-label="Close"></button>
+                    </div>
+                    {{-- UBAH ACTION KE tasks.v2.group.update --}}
+                    <form id="editGroupForm" method="POST"
+                        action="{{ route('tasks.v2.group.update', ['project_code' => $project_code]) }}">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-body">
+                            <input type="hidden" name="old_group_name" id="edit_old_group_name">
+                            <input type="hidden" name="group_type" id="edit_group_type">
+
+                            <div class="mb-3">
+                                <label for="edit_new_group_name" class="form-label">Nama Kantong Baru</label>
+                                <input type="text" class="form-control" id="edit_new_group_name"
+                                    name="new_group_name" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="DeleteGroupModal" tabindex="-1" aria-labelledby="DeleteGroupModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="DeleteGroupModalLabel">Konfirmasi Hapus Kantong</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            aria-label="Close"></button>
+                    </div>
+                    {{-- UBAH ACTION KE tasks.v2.group.destroy --}}
+                    <form id="deleteGroupForm" method="POST"
+                        action="{{ route('tasks.v2.group.destroy', ['project_code' => $project_code]) }}">
+                        @csrf
+                        @method('DELETE')
+                        <div class="modal-body">
+                            <input type="hidden" name="group_name" id="delete_group_name">
+                            <input type="hidden" name="group_type" id="delete_group_type">
+                            <p>Apakah Anda yakin ingin menghapus kantong <strong id="groupNameToDelete"></strong>? <br>
+                                <span class="text-danger">Peringatan: Ini akan menghapus kantong beserta SEMUA Gate/Access
+                                    di dalamnya.</span>
+                            </p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-danger">Ya, Hapus</button>
                         </div>
                     </form>
                 </div>
@@ -3131,6 +3237,38 @@
             const isAuthorized = {{ $isAuthorizedViewChecklist ? 'true' : 'false' }};
             const isOpertaionAndIT = {{ $isOpertaionAndIT ? 'true' : 'false' }};
 
+            const editGroupModal = document.getElementById('EditGroupModal');
+            if (editGroupModal) {
+                editGroupModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const groupName = button.getAttribute('data-group-name');
+                    const groupType = button.getAttribute('data-group-type');
+
+                    const modal = this;
+                    modal.querySelector('#edit_old_group_name').value = groupName;
+                    modal.querySelector('#edit_new_group_name').value = groupName; // Set default value
+                    modal.querySelector('#edit_group_type').value = groupType;
+
+                    // Ubah judul modal agar lebih jelas
+                    modal.querySelector('#EditGroupModalLabel').textContent = 'Edit Nama Kantong ' +
+                        groupType;
+                });
+            }
+
+            const deleteGroupModal = document.getElementById('DeleteGroupModal');
+            if (deleteGroupModal) {
+                deleteGroupModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const groupName = button.getAttribute('data-group-name');
+                    const groupType = button.getAttribute('data-group-type');
+
+                    const modal = this;
+                    modal.querySelector('#groupNameToDelete').textContent = groupName + ' (' + groupType +
+                        ')';
+                    modal.querySelector('#delete_group_name').value = groupName;
+                    modal.querySelector('#delete_group_type').value = groupType;
+                });
+            }
             const updateItemGroupModal = document.getElementById('UpdateItemGroupModal');
             if (updateItemGroupModal) {
                 updateItemGroupModal.addEventListener('show.bs.modal', function(event) {

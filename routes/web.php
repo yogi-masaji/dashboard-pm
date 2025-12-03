@@ -234,6 +234,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/project/{project_code}/tasks-v2/bongkarexisting/store-task', [ProjectInfraController::class, 'storeBongkarExistingTask'])->name('project.infra.store_bongkarexisting_task');
     Route::post('/project/{project_code}/tasks-v2/existing/store-task', [ProjectInfraController::class, 'storeExistingTask'])->name('project.infra.store_task');
     Route::delete('/project/{project_code}/tasks-v2/infra/destroy-group', [ProjectInfraController::class, 'destroyGroup'])->name('project.infra.destroy_group');
+    Route::put('/project/{project_code}/tasks-v2/group/update', [TaskV2Controller::class, 'updateGroupName'])->name('tasks.v2.group.update');
+    Route::delete('/project/{project_code}/tasks-v2/group/destroy', [TaskV2Controller::class, 'destroyGroup'])->name('tasks.v2.group.destroy');
 });
 
 Route::get('/income-payment', [IncomePaymentController::class, 'index'])->name('income.index');

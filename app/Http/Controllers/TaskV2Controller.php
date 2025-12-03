@@ -1227,4 +1227,52 @@ class TaskV2Controller extends Controller
 
         return redirect()->back()->with('success', 'Task kustom "' . $task_name . '" berhasil ditambahkan ke ploting ' . $existingPlotingTask->nama_gate . '.');
     }
+    public function updateGroupName(Request $request, $project_code)
+    {
+        $request->validate([
+            'old_group_name' => 'required|string',
+            'new_group_name' => 'required|string|max:255',
+            'group_type'     => 'required|string|in:PM,PK,OFFICE',
+        ]);
+
+        try {
+            // Cek apakah nama baru sudah ada di tipe yang sama
+            $exists = TaskV2::where('project_code', $project_code)
+                ->where('tipe_gate', $request->group_type)
+                ->where('nama_kantong', $request->new_group_name)
+                ->exists();
+
+            if ($exists) {
+                return redirect()->back()->withErrors(['msg' => 'Nama kantong "' . $request->new_group_name . '" sudah ada.']);
+            }
+
+            // Lakukan Update berdasarkan tipe_gate
+            TaskV2::where('project_code', $project_code)
+                ->where('tipe_gate', $request->group_type)
+                ->where('nama_kantong', $request->old_group_name)
+                ->update(['nama_kantong' => $request->new_group_name]);
+
+            return redirect()->back()->with('success', 'Nama kantong berhasil diubah menjadi "' . $request->new_group_name . '".');
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['msg' => 'Gagal mengubah nama kantong: ' . $e->getMessage()]);
+        }
+    }
+    public function destroyGroup(Request $request, $project_code)
+    {
+        $request->validate([
+            'group_name' => 'required|string',
+            'group_type' => 'required|string|in:PM,PK,OFFICE',
+        ]);
+
+        try {
+            TaskV2::where('project_code', $project_code)
+                ->where('tipe_gate', $request->group_type)
+                ->where('nama_kantong', $request->group_name)
+                ->delete();
+
+            return redirect()->back()->with('success', 'Kantong "' . $request->group_name . '" beserta semua task-nya berhasil dihapus.');
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['msg' => 'Gagal menghapus kantong: ' . $e->getMessage()]);
+        }
+    }
 }
