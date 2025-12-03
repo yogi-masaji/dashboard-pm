@@ -863,13 +863,24 @@
                                                         </div>
                                                     </div>
                                                     <div class="asset-card-footer">
-                                                        <button type="button" class="btn btn-primary btn-sm w-100"
+                                                        @php
+                                                            // LOGIKA TOMBOL:
+                                                            // Jika Authorized -> "Update Status" (Biru)
+                                                            // Jika TIDAK -> "Lihat Detail" (Abu-abu Outline)
+                                                            $btnText = $isAuthorized ? 'Update Status' : 'Lihat Detail';
+                                                            $btnClass = $isAuthorized
+                                                                ? 'btn-primary'
+                                                                : 'btn-outline-secondary';
+                                                        @endphp
+
+                                                        <button type="button"
+                                                            class="btn {{ $btnClass }} btn-sm w-100"
                                                             data-bs-toggle="modal" data-bs-target="#AssetDetailModal"
                                                             data-nama-gate="{{ $nama_gate }}"
                                                             data-ip="{{ $firstTask->ip ?? '-' }}"
                                                             data-tipe-gate="{{ $firstTask->tipe_gate }}"
                                                             data-tasks-json="{{ json_encode($gateTasksData) }}">
-                                                            Update Status
+                                                            {{ $btnText }}
                                                         </button>
                                                         @if ($isAuthorized)
                                                             <button type="button" class="btn btn-outline-danger btn-sm"
@@ -1079,13 +1090,24 @@
                                                         </div>
                                                     </div>
                                                     <div class="asset-card-footer">
-                                                        <button type="button" class="btn btn-primary btn-sm w-100"
+                                                        @php
+                                                            // LOGIKA TOMBOL:
+                                                            // Jika Authorized -> "Update Status" (Biru)
+                                                            // Jika TIDAK -> "Lihat Detail" (Abu-abu Outline)
+                                                            $btnText = $isAuthorized ? 'Update Status' : 'Lihat Detail';
+                                                            $btnClass = $isAuthorized
+                                                                ? 'btn-primary'
+                                                                : 'btn-outline-secondary';
+                                                        @endphp
+
+                                                        <button type="button"
+                                                            class="btn {{ $btnClass }} btn-sm w-100"
                                                             data-bs-toggle="modal" data-bs-target="#AssetDetailModal"
                                                             data-nama-gate="{{ $nama_gate }}"
                                                             data-ip="{{ $firstTask->ip ?? '-' }}"
                                                             data-tipe-gate="{{ $firstTask->tipe_gate }}"
                                                             data-tasks-json="{{ json_encode($gateTasksData) }}">
-                                                            Update Status
+                                                            {{ $btnText }}
                                                         </button>
                                                         @if ($isAuthorized)
                                                             <button type="button" class="btn btn-outline-danger btn-sm"
@@ -1178,8 +1200,16 @@
                                         </p>
                                     </div>
                                     <div class="asset-card-footer">
+                                        @php
+                                            // LOGIKA TOMBOL:
+                                            // Jika Authorized -> "Update Status" (Biru)
+                                            // Jika TIDAK Authorized -> "Lihat Detail" (Abu-abu Outline)
+                                            $btnText = $isAuthorized ? 'Update Status' : 'Lihat Detail';
+                                            $btnClass = $isAuthorized ? 'btn-primary' : 'btn-outline-secondary';
+                                        @endphp
+
                                         <button type="button"
-                                            class="btn btn-primary btn-sm w-100 {{ $isAuthorized || $isOpertaionAndIT ? 'authorized' : '' }}"
+                                            class="btn {{ $btnClass }} btn-sm w-100 {{ $isAuthorized || $isOpertaionAndIT ? 'authorized' : '' }}"
                                             data-bs-toggle="modal" data-bs-target="#UpdateTaskModal"
                                             data-id-task="{{ $task->id_task }}" data-task=""
                                             data-nama-gate="Office: {{ $task->nama }}"
@@ -1188,8 +1218,10 @@
                                             data-notes="{{ $task->notes }}"
                                             data-outstanding="{{ $task->outstanding }}"
                                             data-bukti-pekerjaan="{{ $task->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $task->bukti_pekerjaan) : '' }}">
-                                            Update Status
+                                            {{ $btnText }}
                                         </button>
+
+                                        {{-- Tombol Edit Info & Hapus: HANYA MUNCUL JIKA AUTHORIZED --}}
                                         @if ($isAuthorized)
                                             <button type="button" class="btn btn-outline-warning btn-sm"
                                                 data-bs-toggle="modal" data-bs-target="#EditOfficeInfoModal"
@@ -1306,16 +1338,16 @@
                                 <div id="detail_modal_component_list" class="px-2">
                                     <!-- Daftar komponen akan di-generate oleh JavaScript di sini -->
                                     <!-- Contoh item:
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <div class="component-list-item">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <span class="component-name">DISPENSER</span>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="d-flex align-items-center gap-2">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <button class="btn btn-primary btn-sm">Update</button>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        -->
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="component-list-item">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <span class="component-name">DISPENSER</span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div class="d-flex align-items-center gap-2">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <span class="component-status"><span class="badge bg-warning text-dark">Belum Dikerjakan</span></span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <button class="btn btn-primary btn-sm">Update</button>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            -->
                                 </div>
                             </div>
                         </div>
@@ -1818,16 +1850,25 @@
                                             @endif
                                         </td>
                                         <td>
-                                            {{-- Logika terbalik: Operation bisa update, yang lain lihat --}}
-                                            @if ($isOpertaionAndIT || $isAuthorizedViewChecklist)
-                                                <button type="button" class="btn btn-primary btn-sm edit-item-group-btn"
+                                            @if ($isOperation || $isAuthorizedViewChecklist)
+                                                @php
+                                                    // LOGIKA VISUAL TOMBOL
+                                                    // Operation & IT -> Update (Biru)
+                                                    // Lainnya -> Lihat (Abu-abu Outline)
+                                                    $btnClass = $isOperation ? 'btn-primary' : 'btn-secondary';
+                                                    $btnText = $isOperation ? 'Update' : 'Lihat';
+                                                    $btnIcon = $isOperation ? 'bi-pencil' : 'bi-eye';
+                                                @endphp
+
+                                                <button type="button"
+                                                    class="btn {{ $btnClass }} btn-sm edit-item-group-btn"
                                                     data-bs-toggle="modal" data-bs-target="#UpdateItemGroupModal"
                                                     data-item-name="{{ $item->nama_item }}"
                                                     data-quantity="{{ $item->quantity }}"
                                                     data-status="{{ $item->status }}"
                                                     data-original-items="{{ $item->original_items }}">
-                                                    <i class="bi bi-pencil me-1"></i>
-                                                    {{ $isOpertaionAndIT ? 'Update' : 'Lihat' }}
+                                                    <i class="bi {{ $btnIcon }} me-1"></i>
+                                                    {{ $btnText }}
                                                 </button>
                                             @else
                                                 -
@@ -2727,29 +2768,36 @@
                         item.className = 'component-list-item';
 
                         let updateButtonHtml = '';
-                        if (task.id_task && (isAuthorized || isOpertaionAndIT)) {
+
+                        // Tampilkan tombol jika task memiliki ID (sudah dibuat)
+                        if (task.id_task) {
+                            // LOGIKA TOMBOL JS:
+                            // isAuthorized didefinisikan di awal script PHP: const isAuthorized = {{ $isAuthorized ? 'true' : 'false' }};
+                            const btnText = isAuthorized ? 'Update' : 'Lihat';
+                            const btnClass = isAuthorized ? 'btn-primary' : 'btn-outline-secondary';
+
                             updateButtonHtml = `
-                            <button class="btn btn-primary btn-sm" 
-                                    data-bs-toggle="modal" 
-                                    data-bs-target="#UpdateTaskModal"
-                                    data-id-task="${task.id_task}"
-                                    data-task="${taskName}"
-                                    data-nama-gate="${namaGate}"
-                                    data-status="${status}"
-                                    data-executor="${task.executor || ''}"
-                                    data-notes="${task.notes || ''}"
-                                    data-outstanding="${task.outstanding || ''}"
-                                    data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
-                                Update
-                            </button>`;
+        <button class="btn ${btnClass} btn-sm" 
+                data-bs-toggle="modal" 
+                data-bs-target="#UpdateTaskModal"
+                data-id-task="${task.id_task}"
+                data-task="${taskName}"
+                data-nama-gate="${namaGate}"
+                data-status="${status}"
+                data-executor="${task.executor || ''}"
+                data-notes="${task.notes || ''}"
+                data-outstanding="${task.outstanding || ''}"
+                data-bukti-pekerjaan="${task.bukti_pekerjaan || ''}">
+            ${btnText}
+        </button>`;
                         }
 
                         item.innerHTML = `
-                        <div><span class="component-name">${taskName}</span></div>
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
-                            ${updateButtonHtml}
-                        </div>`;
+    <div><span class="component-name">${taskName}</span></div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="component-status"><span class="badge ${badgeClass}">${status}</span></span>
+        ${updateButtonHtml}
+    </div>`;
                         componentList.appendChild(item);
                     });
                 });

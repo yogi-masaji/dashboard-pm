@@ -2075,36 +2075,49 @@
                                                         style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0.75rem; border-bottom: 1px solid #f0f0f0;">
                                                         <span
                                                             style="font-size: 0.9rem; font-weight: 500;">{{ $task->task }}</span>
+
                                                         <div class="d-flex align-items-center gap-2">
                                                             <span class="existing-task-status">
                                                                 <span class="badge {{ getBadgeClass($task->status) }}">
                                                                     {{ $task->status }}
                                                                 </span>
                                                             </span>
-                                                            @if ($isAuthorized || $isOpertaionAndIT)
-                                                                <!-- Tombol Update Status (Pencil) -->
-                                                                <button class="btn btn-primary btn-sm py-0 px-1"
+
+                                                            @php
+                                                                // LOGIKA SEDERHANA:
+                                                                // Jika Authorized -> Tombol "Update" (Biru)
+                                                                // Jika BUKAN Authorized -> Tombol "Lihat" (Abu-abu Outline)
+                                                                $btnText = $isAuthorized ? 'Update' : 'Lihat';
+                                                                $btnClass = $isAuthorized
+                                                                    ? 'btn-primary'
+                                                                    : 'btn-outline-secondary';
+                                                            @endphp
+
+                                                            <button class="btn {{ $btnClass }} btn-sm py-0 px-1"
+                                                                style="font-size: 0.75rem;" data-bs-toggle="modal"
+                                                                data-bs-target="#UpdateTaskModal"
+                                                                data-id-task="{{ $task->id_task }}"
+                                                                data-task="{{ $task->task }}"
+                                                                data-nama-gate="{{ $task->nama_gate }}"
+                                                                data-status="{{ $task->status }}"
+                                                                data-executor="{{ $task->executor }}"
+                                                                data-notes="{{ $task->notes }}"
+                                                                data-outstanding="{{ $task->outstanding }}"
+                                                                data-bukti-pekerjaan="{{ $task->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $task->bukti_pekerjaan) : '' }}">
+                                                                {{ $btnText }}
+                                                            </button>
+
+                                                            @if ($isAuthorized)
+                                                                <button type="button"
+                                                                    class="btn btn-danger btn-sm py-0 px-1"
                                                                     style="font-size: 0.75rem;" data-bs-toggle="modal"
-                                                                    data-bs-target="#UpdateTaskModal"
+                                                                    data-bs-target="#DeleteExistingTaskModal"
                                                                     data-id-task="{{ $task->id_task }}"
-                                                                    data-task="{{ $task->task }}"
-                                                                    data-nama-gate="{{ $task->nama_gate }}"
-                                                                    data-status="{{ $task->status }}"
-                                                                    data-executor="{{ $task->executor }}"
-                                                                    data-notes="{{ $task->notes }}"
-                                                                    data-outstanding="{{ $task->outstanding }}"
-                                                                    data-bukti-pekerjaan="{{ $task->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $task->bukti_pekerjaan) : '' }}">
-                                                                    Update
+                                                                    data-task-name="{{ $task->task }}"
+                                                                    title="Hapus task ini">
+                                                                    <i class="bi bi-trash"></i>
                                                                 </button>
                                                             @endif
-                                                            <button type="button" class="btn btn-danger btn-sm py-0 px-1"
-                                                                style="font-size: 0.75rem;" data-bs-toggle="modal"
-                                                                data-bs-target="#DeleteExistingTaskModal"
-                                                                data-id-task="{{ $task->id_task }}"
-                                                                data-task-name="{{ $task->task }}"
-                                                                title="Hapus task ini">
-                                                                <i class="bi bi-trash"></i>
-                                                            </button>
                                                         </div>
                                                     </div>
                                                 @empty

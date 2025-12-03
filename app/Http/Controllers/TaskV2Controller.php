@@ -236,7 +236,7 @@ class TaskV2Controller extends Controller
                         for ($i = 1; $i <= $jumlah; $i++) {
                             $nama_gate = "PK {$jenis} {$i}";
                             foreach ($tasksList as $taskName) {
-                                $tasksToInsert[] = ['project_code' => $project_code, 'nama_kantong' => $nama_kantong, 'tipe_gate' => 'PK', 'nama_gate' => $nama_gate, 'task' => $taskName, 'status' => 'Belim Dikerjakan', 'start_date' => $startDatePk, 'end_date' => $endDatePk, 'created_at' => $now, 'updated_at' => $now];
+                                $tasksToInsert[] = ['project_code' => $project_code, 'nama_kantong' => $nama_kantong, 'tipe_gate' => 'PK', 'nama_gate' => $nama_gate, 'task' => $taskName, 'status' => 'Belum Dikerjakan', 'start_date' => $startDatePk, 'end_date' => $endDatePk, 'created_at' => $now, 'updated_at' => $now];
                             }
                         }
                     }

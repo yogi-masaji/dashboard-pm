@@ -101,6 +101,39 @@
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="existing-task-status">
+                                        <span class="badge {{ getBadgeClass($task->status) }}">
+                                            {{ $task->status }}
+                                        </span>
+                                    </span>
+
+                                    @php
+                                        // LOGIKA: Jika Authorized -> "Update" (Biru), Jika Tidak -> "Lihat" (Abu-abu)
+                                        $btnText = $isAuthorized ? 'Update' : 'Lihat';
+                                        $btnClass = $isAuthorized ? 'btn-primary' : 'btn-outline-secondary';
+                                    @endphp
+
+                                    <button class="btn {{ $btnClass }} btn-sm py-0 px-1"
+                                        style="font-size: 0.75rem;" data-bs-toggle="modal"
+                                        data-bs-target="#UpdateTaskModal" data-id-task="{{ $task->id_task }}"
+                                        data-task="{{ $task->task }}" data-nama-gate="{{ $task->nama_gate }}"
+                                        data-status="{{ $task->status }}" data-executor="{{ $task->executor }}"
+                                        data-notes="{{ $task->notes }}" data-outstanding="{{ $task->outstanding }}"
+                                        data-bukti-pekerjaan="{{ $task->bukti_pekerjaan ? asset('storage/bukti_pekerjaan/' . $task->bukti_pekerjaan) : '' }}">
+                                        {{ $btnText }}
+                                    </button>
+
+                                    @if ($isAuthorized)
+                                        <button type="button" class="btn btn-danger btn-sm py-0 px-1"
+                                            style="font-size: 0.75rem;" data-bs-toggle="modal"
+                                            data-bs-target="#DeleteExistingTaskModal"
+                                            data-id-task="{{ $task->id_task }}" data-task-name="{{ $task->task }}"
+                                            title="Hapus task ini">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    @endif
+                                </div>
                             </div>
                         @empty
                             <div class="existing-task-item text-muted" style="padding: 0.5rem 0.75rem;">
@@ -126,7 +159,8 @@
                 <div class="modal-dialog">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title" id="{{ $modal_id }}_label">Tambah Task ke: {{ $group_name }}
+                            <h5 class="modal-title" id="{{ $modal_id }}_label">Tambah Task ke:
+                                {{ $group_name }}
                             </h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal"
                                 aria-label="Close"></button>
