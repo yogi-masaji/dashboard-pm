@@ -81,24 +81,31 @@
             input[type="checkbox"] {
                 -webkit-appearance: none;
                 appearance: none;
-                width: 15px;
-                height: 15px;
-                border: 1px solid #000;
+                width: 16px;
+                height: 16px;
+                border: 2px solid #000 !important; /* Border lebih tebal */
+                background-color: #fff;
                 display: inline-block;
                 position: relative;
                 vertical-align: middle;
                 margin-right: 5px;
+                -webkit-print-color-adjust: exact; /* Paksa warna keluar */
+                print-color-adjust: exact;
             }
+            
             input[type="checkbox"]:checked {
-                background-color: #000; /* Opsional: hitam penuh jika dicentang */
+                background-color: #000 !important; /* Hitam penuh saat dicentang */
             }
+            
             input[type="checkbox"]:checked::after {
                 content: '✓';
-                font-size: 12px;
-                color: #fff;
+                font-size: 14px;
+                color: #fff; /* Centang putih */
                 position: absolute;
-                top: -2px;
-                left: 2px;
+                top: -3px;
+                left: 1px;
+                font-weight: bold;
+                display: block;
             }
         }
         td[contenteditable="true"] { cursor: cell; }
@@ -363,6 +370,7 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // --- BAGIAN 1: LOGIC TANDA TANGAN (SIGNATURE) ---
             const signerCountSelect = document.getElementById('signer-count');
             const signatureGrid = document.getElementById('signature-grid');
             
@@ -377,7 +385,7 @@
                 { label: 'Received By', name: 'Logistik' }
             ];
 
-            // 1. Fungsi Ambil Data Saat Ini (Agar tidak hilang saat nambah ke 5, 6, dst)
+            // Fungsi Ambil Data Saat Ini 
             function getCurrentSignatureData() {
                 const data = [];
                 document.querySelectorAll('.signature-block').forEach(block => {
@@ -389,13 +397,12 @@
                 return data;
             }
 
-            // 2. Fungsi Render ke HTML
+            // Fungsi Render ke HTML
             function renderSignatures(data) {
                 signatureGrid.innerHTML = '';
                 data.forEach(sig => {
                     const block = document.createElement('div');
                     block.className = 'signature-block';
-                    // Tanpa input Jabatan
                     block.innerHTML = `
                         <input type="text" class="signature-label" value="${sig.label || 'Mengetahui'}" />
                         <input type="text" placeholder="Nama" value="${sig.name || ''}" />
@@ -404,45 +411,84 @@
                 });
             }
 
-            // 3. Logic saat Dropdown Berubah
+            // Event Listener Dropdown Jumlah
             signerCountSelect.addEventListener('change', function() {
                 const newCount = parseInt(this.value, 10);
                 
-                // --- UPDATE UTAMA DI SINI ---
                 // Jika tipe IR DAN user memilih 4, paksa reset ke Nama Default IR
                 if (docType === 'IR' && newCount === 4) {
                     renderSignatures(irDefaults);
-                    return; // Stop, jangan jalankan logika penambahan slot kosong di bawah
+                    return; 
                 }
 
-                // Jika bukan kondisi di atas (misal pilih 5, atau tipe POR), gunakan logika Smart State
+                // Logic Smart State (Simpan nama yang sudah diketik)
                 let currentData = getCurrentSignatureData();
-
                 if (currentData.length < newCount) {
-                    // Tambah slot kosong jika jumlah bertambah
-                    while (currentData.length < newCount) {
-                        currentData.push({ label: 'Mengetahui', name: '' });
-                    }
+                    while (currentData.length < newCount) currentData.push({ label: 'Mengetahui', name: '' });
                 } else if (currentData.length > newCount) {
-                    // Potong array jika jumlah berkurang
                     currentData = currentData.slice(0, newCount);
                 }
-
                 renderSignatures(currentData);
             });
 
-            // 4. Inisialisasi Awal Halaman
-            if (docType === 'IR') {
-                // Default IR langsung set 4 dan load nama-nama
+            // Inisialisasi Awal
+            // Cek apakah ada data signature dari server (saat kembali dari download PDF)
+            const serverSignatures = @json($custom_data['signatures'] ?? null);
+
+            if (serverSignatures) {
+                // Jika ada data dari server (habis download), pakai data itu
+                signerCountSelect.value = serverSignatures.length;
+                renderSignatures(serverSignatures);
+            } else if (docType === 'IR') {
+                // Default Baru IR
                 signerCountSelect.value = 4;
                 renderSignatures(irDefaults);
             } else {
-                // Default POR/Lainnya (3 Kosong)
+                // Default Baru POR
                 signerCountSelect.value = 3;
                 renderSignatures(Array(3).fill({ label: 'Mengetahui', name: '' }));
             }
 
-            // --- Logic Simpan (Tidak Berubah) ---
+
+            // --- BAGIAN 2: LOGIC DOWNLOAD PDF (SANGAT PENTING UNTUK CHECKBOX) ---
+            const downloadBtn = document.getElementById('btn-download-pdf');
+            if(downloadBtn) {
+                downloadBtn.addEventListener('click', function(e) {
+                    e.preventDefault(); // Mencegah link langsung jalan
+                    
+                    // 1. Ambil Data Tanggal & Kota
+                    const city = document.getElementById('sign-city').value;
+                    const date = document.getElementById('sign-date').value;
+
+                    // 2. Ambil Data Tanda Tangan yang sedang tampil
+                    const signatures = getCurrentSignatureData();
+
+                    // 3. [FIX UTAMA] Ambil Status Checkbox (True/False)
+                    const checkboxes = {
+                        new: document.getElementById('cb-new').checked,
+                        existing: document.getElementById('cb-existing').checked,
+                        repair: document.getElementById('cb-repair').checked,
+                        location: document.getElementById('cb-location').checked
+                    };
+
+                    // 4. Gabung ke Payload JSON
+                    const payload = { city, date, signatures, checkboxes };
+                    
+                    // 5. Encode dan Redirect
+                    const encodedData = encodeURIComponent(JSON.stringify(payload));
+                    
+                    // Update URL href dengan data custom
+                    const baseUrl = this.href.split('?')[0]; // Bersihkan query lama jika ada
+                    // Ambil query params bawaan Laravel (project_code, type, version) dari href asli
+                    const urlParams = new URLSearchParams(this.href.split('?')[1]);
+                    urlParams.set('custom_data', encodedData);
+
+                    window.location.href = `${baseUrl}?${urlParams.toString()}`;
+                });
+            }
+
+
+            // --- BAGIAN 3: LOGIC SIMPAN SPEC & NOTES ---
             const saveBtn = document.getElementById('save-changes-btn');
             const saveStatus = document.getElementById('save-status');
 
