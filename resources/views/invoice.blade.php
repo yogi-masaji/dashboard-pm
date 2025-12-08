@@ -376,7 +376,7 @@
                     block.innerHTML = `
                         <input type="text" class="signature-label" value="${sig.label || 'Mengetahui'}" />
                         <input type="text" placeholder="Nama" value="${sig.name || ''}" />
-                        /* <input type="text" class="title-input" placeholder="Jabatan" value="${sig.title || ''}" /> */
+                       
                     `;
                     signatureGrid.appendChild(block);
                 });
