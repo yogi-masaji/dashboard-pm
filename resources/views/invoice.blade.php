@@ -180,7 +180,7 @@
     <div class="row">
         <div class="col-md-12 d-flex justify-content-end">
             <h6 class="fw-bold d-flex gap-4">
-                <span>Sistem: {{ $project->sistem_operasional }}</span>
+                <span>Sistem: {{ ucfirst($project->sistem_operasional) }}</span>
                 <span>Live: {{ \Carbon\Carbon::parse($project->target_live_project)->translatedFormat('d F Y') }}</span>
             </h6>
         </div>
@@ -345,7 +345,7 @@
     <div class="signature-controls">
         <label for="signer-count">Jumlah Penanda Tangan:</label>
         <select id="signer-count" class="form-select" style="width: auto;">
-            <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+            <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option>
         </select>
     </div>
 
@@ -365,83 +365,130 @@
         document.addEventListener('DOMContentLoaded', function() {
             const signerCountSelect = document.getElementById('signer-count');
             const signatureGrid = document.getElementById('signature-grid');
-            const serverSignatures = @json($custom_data['signatures'] ?? null);
+            
+            // Ambil tipe dokumen dari PHP
+            const docType = @json($type); 
 
-            function generateSignatures(countOrData) {
+            // Data Default KHUSUS untuk IR (4 Orang)
+            const irDefaults = [
+                { label: 'Ordered by', name: 'Winda' },
+                { label: 'Approved by', name: 'Harry Djohardin' },
+                { label: 'Final Approved By', name: 'Arlanda Syofyan' },
+                { label: 'Received By', name: 'Logistik' }
+            ];
+
+            // 1. Fungsi Ambil Data Saat Ini (Agar tidak hilang saat nambah ke 5, 6, dst)
+            function getCurrentSignatureData() {
+                const data = [];
+                document.querySelectorAll('.signature-block').forEach(block => {
+                    data.push({
+                        label: block.querySelector('.signature-label').value,
+                        name: block.querySelector('input[placeholder="Nama"]').value
+                    });
+                });
+                return data;
+            }
+
+            // 2. Fungsi Render ke HTML
+            function renderSignatures(data) {
                 signatureGrid.innerHTML = '';
-                let data = Array.isArray(countOrData) ? countOrData : Array(countOrData).fill({ label: 'Mengetahui', name: '', title: '' });
                 data.forEach(sig => {
                     const block = document.createElement('div');
                     block.className = 'signature-block';
+                    // Tanpa input Jabatan
                     block.innerHTML = `
                         <input type="text" class="signature-label" value="${sig.label || 'Mengetahui'}" />
                         <input type="text" placeholder="Nama" value="${sig.name || ''}" />
-                       
                     `;
                     signatureGrid.appendChild(block);
                 });
             }
 
-            signerCountSelect.addEventListener('change', function() { generateSignatures(parseInt(this.value, 10)); });
-            if (serverSignatures) generateSignatures(serverSignatures);
-            else generateSignatures(parseInt(signerCountSelect.value, 10));
+            // 3. Logic saat Dropdown Berubah
+            signerCountSelect.addEventListener('change', function() {
+                const newCount = parseInt(this.value, 10);
+                
+                // --- UPDATE UTAMA DI SINI ---
+                // Jika tipe IR DAN user memilih 4, paksa reset ke Nama Default IR
+                if (docType === 'IR' && newCount === 4) {
+                    renderSignatures(irDefaults);
+                    return; // Stop, jangan jalankan logika penambahan slot kosong di bawah
+                }
 
-            const downloadBtn = document.getElementById('btn-download-pdf');
-            if(downloadBtn) {
-                downloadBtn.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    
-                    // 1. Ambil Data Tanda Tangan
-                    const city = document.getElementById('sign-city').value;
-                    const date = document.getElementById('sign-date').value;
-                    const signatures = [];
-                    document.querySelectorAll('.signature-block').forEach(block => {
-                        signatures.push({
-                            label: block.querySelector('.signature-label').value,
-                            name: block.querySelector('input[placeholder="Nama"]').value,
-                            title: ''
-                        });
-                    });
+                // Jika bukan kondisi di atas (misal pilih 5, atau tipe POR), gunakan logika Smart State
+                let currentData = getCurrentSignatureData();
 
-                    // 2. [FIX CHECKBOX] Ambil Status Checkbox
-                    const checkboxes = {
-                        new: document.getElementById('cb-new').checked,
-                        existing: document.getElementById('cb-existing').checked,
-                        repair: document.getElementById('cb-repair').checked,
-                        location: document.getElementById('cb-location').checked
-                    };
+                if (currentData.length < newCount) {
+                    // Tambah slot kosong jika jumlah bertambah
+                    while (currentData.length < newCount) {
+                        currentData.push({ label: 'Mengetahui', name: '' });
+                    }
+                } else if (currentData.length > newCount) {
+                    // Potong array jika jumlah berkurang
+                    currentData = currentData.slice(0, newCount);
+                }
 
-                    // 3. Gabung ke Payload
-                    const payload = { city, date, signatures, checkboxes };
-                    
-                    const encodedData = encodeURIComponent(JSON.stringify(payload));
-                    const sep = this.href.includes('?') ? '&' : '?';
-                    window.location.href = `${this.href}${sep}custom_data=${encodedData}`;
-                });
+                renderSignatures(currentData);
+            });
+
+            // 4. Inisialisasi Awal Halaman
+            if (docType === 'IR') {
+                // Default IR langsung set 4 dan load nama-nama
+                signerCountSelect.value = 4;
+                renderSignatures(irDefaults);
+            } else {
+                // Default POR/Lainnya (3 Kosong)
+                signerCountSelect.value = 3;
+                renderSignatures(Array(3).fill({ label: 'Mengetahui', name: '' }));
             }
 
+            // --- Logic Simpan (Tidak Berubah) ---
             const saveBtn = document.getElementById('save-changes-btn');
             const saveStatus = document.getElementById('save-status');
+
             if (saveBtn) {
                 saveBtn.addEventListener('click', function() {
                     const dataToSave = [];
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                    const saveBtnOriginalHtml = this.innerHTML;
+                    
                     document.querySelectorAll('tbody tr').forEach(row => {
                         if (row.classList.contains('kantong-header')) return;
                         const nama = row.querySelector('td:nth-child(2)');
                         const spec = row.querySelector('td[data-field="specification"]');
                         const notes = row.querySelector('td[data-field="notes"]');
-                        if (spec && notes && nama) dataToSave.push({ nama_item: nama.textContent.trim(), specification: spec.textContent.trim(), notes: notes.textContent.trim() });
+                        if (spec && notes && nama) {
+                            dataToSave.push({ 
+                                nama_item: nama.textContent.trim(), 
+                                specification: spec.textContent.trim(), 
+                                notes: notes.textContent.trim() 
+                            });
+                        }
                     });
 
                     if (dataToSave.length > 0) {
-                        this.disabled = true; this.innerHTML = 'Menyimpan...';
+                        this.disabled = true;
+                        this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Menyimpan...';
+                        
                         fetch('{{ route('invoice.update_items', ['project_code' => $project_code]) }}', {
-                            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') },
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
                             body: JSON.stringify(dataToSave)
-                        }).then(r => r.json()).then(res => {
+                        })
+                        .then(r => r.json())
+                        .then(res => {
                             saveStatus.textContent = res.success ? 'Berhasil disimpan!' : 'Gagal: ' + res.message;
                             saveStatus.className = res.success ? 'badge bg-success me-3' : 'badge bg-danger me-3';
-                        }).finally(() => { this.disabled = false; this.innerHTML = '<i class="bi bi-save"></i> Simpan Perubahan (Spec & Notes)'; setTimeout(() => saveStatus.textContent='', 3000); });
+                        })
+                        .catch(err => {
+                            saveStatus.textContent = 'Error koneksi server.';
+                            saveStatus.className = 'text-danger me-3';
+                        })
+                        .finally(() => {
+                            this.disabled = false;
+                            this.innerHTML = saveBtnOriginalHtml;
+                            setTimeout(() => saveStatus.textContent = '', 3000);
+                        });
                     }
                 });
             }
