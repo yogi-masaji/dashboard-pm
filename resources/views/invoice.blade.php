@@ -376,7 +376,7 @@
                     block.innerHTML = `
                         <input type="text" class="signature-label" value="${sig.label || 'Mengetahui'}" />
                         <input type="text" placeholder="Nama" value="${sig.name || ''}" />
-                        <input type="text" class="title-input" placeholder="Jabatan" value="${sig.title || ''}" />
+                        /* <input type="text" class="title-input" placeholder="Jabatan" value="${sig.title || ''}" /> */
                     `;
                     signatureGrid.appendChild(block);
                 });
@@ -399,7 +399,7 @@
                         signatures.push({
                             label: block.querySelector('.signature-label').value,
                             name: block.querySelector('input[placeholder="Nama"]').value,
-                            title: block.querySelector('.title-input').value
+                            title: ''
                         });
                     });
 
