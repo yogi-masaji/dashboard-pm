@@ -112,7 +112,7 @@
         .signature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; padding: 0 10px; text-align: center; }
         .signature-block { max-width: 100%; display: flex; flex-direction: column; align-items: center; }
         .signature-block .signature-label { margin-bottom: 50px; border-bottom: none; width: 100%; }
-        .signature-block input { border: none; border-bottom: 1px solid #000; text-align: center; font-weight: bold; width: 90%; margin-bottom: 5px; background: transparent; }
+        .signature-block input { border: none;  text-align: center; font-weight: bold; width: 90%; margin-bottom: 5px; background: transparent; }
         .signature-block .title-input { font-weight: normal; border-bottom: none; }
         .editable-kantong-title { outline: none; padding: 2px 5px; border: 1px dashed transparent; display: inline-block; width: 100%; }
         .editable-kantong-title:focus { border: 1px dashed #0d6efd; background-color: #fff; }
