@@ -94,7 +94,7 @@
             }
             
             input[type="checkbox"]:checked {
-                background-color: #000 !important; /* Hitam penuh saat dicentang */
+                background-color: #1d52ff !important; /* Hitam penuh saat dicentang */
             }
             
             input[type="checkbox"]:checked::after {
